@@ -58,7 +58,7 @@ function normalizeImages(posts) {
     const isHttpsImage = /^https:\/\//i.test(storedImage);
     return {
       ...post,
-      image_url: isHttpsImage && !isGeneratedImage ? storedImage : pickLiveImage(post)
+      image_url: isHttpsImage && !isGeneratedImage ? storedImage : null
     };
   });
 }
