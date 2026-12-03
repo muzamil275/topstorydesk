@@ -292,7 +292,7 @@ test("renders a generated SVG news image with escaped post text", async () => {
     assert.match(response.headers.get("content-type"), /image\/svg\+xml/);
     const svg = await response.text();
     assert.match(svg, /Finance &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-    assert.doesNotMatch(svg, /<script>/);
+    assert.doesNotMatch(svg, /<script>/i);
     assert.match(svg, /TOPSTORYDESK/);
   } finally {
     globalThis.fetch = previousFetch;
