@@ -33,6 +33,7 @@ jobs:
             --exclude='supabase/' \
             --exclude='database/' \
             --exclude='security/' \
+            --exclude='tests/' \
             --exclude='Punjabi News Workspace/' \
             --exclude='.env*' \
             --exclude='.dev.vars*' \
@@ -45,7 +46,8 @@ jobs:
           mkdir -p _site/about
           cp _site/about.html _site/about/index.html
           sed -i "s#API_URL: '/api'#API_URL: 'https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/api'#" _site/config.js
-          sed -i 's#https://topstorydesk.vercel.app/#https://topstorydesk.tech/#g' _site/*.html _site/robots.txt _site/sitemap.xml
+          find _site -type f \( -name '*.html' -o -name robots.txt -o -name sitemap.xml \) \
+            -exec sed -i 's#https://topstorydesk.vercel.app/#https://topstorydesk.tech/#g' {} +
           touch _site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

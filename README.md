@@ -87,8 +87,12 @@ The migration is prepared without changing the current Vercel deployment, DNS, S
 - [ ] Check Pages mobile/desktop rendering, static assets, `/about`, robots, sitemap, canonical/Open Graph/schema.org URLs, service-worker behavior, HTTPS, and CORS from both Pages and the configured custom domain.
 - [ ] Confirm the existing daily news automation still runs and publishes as before; no automation or database configuration is changed by this migration.
 
-Root app tests (no new packages required):
+## Validation status
+
+The automated Edge API suite uses mocked Supabase requests and does not need production credentials or modify production data:
 
 ```sh
 node --experimental-strip-types --test tests/edge-api.test.mjs
 ```
+
+Live end-to-end checks have not been run. The Edge Function and GitHub Pages workflow have not been deployed; the deployment checklist above remains unverified.
