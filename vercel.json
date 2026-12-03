@@ -11,6 +11,17 @@
   },
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "punjabi-news-workspace\\\\.vercel\\\\.app"
+        }
+      ],
+      "destination": "https://topstorydesk.vercel.app/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
