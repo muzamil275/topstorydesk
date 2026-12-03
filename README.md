@@ -73,6 +73,14 @@ The migration is prepared without changing the current Vercel deployment, DNS, S
 3. Verify the Pages deployment and all checks below while the current Vercel deployment and DNS remain intact. Do not change DNS, remove Vercel, or change production traffic as part of this preparation. A later cutover requires a separate explicit decision after the checks pass.
 4. To roll back the frontend before any future cutover, stop using the Pages deployment and continue serving the unchanged Vercel deployment. Do not point the Pages artifact at `/api`, since GitHub Pages does not run the Vercel functions; the checked-in Vercel config remains on `/api` throughout staging.
 
+### Readiness audit limits
+
+The local audit compares all nine Vercel route handlers with their Edge Function paths and exercises route routing, anonymous and authenticated REST headers, owner-route denial, CORS origin selection, generated images, and payment upload cleanup/size limits with mocked requests. These tests establish source-level behavior only; they do not prove that the migration is ready to cut over.
+
+The repository does not establish the live schema, column types, grants, RLS policies, RPC definitions/return shapes, or `payment-proofs` bucket policies for project `mqxoegglwznspxsjydjo`. Historical SQL has different assumptions from the live API, so inspect the existing project read-only before deploying and compare those contracts explicitly. No production query, schema, policy, storage, or data changes were made for this audit.
+
+Before any authorized staging, verify the deployed Edge Function secrets and allowlists in the Supabase Dashboard: CORS must include `https://muzamil275.github.io`, `https://topstorydesk.tech`, and the active Vercel origin; Supabase Auth's site URL and redirect allowlist must also support the intended Pages/custom-domain sign-in and email-confirmation flows. The repository cannot verify these project settings, the private-bucket behavior under the live policies, actual Pages custom-domain/HTTPS activation, or the daily automation's runtime. The Pages workflow was not run and no deployment or production configuration was changed.
+
 ### End-to-end verification checklist
 
 - [ ] Confirm Edge Function logs show successful startup and that `GET /news`, `GET /news?datesOnly=1`, and both `popular=1&window=24h` and `window=7d` return expected public data.
