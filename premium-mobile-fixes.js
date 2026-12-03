@@ -24,10 +24,6 @@ function installPremiumFixes() {
     body[data-mode="premium"] .premium-mode .premium-card .premium-tag,
     body[data-mode="premium"] .premium-mode .primary,
     body[data-mode="premium"] .premium-mode .secondary,
-    body[data-mode="premium"] .premium-mode .gemini-head h3,
-    body[data-mode="premium"] .premium-mode .gemini-head .muted,
-    body[data-mode="premium"] .premium-mode .gemini-form textarea,
-    body[data-mode="premium"] .premium-mode .gemini-actions{max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:normal;}
     body[data-mode="premium"] .premium-mode{width:100%;max-width:100%;box-sizing:border-box;}body[data-mode="premium"] .premium-mode .premium-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:100%;margin-left:auto;margin-right:auto;}body[data-mode="premium"] .premium-mode .premium-card{grid-column:span 1;box-sizing:border-box;}
     body[data-mode="premium"] .premium-mode .premium-card{min-width:0;max-width:100%;}
     body[data-mode="premium"] .premium-mode .premium-card h3{overflow-wrap:anywhere;}
@@ -50,7 +46,6 @@ function installPremiumFixes() {
       body[data-mode="premium"] .premium-mode .premium-card p{font-size:1rem;line-height:1.4;overflow-wrap:anywhere;}
       body[data-mode="premium"] .premium-mode .premium-news-pager{width:100%;max-width:100%;margin:22px auto 12px;gap:6px;justify-content:center;box-sizing:border-box;}
       body[data-mode="premium"] .premium-mode .premium-news-pager .news-page{min-width:50px;min-height:40px;padding:5px 7px;}
-      body[data-mode="premium"] .premium-mode .gemini-workspace{margin-left:0;margin-right:0;max-width:100%;min-width:0;}
     }
     @supports not (height:100dvh){@media (max-width:700px){body[data-mode="premium"] .premium-mode{min-height:calc(100vh - 64px);}}}
     @media (prefers-reduced-motion:reduce){#premiumMode .premium-news-pager .news-page{transition:none;}}
@@ -207,12 +202,9 @@ function installPremiumInteractionGuard() {
       loadManagementAndOpen();
       return;
     }
-    const clear = target.closest('#geminiClear');
     if (clear) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (typeof window.PNW_GEMINI_RESET === 'function') window.PNW_GEMINI_RESET();
-      else document.dispatchEvent(new Event('pnw:force-gemini-reset'));
     }
   }, true);
 }
