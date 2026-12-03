@@ -334,46 +334,37 @@
     line-height: 1.42 !important;
     margin-bottom: 0;
   }
-  .premium-mode .gemini-workspace {
     margin: 18px 0 10px !important;
     padding: 18px !important;
     border-radius: 16px;
   }
-  .premium-mode .gemini-head {
     gap: 10px !important;
     margin-bottom: 12px !important;
     align-items: flex-start;
     flex-direction: column;
   }
-  .premium-mode .gemini-head .eyebrow {
     margin-bottom: 7px !important;
   }
-  .premium-mode .gemini-head h3 {
     font-size: clamp(1.45rem, 6vw, 1.9rem) !important;
     line-height: 1.08 !important;
     margin: 0 0 8px !important;
   }
-  .premium-mode .gemini-head .muted {
     font-size: .9rem;
     line-height: 1.42;
     margin: 0 !important;
   }
-  .premium-mode #geminiClear {
     min-height: 40px;
     padding: 9px 13px;
     border-radius: 10px;
     align-self: stretch;
   }
-  .premium-mode .gemini-messages {
     margin: 10px 0 !important;
     padding: 12px !important;
     min-height: 64px;
   }
-  .premium-mode .gemini-form textarea {
     min-height: 88px;
     padding: 12px !important;
   }
-  .premium-mode .gemini-actions {
     gap: 8px !important;
     flex-wrap: wrap;
   }
@@ -381,7 +372,6 @@
 @media (max-width: 380px) {
   .premium-mode .premium-hero,
   .premium-mode .premium-card,
-  .premium-mode .gemini-workspace { padding: 15px !important; }
   .premium-mode .premium-toolbar span { padding: 6px 8px !important; }
 }
 
