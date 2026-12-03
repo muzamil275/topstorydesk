@@ -372,7 +372,7 @@ test("returns a safely escaped, raster-friendly generated news image", async () 
     const svg = await result.text();
     assert.match(svg, /TOPSTORYDESK • SPORTS/);
     assert.match(svg, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt;/);
-    assert.doesNotMatch(svg, /foreignObject|<script>/);
+    assert.doesNotMatch(svg, /foreignObject|<script>/i);
   });
 });
 
