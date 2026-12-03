@@ -1,6 +1,6 @@
-// Copy this file to config.js before deploying to Vercel. These are public browser values only.
+// Reference public values; the Pages workflow applies this Edge URL only to its built artifact.
 window.PNW_CONFIG = {
-  API_URL: "https://topstorydesk-api.<your-subdomain>.workers.dev",
-  SUPABASE_URL: "https://<your-project-ref>.supabase.co",
+  API_URL: "https://mqxoegglwznspxsjydjo.supabase.co/functions/v1/api",
+  SUPABASE_URL: "https://mqxoegglwznspxsjydjo.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_replace_me"
 };
