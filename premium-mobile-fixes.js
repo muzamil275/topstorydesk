@@ -202,10 +202,6 @@ function installPremiumInteractionGuard() {
       loadManagementAndOpen();
       return;
     }
-    if (clear) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
   }, true);
 }
 
