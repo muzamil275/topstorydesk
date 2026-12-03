@@ -174,6 +174,7 @@
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       if (premium) window.dispatchEvent(new CustomEvent('pnw:premium-date-search', { detail: { date } }));
       else fetchEdition(date);
+      setTimeout(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }), 350);
     };
 
     customButton.addEventListener('click', () => searchDate(input.value));
