@@ -177,6 +177,22 @@ test("passes non-API fetch calls through unchanged", async () => {
   assert.equal(receivedInit, init);
 });
 
+test("service-worker app-shell assets exist in the Pages source tree", async () => {
+  const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  const appShell = serviceWorker.match(/const APP_SHELL=(\[[^;]+\]);/)?.[1];
+  assert.ok(appShell, "expected the service worker to declare its app shell");
+  const paths = [...appShell.matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  assert.ok(paths.length > 0);
+  for (const path of paths) {
+    const pathname = new URL(path, "https://pages.example").pathname;
+    const sourcePath = pathname === "/" ? "index.html" : pathname.slice(1);
+    await assert.doesNotReject(
+      readFile(new URL(`../${sourcePath}`, import.meta.url)),
+      `${path} must exist in the Pages source tree`,
+    );
+  }
+});
+
 test("serves a public news edition through Supabase REST without changing RLS context", async () => {
   const nativeFetch = globalThis.fetch;
   const today = new Intl.DateTimeFormat("en-CA", {
