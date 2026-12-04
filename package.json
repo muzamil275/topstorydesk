@@ -2,8 +2,11 @@
   "name": "topstorydesk",
   "version": "1.0.0",
   "private": true,
-  "description": "TopStoryDesk static news site with Netlify Functions",
+  "description": "Bilingual news website with Netlify Functions and Supabase",
   "engines": {
     "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
   }
 }
