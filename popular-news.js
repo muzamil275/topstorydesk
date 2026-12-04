@@ -35,5 +35,5 @@ async function load(){if(state.loading)return;state.loading=true;grid.setAttribu
  catch(e){grid.innerHTML='<div class="popular-news-empty"><strong>Popular news could not be loaded</strong><p>'+esc(e.message)+'</p></div>';message(state.lang==="ur"?"کنکشن کا مسئلہ":"Connection issue","error")}
  finally{state.loading=false;grid.setAttribute("aria-busy","false")}}
 buttons.forEach(b=>b.addEventListener("click",()=>{if(state.window===b.dataset.popularWindow)return;state.window=b.dataset.popularWindow;buttons.forEach(x=>{const active=x===b;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active))});load()}));
-new MutationObserver(()=>{const l=document.documentElement.lang||"en";if(l!==state.lang){state.lang=l;applyLabels();load()}}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});applyLabels();load();
+new MutationObserver(()=>{const l=document.documentElement.lang||"en";if(l!==state.lang){state.lang=l;applyLabels();load()}}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});applyLabels();const startLoad=()=>load();if("requestIdleCallback" in window)requestIdleCallback(startLoad,{timeout:1800});else setTimeout(startLoad,900);
 })();
