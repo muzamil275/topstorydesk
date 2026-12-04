@@ -1,5 +1,5 @@
-import { withLambda } from "@netlify/aws-lambda-compat";
+import { adaptNodeHandler } from "../../lib/netlify-adapter.mjs";
 import handler from "../../api/admin/subscriptions.js";
 
-export default withLambda(handler);
+export default adaptNodeHandler(handler);
 export const config = { path: "/api/admin/subscriptions" };
