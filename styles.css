@@ -28,3 +28,7 @@ html[dir="rtl"] .footer-column{align-items:flex-start}
 .news-channel-promo strong{display:block;font-weight:800;margin-bottom:6px}
 .news-channel-promo p{margin:0 0 9px;font-size:.88rem}
 .news-channel-promo a{display:inline-flex;color:#075e54;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+
+
+/* Hide Netlify's injected badge frame on the public site. */
+#nl-badge-frame{display:none!important;visibility:hidden!important;pointer-events:none!important}
