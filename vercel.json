@@ -7,9 +7,31 @@
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_5zNYDsB3-esKhjLhewBCBA_z1pnkWHn",
     "OWNER_EMAIL": "muzamil.275pk@gmail.com",
     "PREMIUM_PRICE": "500",
-    "FRONTEND_ORIGIN": "https://topstorydesk.vercel.app"
+    "FRONTEND_ORIGIN": "https://topstorydesk.tech"
   },
   "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "topstorydesk\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://topstorydesk.tech/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "topstorydesk\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://topstorydesk.tech/:path*",
+      "permanent": true
+    },
     {
       "source": "/",
       "has": [
@@ -18,7 +40,7 @@
           "value": "punjabi-news-workspace\\.vercel\\.app"
         }
       ],
-      "destination": "https://topstorydesk.vercel.app/",
+      "destination": "https://topstorydesk.tech/",
       "permanent": true
     },
     {
@@ -29,7 +51,7 @@
           "value": "punjabi-news-workspace\\.vercel\\.app"
         }
       ],
-      "destination": "https://topstorydesk.vercel.app/:path*",
+      "destination": "https://topstorydesk.tech/:path*",
       "permanent": true
     },
     {
