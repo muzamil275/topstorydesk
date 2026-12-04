@@ -86,7 +86,7 @@ function makeSvg(row) {
 <rect width="760" height="760" rx="34" fill="url(#g)"/>
 <circle cx="660" cy="100" r="90" fill="${accent}" opacity=".12"/><circle cx="80" cy="640" r="110" fill="${accent}" opacity=".08"/>
 <rect x="38" y="38" width="684" height="26" rx="13" fill="${accent}" opacity=".9"/>
-<g filter="url(#s)" stroke="${stroke}">${icon(scene, accent)}</g>
+<g filter="url(#s)" stroke="#f7fafc">${icon(scene, accent)}</g>
 <rect x="45" y="575" width="670" height="130" rx="24" fill="#050812" opacity=".9"/>
 <text x="58" y="598" font-size="15" font-weight="700" letter-spacing="2" fill="${accent}">TOPSTORYDESK • ${esc(row.category || 'NEWS').toUpperCase()}</text>
 ${titleSvg}
