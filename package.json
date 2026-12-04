@@ -1,0 +1,12 @@
+{
+  "name": "topstorydesk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TopStoryDesk static news site with Netlify-compatible API functions",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@netlify/aws-lambda-compat": "2.0.4"
+  }
+}
