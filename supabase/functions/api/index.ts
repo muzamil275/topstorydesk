@@ -587,6 +587,9 @@ async function payments(req: Request) {
   if (!userLimit.allowed) return jsonResponse(req, {
     error: "Payment attempt limit reached. Please wait before trying again.",
   }, 429, { "Retry-After": String(userLimit.retryAfter) });
+  if (!(req.headers.get("content-type") || "").toLowerCase().startsWith("multipart/form-data")) {
+    return jsonResponse(req, { error: "Use a valid transaction ID and a genuine JPG, PNG, or PDF proof under 5 MB." }, 422);
+  }
   const maxBodyBytes = 5 * 1024 * 1024 + 64 * 1024;
   const contentLength = Number(req.headers.get("content-length") || 0);
   if (contentLength > maxBodyBytes) {

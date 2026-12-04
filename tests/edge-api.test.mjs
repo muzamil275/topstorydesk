@@ -544,6 +544,53 @@ test("caps multipart upload bodies even when Content-Length is absent", async ()
   }
 });
 
+test("rejects non-multipart payment bodies without reading them", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousDeno = globalThis.Deno;
+  let bodyReads = 0;
+  globalThis.Deno = {
+    env: { get: (name) => ({
+      SUPABASE_URL: TEST_URL,
+      SUPABASE_PUBLISHABLE_KEY: TEST_KEY,
+      OWNER_EMAIL,
+    })[name] },
+  };
+  globalThis.fetch = async (input) => {
+    if (String(input).endsWith("/auth/v1/user")) {
+      return jsonResponse({ id: "reader-json", email: "reader@example.test" });
+    }
+    throw new Error("Non-multipart payment body must be rejected before database or storage access.");
+  };
+  try {
+    const body = new ReadableStream({
+      pull(controller) {
+        bodyReads += 1;
+        if (bodyReads === 1) controller.enqueue(new TextEncoder().encode('{"large":"payload"}'));
+        else controller.close();
+      },
+    });
+    const request = new Request("https://example.test/functions/v1/api/payments", {
+      method: "POST",
+      headers: {
+        authorization: USER_TOKEN,
+        "content-type": "application/json",
+        "x-forwarded-for": "192.0.2.120",
+      },
+      body,
+      duplex: "half",
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    const readsBeforeRequestHandling = bodyReads;
+    const result = await handleRequest(request);
+    assert.equal(result.status, 422);
+    assert.equal(bodyReads, readsBeforeRequestHandling);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousDeno === undefined) delete globalThis.Deno;
+    else globalThis.Deno = previousDeno;
+  }
+});
+
 test("rejects malformed multipart uploads without reaching Storage or REST", async () => {
   const previousFetch = globalThis.fetch;
   const previousDeno = globalThis.Deno;
