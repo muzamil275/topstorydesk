@@ -16,24 +16,23 @@ window.fetch = (input, init = {}) => {
   const apiUrl = new URL(apiBase, pageUrl);
   const originalUrl = input instanceof Request ? input.url : String(input);
   const parsedUrl = new URL(originalUrl, pageUrl);
-  const legacyApiPath = parsedUrl.origin === pageUrl.origin && /^\/api(?=\/|$)/.test(parsedUrl.pathname);
+  const legacyApiPath = parsedUrl.origin === pageUrl.origin &&
+    (parsedUrl.pathname === '/api' || parsedUrl.pathname.startsWith('/api/'));
   const apiBasePath = apiUrl.pathname.replace(/\/+$/, '');
-  const edgeApiRequest = /^https?:\/\//.test(apiBase) && parsedUrl.origin === apiUrl.origin &&
+  const edgeApiRequest = /^https?:$/.test(apiUrl.protocol) && parsedUrl.origin === apiUrl.origin &&
     (parsedUrl.pathname === apiBasePath || parsedUrl.pathname.startsWith(`${apiBasePath}/`));
-  if (!legacyApiPath && !edgeApiRequest) return pnwNativeFetch(input, init);
-  if (!/^https?:\/\//.test(apiBase)) return pnwNativeFetch(input, init);
-
+  if ((!legacyApiPath && !edgeApiRequest) || !/^https?:$/.test(apiUrl.protocol)) {
+    return pnwNativeFetch(input, init);
+  }
   const requestUrl = legacyApiPath
     ? new URL(`${apiBasePath}${parsedUrl.pathname.slice(4)}${parsedUrl.search}${parsedUrl.hash}`, apiUrl.origin).href
     : parsedUrl.href;
   const headers = new Headers(input instanceof Request ? input.headers : undefined);
   new Headers(init.headers).forEach((value, key) => headers.set(key, value));
-  headers.set('apikey', config.SUPABASE_PUBLISHABLE_KEY);
+  if (config.SUPABASE_PUBLISHABLE_KEY) headers.set('apikey', config.SUPABASE_PUBLISHABLE_KEY);
   const requestInit = { ...init, headers };
   const request = input instanceof Request
     ? new Request(input, requestInit)
     : new Request(requestUrl, requestInit);
-  return pnwNativeFetch(input instanceof Request && request.url !== requestUrl
-    ? new Request(requestUrl, request)
-    : request);
+  return pnwNativeFetch(request.url === requestUrl ? request : new Request(requestUrl, request));
 };

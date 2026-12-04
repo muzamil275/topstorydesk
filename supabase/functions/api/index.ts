@@ -125,10 +125,37 @@ function safeUrl(value: unknown) {
   }
 }
 
-async function parseBody(req: Request) {
+async function boundedBody(req: Request, maxBytes: number) {
+  const reader = req.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.length;
+    if (length > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new RangeError("Request body exceeds the allowed size.");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+}
+
+async function parseBody(req: Request, maxBytes?: number) {
   const contentType = req.headers.get("content-type") || "";
   if (contentType.includes("multipart/form-data")) {
-    const form = await req.formData();
+    const bytes = maxBytes === undefined ? null : await boundedBody(req, maxBytes);
+    const form = bytes
+      ? await new Response(bytes, { headers: { "Content-Type": contentType } }).formData()
+      : await req.formData();
     const fields: Record<string, FormDataEntryValue> = {};
     const files: ProofFile[] = [];
     for (const [name, value] of form.entries()) {
@@ -388,7 +415,7 @@ function imageScene(text: string) {
   return "news";
 }
 
-function wrapImageTitle(title: string, max = 34) {
+function wrapImageTitle(title: unknown, max = 34) {
   const words = String(title || "").split(/\s+/);
   const lines: string[] = [];
   let line = "";
@@ -560,11 +587,18 @@ async function payments(req: Request) {
   if (!userLimit.allowed) return jsonResponse(req, {
     error: "Payment attempt limit reached. Please wait before trying again.",
   }, 429, { "Retry-After": String(userLimit.retryAfter) });
+  const maxBodyBytes = 5 * 1024 * 1024 + 64 * 1024;
   const contentLength = Number(req.headers.get("content-length") || 0);
-  if (contentLength > 5 * 1024 * 1024 + 64 * 1024) {
+  if (contentLength > maxBodyBytes) {
     return jsonResponse(req, { error: "Use a valid transaction ID and a genuine JPG, PNG, or PDF proof under 5 MB." }, 422);
   }
-  const { fields, files } = await parseBody(req);
+  let parsed;
+  try {
+    parsed = await parseBody(req, maxBodyBytes);
+  } catch {
+    return jsonResponse(req, { error: "Use a valid transaction ID and a genuine JPG, PNG, or PDF proof under 5 MB." }, 422);
+  }
+  const { fields, files } = parsed;
   const method = String(fields.method || "").trim();
   const transactionId = String(fields.transactionId || "").trim();
   const file = files.find((item) => item.name === "proof");
@@ -689,6 +723,7 @@ async function adminNews(req: Request, url: URL) {
     return jsonResponse(req, { ok: true }, req.method === "POST" ? 201 : 200);
   }
   if (req.method === "DELETE") {
+    if (!/^\d+$/.test(id)) return jsonResponse(req, { error: "A valid news ID is required." }, 422);
     const result = await db(
       `news_posts?id=eq.${encodeURIComponent(id)}&published_on=eq.${encodeURIComponent(karachiDate())}`,
       req, { method: "DELETE", headers: { Prefer: "return=minimal" } },

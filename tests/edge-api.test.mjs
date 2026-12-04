@@ -11,6 +11,7 @@ const TEST_URL = "https://project.supabase.co";
 const TEST_KEY = "test-publishable-key";
 const USER_TOKEN = "Bearer " + "unit-test-session";
 const OWNER_EMAIL = "owner@example.test";
+globalThis.Deno ??= { env: { get: () => undefined } };
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -76,14 +77,35 @@ test("restricts proof viewing to the user's own generated object path", () => {
 });
 
 test("handles preflight for the configured Pages origin", async () => {
-  globalThis.Deno = { env: { get: (name) => name === "FRONTEND_ORIGINS" ? "https://topstorydesk.tech" : undefined } };
-  const result = await handleRequest(new Request("https://example.test/functions/v1/api/news", {
-    method: "OPTIONS",
-    headers: { Origin: "https://topstorydesk.tech" },
-  }));
-  assert.equal(result.status, 204);
-  assert.equal(result.headers.get("Access-Control-Allow-Origin"), "https://topstorydesk.tech");
-  assert.match(result.headers.get("Access-Control-Allow-Headers"), /apikey/);
+  const previousDeno = globalThis.Deno;
+  globalThis.Deno = {
+    env: { get: (name) => name === "FRONTEND_ORIGINS"
+      ? "https://muzamil275.github.io,https://topstorydesk.tech,https://topstorydesk.vercel.app"
+      : undefined },
+  };
+  try {
+    for (const origin of [
+      "https://muzamil275.github.io",
+      "https://topstorydesk.tech",
+      "https://topstorydesk.vercel.app",
+    ]) {
+      const result = await handleRequest(new Request("https://example.test/functions/v1/api/news", {
+        method: "OPTIONS",
+        headers: { Origin: origin },
+      }));
+      assert.equal(result.status, 204);
+      assert.equal(result.headers.get("Access-Control-Allow-Origin"), origin);
+      assert.match(result.headers.get("Access-Control-Allow-Headers"), /apikey/);
+    }
+    const denied = await handleRequest(new Request("https://example.test/functions/v1/api/news", {
+      method: "OPTIONS",
+      headers: { Origin: "https://untrusted.example" },
+    }));
+    assert.equal(denied.headers.has("Access-Control-Allow-Origin"), false);
+  } finally {
+    if (previousDeno === undefined) delete globalThis.Deno;
+    else globalThis.Deno = previousDeno;
+  }
 });
 
 test("rejects unrecognized API routes", async () => {
@@ -484,6 +506,76 @@ test("validates payment uploads and removes an uploaded proof if payment persist
     assert.notEqual(uploadedPath, "");
     assert.equal(removedPath, uploadedPath);
   });
+});
+
+test("caps multipart upload bodies even when Content-Length is absent", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousDeno = globalThis.Deno;
+  globalThis.Deno = {
+    env: { get: (name) => ({
+      SUPABASE_URL: TEST_URL,
+      SUPABASE_PUBLISHABLE_KEY: TEST_KEY,
+      OWNER_EMAIL,
+    })[name] },
+  };
+  globalThis.fetch = async (input) => {
+    if (String(input).endsWith("/auth/v1/user")) {
+      return jsonResponse({ id: "reader-large", email: "reader@example.test" });
+    }
+    throw new Error("Oversized upload must be rejected before database or storage access.");
+  };
+  try {
+    const request = new Request("https://example.test/functions/v1/api/payments", {
+      method: "POST",
+      headers: {
+        authorization: USER_TOKEN,
+        "content-type": "multipart/form-data; boundary=test-boundary",
+        "x-forwarded-for": "192.0.2.118",
+      },
+      body: new Uint8Array(5 * 1024 * 1024 + 64 * 1024 + 1),
+    });
+    assert.equal(request.headers.has("content-length"), false);
+    const result = await handleRequest(request);
+    assert.equal(result.status, 422);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousDeno === undefined) delete globalThis.Deno;
+    else globalThis.Deno = previousDeno;
+  }
+});
+
+test("rejects malformed multipart uploads without reaching Storage or REST", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousDeno = globalThis.Deno;
+  globalThis.Deno = {
+    env: { get: (name) => ({
+      SUPABASE_URL: TEST_URL,
+      SUPABASE_PUBLISHABLE_KEY: TEST_KEY,
+      OWNER_EMAIL,
+    })[name] },
+  };
+  globalThis.fetch = async (input) => {
+    if (String(input).endsWith("/auth/v1/user")) {
+      return jsonResponse({ id: "reader-malformed", email: "reader@example.test" });
+    }
+    throw new Error("Malformed upload must be rejected before database or storage access.");
+  };
+  try {
+    const result = await handleRequest(new Request("https://example.test/functions/v1/api/payments", {
+      method: "POST",
+      headers: {
+        authorization: USER_TOKEN,
+        "content-type": "multipart/form-data; boundary=invalid",
+        "x-forwarded-for": "192.0.2.119",
+      },
+      body: "not a multipart body",
+    }));
+    assert.equal(result.status, 422);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousDeno === undefined) delete globalThis.Deno;
+    else globalThis.Deno = previousDeno;
+  }
 });
 
 test("restricts private payment-proof viewing to an owner and forwards the owner token", async () => {
