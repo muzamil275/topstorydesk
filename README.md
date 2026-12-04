@@ -81,6 +81,8 @@ The repository does not establish the live schema, column types, grants, RLS pol
 
 Before any authorized staging, verify the deployed Edge Function secrets and allowlists in the Supabase Dashboard: CORS must include `https://muzamil275.github.io`, `https://topstorydesk.tech`, and the active Vercel origin; Supabase Auth's site URL and redirect allowlist must also support the intended Pages/custom-domain sign-in and email-confirmation flows. The repository cannot verify these project settings, the private-bucket behavior under the live policies, actual Pages custom-domain/HTTPS activation, or the daily automation's runtime. The Pages workflow was not run and no deployment or production configuration was changed.
 
+GitHub Pages does not apply Vercel's `vercel.json` response-header rules or interpret the copied `_headers` file as configuration. The Pages artifact therefore does not establish parity for the current `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, or cache-control headers. Before cutover, choose a hosting/edge layer that can provide required headers or explicitly accept that difference, then verify actual deployed response headers.
+
 ### End-to-end verification checklist
 
 - [ ] Confirm Edge Function logs show successful startup and that `GET /news`, `GET /news?datesOnly=1`, and both `popular=1&window=24h` and `window=7d` return expected public data.
@@ -95,8 +97,12 @@ Before any authorized staging, verify the deployed Edge Function secrets and all
 - [ ] Check Pages mobile/desktop rendering, static assets, `/about`, robots, sitemap, canonical/Open Graph/schema.org URLs, service-worker behavior, HTTPS, and CORS from both Pages and the configured custom domain.
 - [ ] Confirm the existing daily news automation still runs and publishes as before; no automation or database configuration is changed by this migration.
 
-Root app tests (no new packages required):
+## Validation status
+
+The automated Edge API suite uses mocked Supabase requests and does not need production credentials or modify production data:
 
 ```sh
 node --experimental-strip-types --test tests/edge-api.test.mjs
 ```
+
+Live end-to-end checks have not been run. The Edge Function and GitHub Pages workflow have not been deployed; the deployment checklist above remains unverified.

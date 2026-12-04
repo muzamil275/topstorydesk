@@ -404,7 +404,7 @@ function imageScene(text: string) {
   if (/rain|flood|monsoon|weather|ndma|بارش|سیلاب|مون سون|موسم/.test(value)) return "weather";
   if (/polio|health|medical|hospital|vaccin|health worker|پولیو|صحت|ویکس/.test(value)) return "health";
   if (/cricket|test match|hockey|kabaddi|squash|us open|tennis|alcaraz|zverev|player|sports|کھیل|کرکٹ|ہاکی/.test(value)) return "sports";
-  if (/(?:\\bai\\b|artificial intelligence|openai|gpt|cyberattack|cybersecurity|technology|\\btech\\b|گوگل|مصنوعی ذہانت|ٹیکنالوجی)/.test(value)) return "technology";
+  if (/(?:\bai\b|artificial intelligence|openai|gpt|cyberattack|cybersecurity|technology|\btech\b|گوگل|مصنوعی ذہانت|ٹیکنالوجی)/.test(value)) return "technology";
   if (/airport|flight|airline|drone|aviation|ایئرپورٹ|پرواز|ڈرون/.test(value)) return "aviation";
   if (/ship|shipping|hormuz|naval|vessel|maritime|port|جہاز|آبنائے|بندرگاہ/.test(value)) return "shipping";
   if (/oil|petrol|diesel|fuel|energy|lng|refinery|pipeline|nepra|electricity|توانائی|پٹرول|ڈیزل|بجلی|ریفائنری/.test(value)) return "energy";
@@ -587,6 +587,9 @@ async function payments(req: Request) {
   if (!userLimit.allowed) return jsonResponse(req, {
     error: "Payment attempt limit reached. Please wait before trying again.",
   }, 429, { "Retry-After": String(userLimit.retryAfter) });
+  if (!(req.headers.get("content-type") || "").toLowerCase().startsWith("multipart/form-data")) {
+    return jsonResponse(req, { error: "Use a valid transaction ID and a genuine JPG, PNG, or PDF proof under 5 MB." }, 422);
+  }
   const maxBodyBytes = 5 * 1024 * 1024 + 64 * 1024;
   const contentLength = Number(req.headers.get("content-length") || 0);
   if (contentLength > maxBodyBytes) {
