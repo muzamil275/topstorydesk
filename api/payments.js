@@ -1,4 +1,4 @@
-const { json, cors, requireUser, supabaseFetch, dbJson, parseRequestBody, uploadProof, deleteProof, randomName } = require('../lib/api');
+const { json, cors, requireUser, isOwner, supabaseFetch, dbJson, parseRequestBody, uploadProof, deleteProof, randomName } = require('../lib/api');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
 function extFor(type) { return type === 'image/jpeg' ? 'jpg' : type === 'image/png' ? 'png' : type === 'application/pdf' ? 'pdf' : ''; }
 function hasMagic(type, data) {
@@ -19,9 +19,18 @@ module.exports = async (req, res) => {
     if (!userLimit.allowed) { res.setHeader('Retry-After', String(userLimit.retryAfter)); return json(res, { error: 'Payment attempt limit reached. Please wait before trying again.' }, 429); }
     const { fields, files } = await parseRequestBody(req); const method = String(fields.method || '').trim(), transactionId = String(fields.transactionId || '').trim(); const file = files.find(f => f.name === 'proof'); const ext = extFor(file?.contentType); const price = Number(process.env.PREMIUM_PRICE || 500);
     if (!['easypaisa','ubl'].includes(method) || !/^[A-Za-z0-9-]{6,80}$/.test(transactionId) || !file || !file.data?.length || file.data.length > 4 * 1024 * 1024 || !ext || !hasMagic(file.contentType, file.data) || !Number.isFinite(price) || price <= 0) return json(res, { error: 'Use a valid transaction ID and a genuine JPG, PNG, or PDF proof under 4 MB.' }, 422);
-    const active = await supabaseFetch(`subscriptions?user_id=eq.${encodeURIComponent(user.id)}&status=in.(active,provisional,cancelled)&access_ends_at=gt.${encodeURIComponent(new Date().toISOString())}&select=id&limit=1`, { authHeader }); if (active.ok && (await dbJson(active)).length) return json(res, { error: 'Your Premium access is already active.' }, 409);
-    const pending = await supabaseFetch(`payments?user_id=eq.${encodeURIComponent(user.id)}&status=eq.pending&select=id&limit=1`, { authHeader }); if (pending.ok && (await dbJson(pending)).length) return json(res, { error: 'You already have a payment awaiting owner verification.' }, 409);
-    const duplicate = await supabaseFetch(`payments?transaction_id=eq.${encodeURIComponent(transactionId)}&status=in.(pending,approved)&select=id&limit=1`, { authHeader }); if (duplicate.ok && (await dbJson(duplicate)).length) return json(res, { error: 'This transaction ID has already been submitted. Please use the correct transaction ID.' }, 409);
+    if (isOwner(user)) return json(res, { message: 'Owner Premium access is already active. No payment is required.', owner: true }, 200);
+    const now = encodeURIComponent(new Date().toISOString());
+    const [active, pending, duplicate] = await Promise.all([
+      supabaseFetch(`subscriptions?user_id=eq.${encodeURIComponent(user.id)}&status=in.(active,provisional,cancelled)&access_ends_at=gt.${now}&select=id&limit=1`, { authHeader }),
+      supabaseFetch(`payments?user_id=eq.${encodeURIComponent(user.id)}&status=eq.pending&select=id&limit=1`, { authHeader }),
+      supabaseFetch(`payments?transaction_id=eq.${encodeURIComponent(transactionId)}&status=in.(pending,approved)&select=id&limit=1`, { authHeader })
+    ]);
+    if (!active.ok || !pending.ok || !duplicate.ok) return json(res, { error: 'Could not verify payment status. Please try again.' }, 503);
+    const [activeRows, pendingRows, duplicateRows] = await Promise.all([dbJson(active), dbJson(pending), dbJson(duplicate)]);
+    if (activeRows.length) return json(res, { error: 'Your Premium access is already active.' }, 409);
+    if (pendingRows.length) return json(res, { error: 'You already have a payment awaiting owner verification.' }, 409);
+    if (duplicateRows.length) return json(res, { error: 'This transaction ID has already been submitted. Please use the correct transaction ID.' }, 409);
     const objectKey = `${user.id}/${randomName(ext)}`;
     try {
       await uploadProof(objectKey, file, authHeader);
