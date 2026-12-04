@@ -51,7 +51,7 @@ function wrapTitle(title, max = 34) {
 function icon(scene, accent) {
   const stroke = '#f7fafc', muted = '#b8c6d9';
   const sw = 7;
-  const common = `fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;
+  const common = `fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;
   const a = `fill="${accent}"`;
   switch(scene) {
     case 'passport': return `<rect x="230" y="105" width="300" height="390" rx="24" fill="${accent}" opacity=".95"/><rect x="255" y="135" width="250" height="330" rx="16" fill="#0b1020" opacity=".75"/><circle cx="380" cy="242" r="54" ${common}/><path d="M300 390h160" ${common}/><path d="M310 300h140" ${common}/><path d="M330 345h100" ${common}/>`;
@@ -86,9 +86,9 @@ function makeSvg(row) {
 <rect width="760" height="760" rx="34" fill="url(#g)"/>
 <circle cx="660" cy="100" r="90" fill="${accent}" opacity=".12"/><circle cx="80" cy="640" r="110" fill="${accent}" opacity=".08"/>
 <rect x="38" y="38" width="684" height="26" rx="13" fill="${accent}" opacity=".9"/>
-<g filter="url(#s)">${icon(scene, accent)}</g>
+<g filter="url(#s)" stroke="#f7fafc">${icon(scene, accent)}</g>
 <rect x="45" y="575" width="670" height="130" rx="24" fill="#050812" opacity=".9"/>
-<text x="58" y="598" font-size="15" font-weight="700" letter-spacing="2" fill="${accent}">TOPSTORYDESK • ${esc(row.category || 'NEWS').toUpperCase()}</text>
+<text x="58" y="598" font-size="15" font-weight="700" letter-spacing="2" fill="${accent}">TOPSTORYDESK • ${esc(String(row.category || 'NEWS').toUpperCase())}</text>
 ${titleSvg}
 <text x="58" y="697" font-size="13" fill="#9fb0c7">${date} • Story ${esc(row.daily_rank)}</text>
 </svg>`;
