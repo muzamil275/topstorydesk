@@ -1,34 +1,53 @@
 # TopStoryDesk
 
-Production bilingual English/Urdu Pakistan news website with two deliberately separate reading modes: **Basic** (public) and **Premium** (verified subscribers).
+Production bilingual English/Urdu Pakistan news website.
 
-## Actual production architecture
+## Production architecture
 
-- Frontend: lightweight static HTML/CSS/JavaScript at the repository root.
-- Backend: Vercel serverless functions under `api/` with shared helpers in `lib/api.js`.
-- Database/Auth/Storage: Supabase.
-- Deployment: Vercel production project `topstorydesk`.
-- The nested `TopStoryDesk/punjabi/` directory is a separate Next.js template and is not the production frontend.
-- The legacy Cloudflare Worker directory is retained as historical code and is not used by the production frontend.
+- Frontend: static HTML, CSS and JavaScript served by Netlify.
+- Backend: Netlify Functions in `netlify/functions/`, adapting the shared API handlers in `api/`.
+- Database, authentication and private payment-proof storage: Supabase.
+- Production website: https://topstorydesk.tech
+- Netlify fallback URL: https://topstorydesk.netlify.app
+- Production branch: `netlify-hosting-migration`.
 
-## Modes
+## Features
 
-### Basic mode
-Public reading mode for the daily Top 5. No Premium subscription is required.
-
-### Premium mode
-Separate reading mode for active Premium subscribers and the owner. Access is checked server-side through authenticated subscription state. Premium mode can be selected independently from Basic mode and is never silently mixed into the public mode.
-
-## Core features
-
-- Top 5 daily news with English and Urdu content.
-- Persistent language preference and RTL/LTR switching.
-- Owner-only news publishing, editing, deletion, and rank management.
+- Daily Top 5 news in English and Urdu.
+- Public Basic mode and separate Premium mode.
+- Historical editions from the date selector.
+- News images, publisher attribution and source links.
+- Owner-only news publishing, editing, deletion and rank management.
 - Premium subscription with manual Easypaisa/UBL proof verification.
-- Private payment-proof storage.
-- Owner-only payment review and subscription activation.
-- Responsive editorial UI with accessibility-focused keyboard/focus behavior.
+- Owner-only payment review and subscription management.
+- WhatsApp channel promotion on current and historical news cards.
+- Responsive layout and SEO metadata.
 
-## Production configuration
+## Netlify configuration
 
-Public browser configuration lives in `config.js`. Server-only environment variables belong in the Vercel project environment and must not be committed to Git.
+Set these server-side environment variables in Netlify Site configuration:
+
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+- `OWNER_EMAIL`
+- `PREMIUM_PRICE`
+- `FRONTEND_ORIGIN` (use `https://topstorydesk.tech`)
+
+The public browser configuration is in `config.js`. It contains only browser-safe values, including the Supabase publishable key. Never place a Supabase secret or service-role key in frontend files.
+
+The Netlify build publishes the repository root and deploys functions from `netlify/functions`. Node.js 20 or newer is required.
+
+## Local checks
+
+Run the adapter unit tests with:
+
+```bash
+node --test
+```
+
+## Search indexing
+
+- Sitemap: https://topstorydesk.tech/sitemap.xml
+- Robots: https://topstorydesk.tech/robots.txt
+
+Submit the sitemap URL in Google Search Console. Search indexing and production workflows must be checked in the live site after deployment.
