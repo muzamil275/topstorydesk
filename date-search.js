@@ -5,6 +5,12 @@
   const esc = v => String(v ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
   const lang = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
   const formatDate = d => new Date(`${d}T12:00:00`).toLocaleDateString(lang() === 'ur' ? 'ur-PK' : 'en-PK', { dateStyle: 'medium' });
+
+  function channelPromo(language) {
+    const ur = language === 'ur';
+    return `<aside class="news-channel-promo"><strong>${ur ? '🎁 مفت پریمیم سافٹ ویئر، ایپس، گیمز اور کورسز حاصل کریں' : '🎁 Looking for free premium software, apps, games, courses and more?'}</strong><p>${ur ? 'ہمارے WhatsApp چینل' : 'Join our WhatsApp channel'} <b>All Premium Softwares for Free</b> ${ur ? 'کو جوائن کریں اور مفت ڈیجیٹل وسائل اور اپڈیٹس حاصل کریں!' : 'and explore exciting free resources and updates!'}</p><a href="https://chat.whatsapp.com/BVe2FxAgmlB2onijMWabwY" target="_blank" rel="noopener noreferrer">${ur ? 'WhatsApp چینل جوائن کریں' : 'Join the WhatsApp channel'}</a></aside>`;
+  }
+
   const validCalendarDate = value => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
     if (!m) return false;
@@ -50,7 +56,7 @@
           const text = requestLang === 'ur' ? p.excerpt_ur : p.excerpt_en;
           const source = p.source_url && p.source_name ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">${esc(p.source_name)}</a>` : esc(p.source_name || '');
           const image = p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(title)}" loading="eager" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">` : '';
-          return `<article class="news-card"><div class="news-image-wrap">${image}</div><div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(p.category)}</span></div><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="card-meta"><time>${esc(formatDate(p.published_on))}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div></article>`;
+          return `<article class="news-card"><div class="news-image-wrap">${image}</div><div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(p.category)}</span></div><h3>${esc(title)}</h3><p>${esc(text)}</p>${channelPromo(requestLang)}<div class="card-meta"><time>${esc(formatDate(p.published_on))}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div></article>`;
         }).join('');
       }
       window.__PNW_USER_SELECTED_DATE = actualDate;
