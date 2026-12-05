@@ -5,7 +5,7 @@ import path from "node:path";
 const root = process.cwd();
 const output = path.join(root, "dist");
 const publicFiles = [
-  "index.html", "about.html", "app.js", "date-search.js", "otp-session-upgrade.js",
+  "index.html", "about.html", "404.html", "app.js", "date-search.js", "otp-session-upgrade.js",
   "premium-management-v2.js", "premium-mobile-fixes.js", "premium-motion.js",
   "popular-news.js", "urdu-ui.js", "workspace-fixes.js",
   "styles.css", "design-system-refresh.css", "enhancements.css", "free-editorial.css", "header-compact.css",
