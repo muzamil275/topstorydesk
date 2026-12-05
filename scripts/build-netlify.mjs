@@ -12,7 +12,7 @@ const publicFiles = [
   "layout-tune.css", "mobile-fixes.css", "popular-news.css", "premium-motion.css",
   "ux-polish.css", "visual-refinement.css", "workspace-fixes.css",
   "config.js", "favicon.svg", "header-logo.svg", "logo.svg",
-  "manifest.webmanifest", "robots.txt", "sw.js",
+  "manifest.webmanifest", "robots.txt", "sw.js", "_headers",
   "google849facd699539393.html"
 ];
 
