@@ -86,7 +86,7 @@ function aggregatePopularNews(rows) {
     item.rank_score += Math.max(1, 6 - Number(row.daily_rank || 5));
     item.traffic_score += popularTraffic(row.approx_traffic);
     if (row.trend_date > item.latest_date) Object.assign(item, {
-      latest_date: row.trend_date, title_en: row.title_en, title_ur: row.title_ur,
+      latest_date: row.trend_date, id: row.id, title_en: row.title_en, title_ur: row.title_ur,
       excerpt_en: row.excerpt_en, excerpt_ur: row.excerpt_ur, category: row.category,
       source_name: row.source_name, source_url: row.source_url, image_url: row.image_url, country: row.country
     });
@@ -102,7 +102,7 @@ async function servePopularNews(req, res) {
   try {
     const today = karachiDate(), start = popularShiftDate(today, -6);
     const response = await supabaseFetch('popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) +
-      '&select=trend_date,country,google_query,approx_traffic,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,image_url,daily_rank,created_at,updated_at&order=trend_date.desc,daily_rank.asc&limit=100');
+      '&select=id,trend_date,country,google_query,approx_traffic,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,image_url,daily_rank,created_at,updated_at&order=trend_date.desc,daily_rank.asc&limit=100');
     const rows = await dbJson(response);
     if (!response.ok) return json(res, { error: 'Popular news is temporarily unavailable.' }, 503);
     const records = Array.isArray(rows) ? rows : [];

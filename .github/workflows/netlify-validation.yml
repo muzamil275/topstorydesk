@@ -2,17 +2,19 @@ name: Netlify migration validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, netlify-hosting-migration]
     paths:
       - "api/**"
       - "lib/**"
       - "netlify/**"
       - "netlify.toml"
       - "package.json"
+      - "scripts/**"
+      - "index.html"
       - "tests/**"
       - ".github/workflows/netlify-validation.yml"
   push:
-    branches: [netlify-hosting-migration]
+    branches: [netlify-hosting-migration, 'repair/**']
 
 jobs:
   validate:
@@ -24,6 +26,24 @@ jobs:
           node-version: 22
       - name: Check API and Netlify function syntax
         run: |
-          find api lib netlify/functions -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
-      - name: Test Netlify adapter
-        run: node --test tests/netlify-adapter.test.mjs
+          find . -maxdepth 1 -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | xargs -0 -r -n1 node --check
+          find api lib netlify/functions tests scripts -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+      - name: Test Netlify adapter and regression suite
+        run: node --test
+      - name: Build isolated Netlify publish directory
+        run: npm run build:netlify
+      - name: Verify source is outside publish directory
+        run: |
+          test -f dist/index.html
+          test -f dist/config.js
+          test -f dist/_headers
+          test -f dist/404.html
+          test -f dist/design-system-refresh.css
+          test -d dist/news-images
+          test -d netlify/functions
+          test ! -e dist/netlify
+          test ! -e dist/api
+          test ! -e dist/lib
+          test ! -e dist/database
+          test ! -e dist/security
+          test ! -e dist/package.json
