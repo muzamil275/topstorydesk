@@ -27,3 +27,8 @@ test('rejects non-HTTPS RSS source URLs', () => {
   const xml = '<rss><channel><item><title>Unsafe</title><link>http://example.com/story</link><description>Text</description></item></channel></rss>';
   assert.equal(parseRssItems(xml, 'Example').length, 0);
 });
+
+test('does not mistake a missing image for the article URL', () => {
+  const xml = '<rss><channel><item><title>No image</title><link>https://www.dawn.com/news/789</link><description>Only text</description></item></channel></rss>';
+  assert.equal(parseRssItems(xml, 'Dawn')[0].image, '');
+});
