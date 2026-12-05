@@ -247,3 +247,27 @@ button, .primary, .secondary, .account-button { min-height: 42px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Urdu reading rhythm - follow the live document language toggle. */
+html[lang="ur"] body[data-mode="basic"] {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif;
+  line-height: 2;
+}
+html[lang="ur"] body[data-mode="basic"] .hero h1,
+html[lang="ur"] body[data-mode="basic"] .hero-copy,
+html[lang="ur"] body[data-mode="basic"] .section-heading h2,
+html[lang="ur"] body[data-mode="basic"] .news-card h3,
+html[lang="ur"] body[data-mode="basic"] .news-card p,
+html[lang="ur"] body[data-mode="basic"] .popular-news-card h3,
+html[lang="ur"] body[data-mode="basic"] .popular-news-card p {
+  font-family: inherit;
+  line-height: 1.95;
+  letter-spacing: 0;
+}
+html[lang="ur"] body[data-mode="basic"] .news-card h3 { font-size: 1.34rem; }
+html[lang="ur"] body[data-mode="basic"] .news-card p { font-size: .98rem; }
+@media (max-width: 760px) {
+  html[lang="ur"] body[data-mode="basic"] .hero h1 { line-height: 1.9; }
+  html[lang="ur"] body[data-mode="basic"] .news-card h3 { font-size: 1.3rem; line-height: 1.9; }
+  html[lang="ur"] body[data-mode="basic"] .news-card p { line-height: 1.9; }
+}
