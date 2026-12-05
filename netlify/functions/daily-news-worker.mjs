@@ -37,7 +37,7 @@ function publisher(url, fallback) {
 }
 function imageFrom(block, description, base) {
   const choices = [attrUrl(block, 'media:content'), attrUrl(block, 'media:thumbnail'), attrUrl(block, 'enclosure'), tag(block, 'ht:picture')];
-  const match = String(description || '').match(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
+  const match = String(block || '').match(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
   if (match) choices.push(match[1]);
   for (const choice of choices) { const u = https(choice, base); if (u && !/\.svg(?:[?#]|$)/i.test(u)) return u; }
   return '';
