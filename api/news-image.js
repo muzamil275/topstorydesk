@@ -80,7 +80,7 @@ function makeSvg(row) {
   const scene = sceneFor(`${row.title_en} ${row.category}`);
   const lines = wrapTitle(row.title_en, 38);
   const titleSvg = lines.map((line, i) => `<text x="58" y="${610 + i * 31}" font-size="24" font-weight="700" fill="#f8fafc">${esc(line)}</text>`).join('');
-  const date = esc(row.published_on || '');
+  const date = esc(row.published_on || row.trend_date || '');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 760" role="img" aria-label="${esc(row.title_en)}">
 <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#0a1020"/><stop offset="100%" stop-color="#18243a"/></linearGradient><filter id="s"><feDropShadow dx="0" dy="12" stdDeviation="18" flood-opacity=".25"/></filter></defs>
 <rect width="760" height="760" rx="34" fill="url(#g)"/>
@@ -93,19 +93,81 @@ ${titleSvg}
 <text x="58" y="697" font-size="13" fill="#9fb0c7">${date} • Story ${esc(row.daily_rank)}</text>
 </svg>`;
 }
+const IMAGE_SOURCE_HOSTS = [
+  'dawn.com', 'bbc.com', 'bbc.co.uk', 'aljazeera.com', 'reuters.com',
+  'apnews.com', 'geo.tv', 'thenews.com.pk', 'tribune.com.pk', 'nation.com.pk',
+  'businessday.co.za', 'indiatoday.in', 'skysports.com', 'acmilan.com',
+  'bjk.com.tr', 'aajtak.in', 'epaper.dawn.com', 'socialtrends.app'
+];
+function allowedSourceHost(host) {
+  const value = String(host || '').toLowerCase();
+  return IMAGE_SOURCE_HOSTS.some(domain => value === domain || value.endsWith('.' + domain));
+}
+async function fetchPublisherImage(sourceUrl) {
+  let current;
+  try {
+    current = new URL(sourceUrl);
+    if (current.protocol !== 'https:' || !allowedSourceHost(current.hostname)) return '';
+  } catch { return ''; }
+  try {
+    for (let hop = 0; hop < 3; hop += 1) {
+      const response = await fetch(current.href, {
+        redirect: 'manual',
+        headers: { 'User-Agent': 'TopStoryDeskImageResolver/1.0 (+https://topstorydesk.tech)', 'Accept': 'text/html,application/xhtml+xml' },
+        signal: AbortSignal.timeout(4500)
+      });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get('location');
+        if (!location) return '';
+        const next = new URL(location, current);
+        if (next.protocol !== 'https:' || !allowedSourceHost(next.hostname)) return '';
+        current = next;
+        continue;
+      }
+      if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get('content-type') || '')) return '';
+      const html = await response.text();
+      const metas = html.slice(0, 350000).match(/<meta\b[^>]*>/gi) || [];
+      for (const meta of metas) {
+        const property = (meta.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i) || [])[1] || '';
+        if (!/^og:image$|^twitter:image$/i.test(property)) continue;
+        const raw = (meta.match(/\bcontent\s*=\s*["']([^"']+)["']/i) || [])[1] || '';
+        const decoded = raw.replace(/&amp;/g, '&').replace(/&#x2F;/gi, '/');
+        const image = new URL(decoded, current);
+        if (image.protocol === 'https:' && !/\.svg(?:[?#]|$)/i.test(image.href)) return image.href;
+      }
+      return '';
+    }
+  } catch { return ''; }
+  return '';
+}
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return json(res, { error: 'Method not allowed.' }, 405);
   const id = String(req.query?.id || '');
   if (!/^\d+$/.test(id)) return json(res, { error: 'Invalid story id.' }, 400);
   try {
-    const r = await supabaseFetch(`news_posts?id=eq.${encodeURIComponent(id)}&is_published=eq.true&select=id,title_en,category,daily_rank,published_on&limit=1`);
+    const popular = String(req.query?.type || '') === 'popular';
+    const table = popular ? 'popular_news' : 'news_posts';
+    const fields = popular
+      ? 'id,title_en,category,daily_rank,trend_date,source_url'
+      : 'id,title_en,category,daily_rank,published_on,source_url';
+    const r = await supabaseFetch(table + '?id=eq.' + encodeURIComponent(id) +
+      '&is_published=eq.true&select=' + fields + '&limit=1');
     const rows = await dbJson(r);
     if (!r.ok || !Array.isArray(rows) || !rows[0]) return json(res, { error: 'Story not found.' }, 404);
+    const row = rows[0];
+    const publisherImage = row.source_url ? await fetchPublisherImage(row.source_url) : '';
+    if (publisherImage) {
+      res.statusCode = 302;
+      res.setHeader('Location', publisherImage);
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.end();
+    }
     res.statusCode = 200;
     res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    return res.end(makeSvg(rows[0]));
+    return res.end(makeSvg(row));
   } catch (error) {
     return json(res, { error: error.message || 'Image generation failed.' }, 500);
   }
