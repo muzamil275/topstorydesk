@@ -4,3 +4,21 @@
 
 [functions]
   node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/api/sitemap"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/ur/story/:id"
+  to = "/api/story?id=:id&lang=ur"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/story/:id"
+  to = "/api/story?id=:id&lang=en"
+  status = 200
+  force = true

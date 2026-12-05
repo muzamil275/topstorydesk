@@ -53,12 +53,11 @@ function pickLiveImage(post) {
 function normalizeImages(posts) {
   return (Array.isArray(posts) ? posts : []).map(post => {
     const storedImage = String(post.image_url || '').trim();
-    const isGeneratedImage = /^\/api\/news-image(?:\?|$)/.test(storedImage);
     const isHttpsImage = /^https:\/\//i.test(storedImage);
-    return {
-      ...post,
-      image_url: isHttpsImage && !isGeneratedImage ? storedImage : null
-    };
+    const fallbackImage = /^\d+$/.test(String(post.id || ''))
+      ? `/api/news-image?id=${encodeURIComponent(post.id)}`
+      : null;
+    return { ...post, image_url: isHttpsImage ? storedImage : fallbackImage };
   });
 }
 
@@ -147,7 +146,6 @@ module.exports = async (req, res) => {
     }
     const targetDate = hasExplicitDate ? requestedDate : today;
     if (targetDate > today) return json(res, { error: 'Future editions are not available.' }, 400);
-    const datesOptions = {};
     const includeDates = String(req.query?.includeDates ?? '1') !== '0';
     if (String(req.query?.datesOnly || '') === '1') {
       const datesResponse = await supabaseFetch('rpc/get_available_news_dates');
@@ -158,26 +156,20 @@ module.exports = async (req, res) => {
       return json(res, {posts:[],date:today,requestedDate:today,isLatestAvailable:false,availableDates,language:req.query?.lang==='ur'?'ur':'en'});
     }
     const select = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
-    let queryDate = targetDate;
-    if (!hasExplicitDate) {
-      const latestDateResponse = await supabaseFetch('rpc/get_latest_complete_news_date');
-      const latestDateRows = await dbJson(latestDateResponse);
-      const latestCompleteDate = latestDateResponse.ok && Array.isArray(latestDateRows)
-        ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
-        : null;
-      if (latestCompleteDate) queryDate = latestCompleteDate;
-    }
+    const latestDatePromise = !hasExplicitDate ? supabaseFetch('rpc/get_latest_complete_news_date') : Promise.resolve(null);
+    const datesPromise = includeDates ? supabaseFetch('rpc/get_available_news_dates') : Promise.resolve(null);
+    const [latestDateResponse, datesResponse] = await Promise.all([latestDatePromise, datesPromise]);
+    const latestDateRows = latestDateResponse ? await dbJson(latestDateResponse) : [];
+    const latestCompleteDate = latestDateResponse?.ok && Array.isArray(latestDateRows)
+      ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
+      : null;
+    const queryDate = !hasExplicitDate && latestCompleteDate ? latestCompleteDate : targetDate;
     let r = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(queryDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`);
     let data = await dbJson(r);
     if (!r.ok) return json(res, { error: 'News is temporarily unavailable.' }, 503);
     if (!Array.isArray(data)) data = [];
     let effectiveDate = queryDate;
     if (!hasExplicitDate && data.length !== 5) {
-      const latestDateResponse = await supabaseFetch('rpc/get_latest_complete_news_date');
-      const latestDateRows = await dbJson(latestDateResponse);
-      const latestCompleteDate = latestDateResponse.ok && Array.isArray(latestDateRows)
-        ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
-        : null;
       if (latestCompleteDate && latestCompleteDate !== queryDate) {
         const latestResponse = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(latestCompleteDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`);
         const latestRows = await dbJson(latestResponse);
@@ -188,8 +180,7 @@ module.exports = async (req, res) => {
       } else data = [];
     }
     let availableDates = [];
-    if (includeDates) {
-      const datesResponse = await supabaseFetch('rpc/get_available_news_dates', datesOptions);
+    if (includeDates && datesResponse) {
       const dateRows = await dbJson(datesResponse);
       if (datesResponse.ok && Array.isArray(dateRows)) {
         availableDates = dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a));
