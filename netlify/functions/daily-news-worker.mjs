@@ -23,6 +23,7 @@ function attrUrl(block, name) {
   return a ? decodeXml(a[1]).trim() : '';
 }
 function https(v, base) {
+  if (!String(v || '').trim()) return '';
   try { const u = new URL(decodeXml(v), base); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; }
 }
 function publisher(url, fallback) {
