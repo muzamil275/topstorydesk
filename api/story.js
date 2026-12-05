@@ -4,7 +4,7 @@ const esc=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function send(res,body,status=200){res.statusCode=status;res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','public, max-age=60, s-maxage=300, stale-while-revalidate=86400');return res.end(body);}
 module.exports=async(req,res)=>{
  if(req.method!=='GET')return send(res,'Method not allowed.',405);
- const id=String(req.query?.id||'');if(!/^\\d+$/.test(id))return send(res,'Story not found.',404);
+ const id=String(req.query?.id||'');if(!/^\d+$/.test(id))return send(res,'Story not found.',404);
  const lang=req.query?.lang==='ur'?'ur':'en';
  try{
   const r=await supabaseFetch(`news_posts?id=eq.${encodeURIComponent(id)}&is_published=eq.true&select=id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,updated_at&limit=1`);
@@ -13,8 +13,8 @@ module.exports=async(req,res)=>{
   const title=String((lang==='ur'?p.title_ur:p.title_en)||p.title_en||'TopStoryDesk News');
   const description=String((lang==='ur'?p.excerpt_ur:p.excerpt_en)||p.excerpt_en||title);
   const en=SITE+`/story/${id}`,ur=SITE+`/ur/story/${id}`,canonical=lang==='ur'?ur:en;
-  const image=/^https:\\/\\//i.test(String(p.image_url||''))?String(p.image_url):SITE+`/api/news-image?id=${id}`;
-  const sourceUrl=/^https?:\\/\\//i.test(String(p.source_url||''))?String(p.source_url):'';
+  const image=/^https:\/\//i.test(String(p.image_url||''))?String(p.image_url):SITE+\`/api/news-image?id=\${id}\`;
+  const sourceUrl=/^https?:\/\//i.test(String(p.source_url||''))?String(p.source_url):'';
   const published=p.published_on||p.updated_at||new Date().toISOString(),modified=p.updated_at||published;
   const schema={'@context':'https://schema.org','@type':'NewsArticle',headline:title,description,image:[image],datePublished:published,dateModified:modified,articleSection:p.category||'News',inLanguage:lang==='ur'?'ur-PK':'en-PK',isAccessibleForFree:true,author:{'@type':'Organization',name:'TopStoryDesk Editorial Desk'},publisher:{'@type':'Organization',name:'TopStoryDesk',url:SITE+'/',logo:{'@type':'ImageObject',url:SITE+'/logo.svg'}},mainEntityOfPage:{'@type':'WebPage','@id':canonical}};
   const ld=JSON.stringify(schema).replace(/</g,'\\u003c');
