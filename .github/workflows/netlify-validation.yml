@@ -35,6 +35,10 @@ jobs:
         run: |
           test -f dist/index.html
           test -f dist/config.js
+          test -f dist/_headers
+          test -f dist/404.html
+          test -f dist/design-system-refresh.css
+          test -d dist/news-images
           test -d netlify/functions
           test ! -e dist/netlify
           test ! -e dist/api
