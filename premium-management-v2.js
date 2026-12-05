@@ -6,7 +6,8 @@
   const api = async (url, options = {}) => {
     const headers = new Headers(options.headers || {});
     if (token()) headers.set('Authorization', `Bearer ${token()}`);
-    const r = await fetch(url, {...options, headers, cache:'no-store'});
+    const endpoint = url.startsWith('/api/') ? url : `/api${url.startsWith('/') ? url : `/${url}`}`;
+    const r = await fetch(endpoint, {...options, headers, cache:'no-store'});
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(d.error || 'Request failed.'); e.status = r.status; throw e; }
     return d;
