@@ -97,7 +97,10 @@ const IMAGE_SOURCE_HOSTS = [
   'dawn.com', 'bbc.com', 'bbc.co.uk', 'aljazeera.com', 'reuters.com',
   'apnews.com', 'geo.tv', 'thenews.com.pk', 'tribune.com.pk', 'nation.com.pk',
   'businessday.co.za', 'indiatoday.in', 'skysports.com', 'acmilan.com',
-  'bjk.com.tr', 'aajtak.in', 'epaper.dawn.com', 'socialtrends.app'
+  'bjk.com.tr', 'aajtak.in', 'epaper.dawn.com', 'socialtrends.app',
+  'dunyanews.tv', 'cricbuzz.com', 'pcb.com.pk', 'imd.gov.in',
+  'profit.pakistantoday.com.pk', 'abcnews.com', 'cricket.com.au',
+  'ibjarates.com', 'grammy.com', 'federalreserve.gov', 'uefa.com'
 ];
 function allowedSourceHost(host) {
   const value = String(host || '').toLowerCase();
