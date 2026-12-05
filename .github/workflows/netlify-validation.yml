@@ -24,6 +24,6 @@ jobs:
           node-version: 22
       - name: Check API and Netlify function syntax
         run: |
-          find api lib netlify/functions -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+          find api lib netlify/functions tests -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
       - name: Test Netlify adapter
-        run: node --test tests/netlify-adapter.test.mjs
+        run: node --test
