@@ -2,7 +2,7 @@ name: Netlify migration validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, netlify-hosting-migration]
     paths:
       - "api/**"
       - "lib/**"
