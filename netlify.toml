@@ -1,69 +1,63 @@
 [build]
-  publish = "."
+  command = "npm run build:netlify"
+  publish = "dist"
   functions = "netlify/functions"
 
 [functions]
   node_bundler = "esbuild"
 
-# Block direct static access to server-side source and operational files.
-# Netlify function routes are resolved before redirect rules, so /api/* handlers remain available.
+# Block direct access to internal source and operational files.
 [[redirects]]
   from = "/api/*.js"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
   from = "/lib/*"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
   from = "/database/*"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
   from = "/security/*"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
   from = "/netlify/*"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
   from = "/tests/*"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
   from = "/.github/*"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
   from = "/package.json"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
 [[redirects]]
   from = "/netlify.toml"
-  to = "/index.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/Punjabi%20News%20Workspace/*"
-  to = "/index.html"
+  to = "/404.html"
   status = 404
   force = true
 
