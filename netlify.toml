@@ -5,6 +5,68 @@
 [functions]
   node_bundler = "esbuild"
 
+# Block direct static access to server-side source and operational files.
+# Netlify function routes are resolved before redirect rules, so /api/* handlers remain available.
+[[redirects]]
+  from = "/api/*.js"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/lib/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/database/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/security/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/tests/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.github/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/Punjabi%20News%20Workspace/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
 [[redirects]]
   from = "/favicon.ico"
   to = "/favicon.svg"
