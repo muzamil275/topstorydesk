@@ -5,6 +5,7 @@ test('missing news image resolves to the original publisher Open Graph image', a
   const previous = { ...process.env };
   process.env.SUPABASE_URL = 'https://example.supabase.co';
   process.env.SUPABASE_PUBLISHABLE_KEY = 'test-publishable-key';
+  process.env.OWNER_EMAIL = 'owner@example.com';
   const originalFetch = global.fetch;
   global.fetch = async (url) => {
     const value = String(url);
