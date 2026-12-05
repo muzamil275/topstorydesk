@@ -8,7 +8,7 @@ const publicFiles = [
   "index.html", "about.html", "app.js", "date-search.js", "otp-session-upgrade.js",
   "premium-management-v2.js", "premium-mobile-fixes.js", "premium-motion.js",
   "popular-news.js", "urdu-ui.js", "workspace-fixes.js",
-  "styles.css", "enhancements.css", "free-editorial.css", "header-compact.css",
+  "styles.css", "design-system-refresh.css", "enhancements.css", "free-editorial.css", "header-compact.css",
   "layout-tune.css", "mobile-fixes.css", "popular-news.css", "premium-motion.css",
   "ux-polish.css", "visual-refinement.css", "workspace-fixes.css",
   "config.js", "favicon.svg", "header-logo.svg", "logo.svg",
