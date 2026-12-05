@@ -12,7 +12,7 @@ on:
       - "tests/**"
       - ".github/workflows/netlify-validation.yml"
   push:
-    branches: [netlify-hosting-migration]
+    branches: [netlify-hosting-migration, 'repair/**']
 
 jobs:
   validate:
