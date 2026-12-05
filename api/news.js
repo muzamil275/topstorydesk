@@ -86,7 +86,7 @@ function aggregatePopularNews(rows) {
     item.rank_score += Math.max(1, 6 - Number(row.daily_rank || 5));
     item.traffic_score += popularTraffic(row.approx_traffic);
     if (row.trend_date > item.latest_date) Object.assign(item, {
-      latest_date: row.trend_date, title_en: row.title_en, title_ur: row.title_ur,
+      latest_date: row.trend_date, id: row.id, title_en: row.title_en, title_ur: row.title_ur,
       excerpt_en: row.excerpt_en, excerpt_ur: row.excerpt_ur, category: row.category,
       source_name: row.source_name, source_url: row.source_url, image_url: row.image_url, country: row.country
     });
