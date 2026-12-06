@@ -50,17 +50,16 @@ function pickLiveImage(post) {
   return LIVE_IMAGES.fallback;
 }
 
-function normalizeImages(posts) {
+function normalizeImages(posts, popular = false) {
   return (Array.isArray(posts) ? posts : []).map(post => {
     const storedImage = String(post.image_url || '').trim();
-    const isHttpsImage = /^https:\/\//i.test(storedImage);
+    const resolverPath = storedImage.match(/^(?:https:\/\/topstorydesk\.tech)?(\/api\/news-image(?:\?.*)?)$/i);
     const fallbackImage = /^\d+$/.test(String(post.id || ''))
-      ? `/api/news-image?id=${encodeURIComponent(post.id)}`
+      ? `/api/news-image?${popular ? 'type=popular&' : ''}id=${encodeURIComponent(post.id)}`
       : null;
-    return { ...post, image_url: isHttpsImage ? storedImage : fallbackImage };
+    return { ...post, image_url: resolverPath ? resolverPath[1] : (/^https:\/\//i.test(storedImage) ? storedImage : fallbackImage) };
   });
 }
-
 
 function popularShiftDate(date, days) {
   const value = new Date(date + 'T00:00:00Z');
@@ -113,7 +112,7 @@ async function servePopularNews(req, res) {
         .slice(0, 5).map(row => ({ ...row, countries: [row.country], trend_count: 1 }))
       : aggregatePopularNews(records);
     const timestamp = records.reduce((max, row) => Math.max(max, Date.parse(row.updated_at || row.created_at || '') || 0), 0);
-    return json(res, { window, stories, date: latest, updated_at: timestamp ? new Date(timestamp).toISOString() : null,
+    return json(res, { window, stories: normalizeImages(stories, true), date: latest, updated_at: timestamp ? new Date(timestamp).toISOString() : null,
       range_start: window === '7d' ? start : latest, range_end: latest });
   } catch (error) {
     return json(res, { error: error.message || 'Popular news request failed.' }, 500);
