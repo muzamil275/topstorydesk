@@ -47,7 +47,7 @@ function filter(){
 }
 function onSelect(id){
  if(id==='archive'){
-  const input=q('#newsDate')?.closest('.date-wrap')?.querySelector('input')||q('#newsPager input[type=date]')||q('#newsPager select');
+  const input=q('#pnwDateSearch input[type=date]')||q('#pnwDateSearch select');
   (input||q('#newsPager'))?.scrollIntoView({behavior:'smooth',block:'center'});
   input?.focus({preventScroll:true});
   return;
@@ -60,7 +60,7 @@ function init(){
  const nav=document.createElement('nav');nav.id='newsCategoryTabs';nav.setAttribute('aria-label','News categories');pager.parentNode.insertBefore(nav,pager);
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-category-tab]');if(b)onSelect(b.dataset.categoryTab)});
  drawNav();filter();
- window.addEventListener('pnw:news-rendered',filter);
+ window.addEventListener('pnw:news-rendered',filter);window.addEventListener('pnw:news-edition',filter);
  document.addEventListener('pnw:language-changed',drawNav);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
