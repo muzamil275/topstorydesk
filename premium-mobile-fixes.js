@@ -21,7 +21,6 @@ function installPremiumFixes() {
     body[data-mode="premium"] .premium-mode .premium-card h3,
     body[data-mode="premium"] .premium-mode .premium-card p,
     body[data-mode="premium"] .premium-mode .premium-card .card-meta,
-    body[data-mode="premium"] .premium-mode .premium-card .premium-tag,
     body[data-mode="premium"] .premium-mode .primary,
     body[data-mode="premium"] .premium-mode .secondary,
     body[data-mode="premium"] .premium-mode{width:100%;max-width:100%;box-sizing:border-box;}body[data-mode="premium"] .premium-mode .premium-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:100%;margin-left:auto;margin-right:auto;}body[data-mode="premium"] .premium-mode .premium-card{grid-column:span 1;box-sizing:border-box;}
