@@ -8,7 +8,7 @@
 
   function channelPromo(language) {
     const ur = language === 'ur';
-    return `<aside class="news-channel-promo"><strong>${ur ? '🎁 مفت پریمیم سافٹ ویئر، ایپس، گیمز اور کورسز حاصل کریں' : '🎁 Looking for free premium software, apps, games, courses and more?'}</strong><p>${ur ? 'ہمارے WhatsApp چینل' : 'Join our WhatsApp channel'} <b>All Premium Softwares for Free</b> ${ur ? 'کو جوائن کریں اور مفت ڈیجیٹل وسائل اور اپڈیٹس حاصل کریں!' : 'and explore exciting free resources and updates!'}</p><a href="https://chat.whatsapp.com/BVe2FxAgmlB2onijMWabwY" target="_blank" rel="noopener noreferrer">${ur ? 'WhatsApp چینل جوائن کریں' : 'Join the WhatsApp channel'}</a></aside>`;
+    return `<aside class="news-channel-promo"><strong>${ur ? '🎁 مفت پریمیم سافٹ ویئر، ایپس، گیمز اور کورسز حاصل کریں' : '🎁 Looking for free premium software, apps, games, courses and more?'}</strong><p>${ur ? 'ہمارے واٹس ایپ چینل ”تمام پریمیم سافٹ ویئر مفت“' : 'Join our WhatsApp channel'} ${ur ? 'میں شامل ہوں اور مفت ڈیجیٹل وسائل اور تازہ معلومات حاصل کریں!' : 'All Premium Softwares for Free and explore exciting resources and updates!'}</p><a href="https://chat.whatsapp.com/BVe2FxAgmlB2onijMWabwY" target="_blank" rel="noopener noreferrer">${ur ? 'واٹس ایپ چینل میں شامل ہوں' : 'Join the WhatsApp channel'}</a></aside>`;
   }
 
   const validCalendarDate = value => {
@@ -54,7 +54,7 @@
         grid.innerHTML = posts.map((p, i) => {
           const title = requestLang === 'ur' ? p.title_ur : p.title_en;
           const text = requestLang === 'ur' ? p.excerpt_ur : p.excerpt_en;
-          const source = p.source_url && p.source_name ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">${esc(p.source_name)}</a>` : esc(p.source_name || '');
+          const sourceName = requestLang === 'ur' ? ({'Dawn':'ڈان','The News':'دی نیوز','Pakistan Cricket Board':'پاکستان کرکٹ بورڈ','Associated Press':'ایسوسی ایٹڈ پریس','Yeni Şafak':'ینی شفق','Pakistan Press Information Department':'محکمہ اطلاعاتِ پاکستان'}[p.source_name] || p.source_name) : p.source_name; const source = p.source_url && sourceName ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">${esc(sourceName)}</a>` : esc(sourceName || '');
           const image = p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(title)}" width="1200" height="675" loading="${i===0?'eager':'lazy'}" decoding="async" fetchpriority="${i===0?'high':'auto'}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=78'">` : '';
           return `<article class="news-card"><div class="news-image-wrap">${image}</div><div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(p.category)}</span></div><h3><a href="${requestLang==='ur'?'/ur/story/':'/story/'}${encodeURIComponent(p.id)}">${esc(title)}</a></h3><p>${esc(text)}</p>${channelPromo(requestLang)}<div class="card-meta"><time>${esc(formatDate(p.published_on))}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div></article>`;
         }).join('');
