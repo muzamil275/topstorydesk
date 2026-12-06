@@ -223,7 +223,7 @@ function updateText(node,ur){
  let state=textStates.get(node);
  if(!state){state={source:current,rendered:null};textStates.set(node,state)}
  else if(state.rendered!==null&&current!==state.rendered)state.source=current;
- const trimmed=state.source.trim(),translated=ur?(M[trimmed]||trimmed):trimmed;
+ const trimmed=state.source.trim(),translated=ur?(M[trimmed]||trimmed):(R[trimmed]||trimmed);
  const leading=(state.source.match(/^\s*/)||[''])[0],trailing=(state.source.match(/\s*$/)||[''])[0];
  const next=leading+translated+trailing;
  if(current!==next)node.nodeValue=next;
