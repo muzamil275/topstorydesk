@@ -159,8 +159,61 @@ const M={
 "Pakistan Press Information Department":"محکمہ اطلاعاتِ پاکستان",
 "Dawn":"ڈان",
 "The News":"دی نیوز",
-"Yeni Şafak":"ینی شفق"
+"Yeni Şafak":"ینی شفق",
+"Pakistan News Today":"پاکستان کی تازہ خبریں",
+"Today’s five stories.":"آج کی پانچ اہم خبریں۔",
+"Today's five stories.":"آج کی پانچ اہم خبریں۔",
+"Latest":"تازہ ترین",
+"All":"تمام",
+"Education":"تعلیم",
+"Health":"صحت",
+"Entertainment":"تفریح",
+"Cricket":"کرکٹ",
+"Football":"فٹ بال",
+"Technology":"ٹیکنالوجی",
+"News":"خبریں",
+"Loading stories…":"خبریں لوڈ ہو رہی ہیں…",
+"Loading edition":"شمارہ لوڈ ہو رہا ہے",
+"Switching news date…":"خبروں کی تاریخ تبدیل ہو رہی ہے…",
+"Popular news could not be loaded":"مقبول خبریں لوڈ نہیں ہو سکیں",
+"Popular stories are being prepared":"مقبول خبریں تیار کی جا رہی ہیں",
+"Google Trends + newsroom verification":"گوگل ٹرینڈز + نیوز روم سے تصدیق",
+"Google Search trend signals, checked against trusted news publishers.":"گوگل سرچ کے رجحانات کو معتبر خبر رساں اداروں سے جانچا جاتا ہے۔",
+"Explore Google Trends ↗":"گوگل ٹرینڈز دیکھیں ↗",
+"Apply filters":"فلٹر کریں",
+"Custom date":"اپنی پسند کی تاریخ",
+"Available editions":"دستیاب شمارے",
+"Select an edition":"شمارہ منتخب کریں",
+"Previous":"پچھلا",
+"Next":"اگلا",
+"Premium account":"پریمیم اکاؤنٹ",
+"My account":"میرا اکاؤنٹ",
+"Owner / Premium":"مالک / پریمیم",
+"Sign in":"سائن اِن",
+"Open Premium":"پریمیم کھولیں",
+"Log out":"سائن آؤٹ",
+"Account":"اکاؤنٹ",
+"ACCOUNT":"اکاؤنٹ",
+"Forgot password?":"پاس ورڈ بھول گئے؟",
+"Need an account? Create one":"اکاؤنٹ نہیں؟ نیا بنائیں",
+"Already have an account? Sign in":"پہلے سے اکاؤنٹ ہے؟ سائن اِن کریں",
+"Remember this device":"اس ڈیوائس کو یاد رکھیں",
+"How can we help?":"ہم آپ کی کیا مدد کر سکتے ہیں؟",
+"Open WhatsApp":"واٹس ایپ کھولیں",
+"Email support":"ای میل کے ذریعے رابطہ",
+"Copy email address":"ای میل کاپی کریں",
+"Submit for verification":"تصدیق کے لیے جمع کریں",
+"Reset your password":"اپنا پاس ورڈ تبدیل کریں",
+"Send reset link":"ری سیٹ لنک بھیجیں",
+"Update password":"پاس ورڈ اپ ڈیٹ کریں",
+"Uploading proof…":"ثبوت اپ لوڈ ہو رہا ہے…",
+"Premium activation pending":"پریمیم کی منظوری زیرِ التوا ہے",
+"Cancel Premium":"پریمیم منسوخ کریں",
+"Entertainment":"تفریح",
+"Google Trends":"گوگل ٹرینڈز",
+"Top News":"اہم خبریں"
 };
+const R=Object.fromEntries(Object.entries(M).map(([en,ur])=>[ur,en]));
 const textStates=new WeakMap(),attrStates=new WeakMap();
 const attrs=['placeholder','aria-label','title'];
 function updateText(node,ur){
@@ -182,7 +235,7 @@ function updateAttr(el,name,ur){
  let state=values[name];
  if(!state){state={source:current,rendered:null};values[name]=state}
  else if(state.rendered!==null&&current!==state.rendered)state.source=current;
- const next=ur?(M[state.source]||state.source):state.source;
+ const next=ur?(M[state.source]||state.source):(R[state.source]||state.source);
  if(current!==next)el.setAttribute(name,next);
  state.rendered=next;
 }
