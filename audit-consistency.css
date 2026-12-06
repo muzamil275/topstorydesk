@@ -91,3 +91,177 @@ body[data-mode="basic"] :is(.card-meta, .popular-news-source-note, .popular-news
 @media (prefers-reduced-motion: reduce) {
   :where(button, a) { scroll-behavior: auto; transition-duration: .01ms !important; }
 }
+
+
+/* Usability audit follow-up: reduce repeated promotions and improve scanability. */
+/* A channel/software promo belongs outside editorial cards, never inside an article. */
+#newsGrid article aside:has(a[href*="chat.whatsapp.com"]),
+#premiumGrid article aside:has(a[href*="chat.whatsapp.com"]),
+#newsGrid article .news-channel-promo,
+#premiumGrid article .news-channel-promo {
+  display: none !important;
+}
+/* Premium is article metadata, not a competing offer panel. */
+body[data-mode="premium"] .premium-mode .premium-card .premium-tag {
+  display: inline-flex !important;
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 3px 9px !important;
+  border: 1px solid rgba(158, 171, 190, .28) !important;
+  border-radius: var(--tsd-radius-pill) !important;
+  background: rgba(158, 171, 190, .09) !important;
+  box-shadow: none !important;
+  color: var(--premium-muted, #9eabbe) !important;
+  font-size: var(--tsd-type-xs) !important;
+  font-weight: 650;
+}
+/* Compact date and edition filters: two labelled fields and one shared action. */
+body[data-mode="basic"] .date-search-controls {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important;
+  align-items: end !important;
+  gap: 8px 12px !important;
+  margin: 0 0 10px !important;
+}
+body[data-mode="basic"] .date-search-controls .date-search-custom,
+body[data-mode="basic"] .date-search-controls .date-search-available {
+  display: contents !important;
+}
+body[data-mode="basic"] .date-search-controls label {
+  grid-row: 1 !important;
+  gap: 3px !important;
+  min-width: 0;
+  font-size: var(--tsd-type-xs) !important;
+  line-height: 1.35;
+}
+body[data-mode="basic"] .date-search-controls .date-search-custom label { grid-column: 1 !important; }
+body[data-mode="basic"] .date-search-controls .date-search-available label { grid-column: 2 !important; }
+body[data-mode="basic"] .date-search-controls input,
+body[data-mode="basic"] .date-search-controls select {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding-inline: 9px !important;
+  border-radius: var(--tsd-radius-md) !important;
+}
+body[data-mode="basic"] .date-search-controls button,
+body[data-mode="basic"] .date-search-controls .date-search-submit {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  width: auto !important;
+  min-width: 112px;
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: var(--tsd-radius-md) !important;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  body[data-mode="basic"] .date-search-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 7px 9px !important;
+  }
+  body[data-mode="basic"] .date-search-controls .date-search-custom label { grid-column: 1 !important; }
+  body[data-mode="basic"] .date-search-controls .date-search-available label { grid-column: 2 !important; }
+  body[data-mode="basic"] .date-search-controls button,
+  body[data-mode="basic"] .date-search-controls .date-search-submit {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+  }
+}
+/* Larger, less cramped Trending News cards. */
+.popular-news-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+.popular-news-card-image { height: 150px !important; }
+.popular-news-card-body { padding: 16px 15px !important; }
+.popular-news-card h3 {
+  font-size: 1rem !important;
+  line-height: 1.45 !important;
+  -webkit-line-clamp: 4;
+}
+.popular-news-card p {
+  font-size: .875rem !important;
+  line-height: 1.6 !important;
+}
+.popular-news-meta { font-size: .75rem !important; }
+.popular-news-source { font-size: .8125rem !important; }
+.popular-news-source-note,
+.popular-news-foot,
+.popular-news-foot a {
+  font-size: .8125rem !important;
+  line-height: 1.55 !important;
+}
+@media (max-width: 1050px) {
+  .popular-news-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 700px) {
+  .popular-news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+  .popular-news-card-image { height: 132px !important; }
+  .popular-news-card-body { padding: 13px 12px !important; }
+  .popular-news-card h3 { font-size: .95rem !important; }
+  .popular-news-card p { font-size: .8125rem !important; }
+}
+@media (max-width: 420px) {
+  .popular-news-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .popular-news-card { display: grid; grid-template-columns: 124px minmax(0, 1fr); min-height: 146px; }
+  .popular-news-card-image { height: 100% !important; min-height: 146px; }
+}
+/* A consistent footer grid keeps Support with the other footer groups. */
+body[data-mode="basic"] footer {
+  display: grid !important;
+  grid-template-columns: minmax(220px, 1.8fr) repeat(3, minmax(120px, 1fr)) !important;
+  align-items: start;
+  justify-content: stretch !important;
+  gap: 22px 28px !important;
+}
+body[data-mode="basic"] .footer-brand,
+body[data-mode="basic"] .footer-column {
+  min-width: 0;
+  margin: 0;
+  justify-self: stretch;
+  align-items: flex-start;
+  text-align: start;
+}
+body[data-mode="basic"] .footer-copy {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--tsd-color-line);
+  text-align: center;
+}
+@media (max-width: 760px) {
+  body[data-mode="basic"] footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 18px 16px !important;
+  }
+  body[data-mode="basic"] .footer-brand { grid-column: 1 / -1; }
+  body[data-mode="basic"] .footer-copy { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  body[data-mode="basic"] footer { grid-template-columns: minmax(0, 1fr) !important; }
+  body[data-mode="basic"] .footer-brand,
+  body[data-mode="basic"] .footer-column,
+  body[data-mode="basic"] .footer-copy { grid-column: 1 !important; }
+}
+/* Shared text and surface tokens for the Basic editorial interface. */
+body[data-mode="basic"] :is(.news-card, .news-card h3, .news-card p, .card-meta, .section-heading, .date-wrap, .footer-brand, .footer-column, .footer-copy) {
+  color: var(--tsd-color-ink);
+}
+body[data-mode="basic"] :is(.news-card p, .card-meta, .footer-brand p, .footer-copy, .popular-news-source-note, .popular-news-foot) {
+  color: var(--tsd-color-muted);
+}
+body[data-mode="basic"] :is(.news-card, .premium-strip, .modal, .date-search-controls input, .date-search-controls select) {
+  border-radius: var(--tsd-radius-lg);
+}
+body[data-mode="basic"] :is(button, .primary, .secondary, .account-button, .pill, .mode-pill, .news-page, .footer-link) {
+  font-family: inherit;
+  font-size: var(--tsd-type-sm);
+}
+body[data-mode="basic"] :is(.primary, .secondary, .account-button, .pill, .mode-pill, .news-page) {
+  border-radius: var(--tsd-radius-md);
+}
+body[data-mode="basic"] :is(.mode-switch, .mode-pill, .popular-news-tabs) {
+  border-radius: var(--tsd-radius-pill);
+}
