@@ -119,6 +119,40 @@ async function servePopularNews(req, res) {
   }
 }
 
+
+async function serveNewsSection(req, res) {
+  const section = String(req.query?.section || '').toLowerCase();
+  const allowed = new Set(['latest','pakistan','world','business','economy','technology','sports','explainers','factcheck','archive']);
+  if (!allowed.has(section)) return json(res, { error: 'Unknown news section.' }, 400);
+  const requestedPage = Number.parseInt(String(req.query?.page || '1'), 10);
+  if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 10000) {
+    return json(res, { error: 'Page must be a positive integer.' }, 400);
+  }
+  const page = section === 'latest' ? 1 : requestedPage;
+  const pageSize = section === 'latest' ? 5 : 10;
+  const view = section === 'latest' ? 'news_latest' : `news_${section}`;
+  const order = section === 'latest' ? 'daily_rank.asc' : 'published_on.desc,daily_rank.asc,id.desc';
+  const select = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
+  const limit = pageSize + 1;
+  const offset = (page - 1) * pageSize;
+  const response = await supabaseFetch(`${view}?select=${select}&order=${order}&limit=${limit}&offset=${offset}`, {
+    headers: { Prefer: 'count=exact' }
+  });
+  const rows = await dbJson(response);
+  if (!response.ok || !Array.isArray(rows)) return json(res, { error: 'This news section is temporarily unavailable.' }, 503);
+  const contentRange = response.headers.get('content-range') || '';
+  const totalMatch = /\/(\d+)$/.exec(contentRange);
+  const totalRows = totalMatch ? Number(totalMatch[1]) : null;
+  const totalPages = section === 'latest' ? 1 : (totalRows === null ? null : Math.max(1, Math.ceil(totalRows / pageSize)));
+  const posts = normalizeImages(rows.slice(0, pageSize));
+  return json(res, {
+    section, page, pageSize, posts, totalPages,
+    hasMore: section !== 'latest' && (totalPages === null ? rows.length > pageSize : page < totalPages),
+    hasPrevious: page > 1, totalReturned: posts.length,
+    date: section === 'latest' ? (posts[0]?.published_on || null) : null
+  });
+}
+
 module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -129,6 +163,7 @@ module.exports = async (req, res) => {
   else { previous.count += 1; if (previous.count > NEWS_RATE_LIMIT) { res.setHeader('Retry-After','60'); return json(res, { error:'Too many news requests. Please try again in a minute.' }, 429); } }
   if (req.query?.lang && !['en','ur'].includes(String(req.query.lang))) return json(res, { error:'Unsupported language. Use lang=en or lang=ur.' }, 400);
   if (String(req.query?.popular || '') === '1') return servePopularNews(req, res);
+  if (req.query?.section) return serveNewsSection(req, res);
   try {
     const today = karachiDate();
     const hasExplicitDate = Boolean(req.query?.date);
@@ -156,7 +191,7 @@ module.exports = async (req, res) => {
     }
     const select = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
     const datesPromise = includeDates ? supabaseFetch('rpc/get_available_news_dates') : Promise.resolve(null);
-    let r = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(targetDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=25`);
+    let r = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(targetDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`);
     let data = await dbJson(r);
     const [datesResponse] = await Promise.all([datesPromise]);
     if (!r.ok) return json(res, { error: 'News is temporarily unavailable.' }, 503);
@@ -169,7 +204,7 @@ module.exports = async (req, res) => {
         ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
         : null;
       if (latestCompleteDate && latestCompleteDate !== targetDate) {
-        const latestResponse = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(latestCompleteDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=25`);
+        const latestResponse = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(latestCompleteDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`);
         const latestRows = await dbJson(latestResponse);
         if (latestResponse.ok && Array.isArray(latestRows) && latestRows.length >= 5) {
           data = latestRows;

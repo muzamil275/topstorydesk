@@ -145,3 +145,52 @@ body[data-mode="premium"] #newsCategoryTabsPremium{justify-content:center!import
   max-width:900px!important;
  }
 }
+
+/* Keep every story headline and summary the same size in Basic and Premium. */
+body .basic-mode .news-card h3,
+body .premium-mode .news-card h3,
+body[data-mode="premium"] .premium-mode .premium-card h3{
+  font-family:Georgia,"Times New Roman",serif!important;
+  font-size:clamp(1.12rem,1.38vw,1.34rem)!important;
+  font-weight:700!important;
+  line-height:1.26!important;
+  letter-spacing:-.012em!important;
+  margin:10px 0 8px!important;
+}
+body .basic-mode .news-card>p,
+body .premium-mode .news-card>p,
+body[data-mode="premium"] .premium-mode .premium-card>p{
+  font-family:Georgia,"Times New Roman",serif!important;
+  font-size:.96rem!important;
+  font-weight:400!important;
+  line-height:1.52!important;
+  margin:0 0 10px!important;
+}
+.section-news-pager{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:14px 0 20px}
+.section-news-pager .news-page{min-width:38px;min-height:38px;padding:7px 11px;border:1px solid var(--line,#ddd);border-radius:9px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
+.section-news-pager .news-page.active{background:#6f273e;border-color:#6f273e;color:#fff;font-weight:800}
+.section-news-pager .news-page:disabled{opacity:.4;cursor:not-allowed}
+.section-news-pager[hidden]{display:none!important}
+@media(max-width:760px){
+ body .basic-mode .news-card h3,
+ body .premium-mode .news-card h3,
+ body[data-mode="premium"] .premium-mode .premium-card h3{font-size:1.12rem!important;line-height:1.28!important}
+ body .basic-mode .news-card>p,
+ body .premium-mode .news-card>p,
+ body[data-mode="premium"] .premium-mode .premium-card>p{font-size:.94rem!important;line-height:1.5!important}
+}
+html[lang="ur"] body .basic-mode .news-card h3,
+html[lang="ur"] body .premium-mode .news-card h3,
+html[lang="ur"] body[data-mode="premium"] .premium-mode .premium-card h3{
+ font-family:"Noto Nastaliq Urdu",serif!important;
+ font-size:1.02rem!important;
+ line-height:1.95!important;
+ letter-spacing:0!important;
+}
+html[lang="ur"] body .basic-mode .news-card>p,
+html[lang="ur"] body .premium-mode .news-card>p,
+html[lang="ur"] body[data-mode="premium"] .premium-mode .premium-card>p{
+ font-family:"Noto Nastaliq Urdu",serif!important;
+ font-size:.92rem!important;
+ line-height:1.9!important;
+}
