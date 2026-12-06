@@ -37,7 +37,7 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'News request failed.');
       if (requestSeq !== editionRequestSeq || requestLang !== lang()) return;
-      const posts = Array.isArray(d.posts) ? d.posts : [];
+      const posts = Array.isArray(d.posts) ? d.posts.slice(0, 5) : [];
       const actualDate = d.date || date;
       const dateEl = q('#newsDate');
       if (dateEl) dateEl.textContent = actualDate ? formatDate(actualDate) : formatDate(date);
