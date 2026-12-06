@@ -141,7 +141,7 @@ async function serveNewsSection(req, res) {
   const rows = await dbJson(response);
   if (!response.ok || !Array.isArray(rows)) return json(res, { error: 'This news section is temporarily unavailable.' }, 503);
   const contentRange = response.headers.get('content-range') || '';
-  const totalMatch = /\\/(\\d+)$/.exec(contentRange);
+  const totalMatch = /\/(\d+)$/.exec(contentRange);
   const totalRows = totalMatch ? Number(totalMatch[1]) : null;
   const totalPages = section === 'latest' ? 1 : (totalRows === null ? null : Math.max(1, Math.ceil(totalRows / pageSize)));
   const posts = normalizeImages(rows.slice(0, pageSize));
