@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap');
 /* TopStoryDesk responsive editorial polish - Dec 2026 */
 :root{--tsd-date-ink:#815719}
 .site-header>.brand{flex:0 0 220px;width:220px;min-width:220px;max-width:none;padding-inline:8px}
@@ -85,7 +86,7 @@ html[dir=rtl] #newsCategoryTabsBasic,html[dir=rtl] #newsCategoryTabsPremium{dire
 .hero h1{font-size:clamp(calc(2.65rem - 2px),calc(5.8vw - 2px),calc(5.35rem - 2px))!important}
 .editorial-intro{line-height:1.38!important;margin-bottom:10px!important}
 .hero-copy{line-height:1.25!important;margin:9px 0 10px!important}
-@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap');
+
 html[lang="ur"] body,
 html[lang="ur"] button,
 html[lang="ur"] input,
