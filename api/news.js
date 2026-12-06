@@ -109,7 +109,7 @@ async function servePopularNews(req, res) {
     const latest = records[0].trend_date;
     const stories = window === '24h'
       ? records.filter(row => row.trend_date === latest).sort((a, b) => Number(a.daily_rank) - Number(b.daily_rank))
-        .slice(0, 5).map(row => ({ ...row, countries: [row.country], trend_count: 1 }))
+        .slice(0, 10).map(row => ({ ...row, countries: [row.country], trend_count: 1 }))
       : aggregatePopularNews(records);
     const timestamp = records.reduce((max, row) => Math.max(max, Date.parse(row.updated_at || row.created_at || '') || 0), 0);
     return json(res, { window, stories: normalizeImages(stories, true), date: latest, updated_at: timestamp ? new Date(timestamp).toISOString() : null,
