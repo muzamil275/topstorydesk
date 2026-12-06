@@ -17,7 +17,7 @@ const urdu=()=>document.documentElement.lang==='ur';
 function haystack(card){return [card.querySelector('.category')?.textContent,card.querySelector('h3')?.textContent,card.querySelector('p')?.textContent].filter(Boolean).join(' ').toLocaleLowerCase()}
 function matches(id,card){
  const t=haystack(card);
- if(id==='all')return true;
+ if(id==='all')return Number(card.querySelector('.rank')?.textContent||0)<=5;
  const rules={
   pakistan:/pakistan|islamabad|lahore|karachi|punjab|sindh|balochistan|khyber|پاکستان|اسلام آباد|لاہور|کراچی|پنجاب|سندھ|بلوچستان/,
   world:/world|international|global|united nations|foreign|diplomacy|امریکا|امریکہ|چین|بھارت|دنیا|عالمی|بین الاقوامی/,
