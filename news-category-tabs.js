@@ -19,31 +19,31 @@ const grids=[
 ];
 let selected='all',ready=false;
 const urdu=()=>document.documentElement.lang==='ur';
-const normalize=s=>String(s||'').toLocaleLowerCase().replace(/&/g,' and ').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+const normalize=s=>String(s||'').toLocaleLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function cardText(card){return normalize([card.querySelector('.category')?.textContent,card.querySelector('h3')?.textContent,card.querySelector('p')?.textContent].filter(Boolean).join(' '))}
 function matches(id,card){
  const category=normalize(card.querySelector('.category')?.textContent);
  const t=cardText(card);
  if(id==='all')return Number(card.querySelector('.rank')?.textContent||0)<=5;
  const exact={
-  pakistan:/\\b(pakistan|politics|infrastructure|weather)\\b|پاکستان|اسلام آباد|لاہور|کراچی|پنجاب|سندھ|بلوچستان/,
-  world:/\\b(world|international|global)\\b|عالمی|بین الاقوامی|دنیا/,
-  business:/\\b(business|trade|market|finance)\\b|کاروبار|تجارت|مارکیٹ/,
-  economy:/\\b(economy|economic|tariff|nepra|energy|electricity|inflation|gdp)\\b|معیشت|بجلی|توانائی|مہنگائی/,
-  technology:/\\b(technology|tech|digital|internet|software|artificial intelligence|cyber|spacex|satellite)\\b|ٹیکنالوجی|ڈیجیٹل|انٹرنیٹ|خلائی/,
-  sports:/\\b(sport|cricket|football|tennis|hockey|match|tournament)\\b|کھیل|کرکٹ|فٹبال|ہاکی/,
-  explainers:/\\b(explainer|explained|what you need to know|how it works)\\b|وضاحت|تفصیل/,
-  factcheck:/\\b(fact check|factcheck|verified claim|false claim|misleading|unverified)\\b|غلط دعویٰ|حقائق کی جانچ/
+  pakistan:/\b(pakistan|politics|infrastructure|weather)\b|پاکستان|اسلام آباد|لاہور|کراچی|پنجاب|سندھ|بلوچستان/,
+  world:/\b(world|international|global)\b|عالمی|بین الاقوامی|دنیا/,
+  business:/\b(business|trade|market|finance)\b|کاروبار|تجارت|مارکیٹ/,
+  economy:/\b(economy|economic|tariff|nepra|energy|electricity|inflation|gdp)\b|معیشت|بجلی|توانائی|مہنگائی/,
+  technology:/\b(technology|tech|digital|internet|software|artificial intelligence|cyber|spacex|satellite)\b|ٹیکنالوجی|ڈیجیٹل|انٹرنیٹ|خلائی/,
+  sports:/\b(sport|cricket|football|tennis|hockey|match|tournament)\b|کھیل|کرکٹ|فٹبال|ہاکی/,
+  explainers:/\b(explainer|explained|what you need to know|how it works)\b|وضاحت|تفصیل/,
+  factcheck:/\b(fact check|factcheck|verified claim|false claim|misleading|unverified)\b|غلط دعویٰ|حقائق کی جانچ/
  };
  const categoryRules={
-  pakistan:/\\b(pakistan|politics|infrastructure|weather)\\b/,
-  world:/\\b(world|international)\\b/,
-  business:/\\b(business)\\b/,
-  economy:/\\b(economy)\\b/,
-  technology:/\\b(technology)\\b/,
-  sports:/\\b(sports?)\\b/,
-  explainers:/\\b(explainer|explainers)\\b/,
-  factcheck:/\\b(fact check|factcheck)\\b/
+  pakistan:/\b(pakistan|politics|infrastructure|weather)\b/,
+  world:/\b(world|international)\b/,
+  business:/\b(business)\b/,
+  economy:/\b(economy)\b/,
+  technology:/\b(technology)\b/,
+  sports:/\b(sports?)\b/,
+  explainers:/\b(explainer|explainers)\b/,
+  factcheck:/\b(fact check|factcheck)\b/
  };
  return Boolean(categoryRules[id]?.test(category)||exact[id]?.test(t));
 }
