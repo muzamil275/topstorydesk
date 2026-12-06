@@ -325,11 +325,11 @@ body[data-mode="basic"] :is(.mode-switch, .mode-pill, .popular-news-tabs) {
 #premiumMode .premium-hero > button { align-self: flex-start; }
 .site-header {
   display: grid !important;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center !important;
   column-gap: clamp(12px, 2vw, 28px) !important;
 }
-.site-header .main-nav { justify-content: center; gap: clamp(12px, 2vw, 24px); }
+ .site-header .main-nav { justify-content: flex-start; gap: clamp(12px, 2vw, 24px); }
 .site-header .header-tools { justify-content: flex-end; gap: 8px; }
 .brand, .brand-logo { background: transparent !important; box-shadow: none !important; }
 .brand { padding: 0 !important; border: 0 !important; }
@@ -365,4 +365,24 @@ body[data-mode="basic"] :is(.mode-switch, .mode-pill, .popular-news-tabs) {
 @media (max-width: 620px) {
   .date-search-controls { gap: 10px !important; }
   #popularNewsSection .popular-news-foot a { align-self: flex-start; }
+}
+
+/* Keep the trend panel on a restrained, repeatable text palette and type scale. */
+#popularNewsSection :is(.popular-news-subtitle, .popular-news-source-note, .popular-news-status-row, .popular-news-meta, .popular-news-card p, .popular-news-foot) {
+  color: #b6bdd1;
+}
+#popularNewsSection :is(.popular-news-kicker, .popular-news-category, .popular-news-foot a) {
+  color: #8fd4c5;
+}
+#popularNewsSection .popular-news-heading h2,
+#popularNewsSection .popular-news-card h3,
+#popularNewsSection .popular-news-empty strong { color: #fff; }
+#popularNewsSection .popular-news-card h3 { font-size: 1rem; }
+#popularNewsSection .popular-news-card p { font-size: .875rem; }
+#popularNewsSection .popular-news-meta { font-size: .75rem; }
+#popularNewsSection .popular-news-live { font-size: .75rem; }
+#popularNewsSection .popular-news-kicker { font-size: .75rem; }
+#popularNewsSection .popular-news-foot { font-size: .875rem; }
+:where(.news-card, .premium-card, .popular-news-card, .premium-strip, .popular-news-section) {
+  border-radius: var(--tsd-radius-lg);
 }
