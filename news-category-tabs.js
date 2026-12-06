@@ -56,7 +56,7 @@ function syncNavigation(){
   if(pager)pager.hidden=selected==='latest';
  });
  document.querySelectorAll('#pnwDateSearch,#pnwPremiumDateSearch,.date-search-controls').forEach(el=>{
-  el.hidden=selected!=='latest';
+  el.style.setProperty('display',selected==='latest'?'':'none','important');
  });
  document.body.dataset.newsSection=selected;
 }
@@ -89,7 +89,7 @@ async function loadSection(item,pageNumber=1){
   const totalPages=Number(data.totalPages)||1;
   drawPager(item,totalPages);
   grid.setAttribute('aria-busy','false');
-  window.dispatchEvent(new CustomEvent(item.id==='premium'?'pnw:premium-news-rendered':'pnw:news-rendered',{detail:{posts,section,page:pageNumber}}));
+  window.dispatchEvent(new CustomEvent(item.id==='premium'?'pnw:premium-news-rendered':'pnw:news-rendered',{detail:{posts,section,page:pageNumber,fromSection:true}}));
  }catch(error){
   if(seq!==requestSeq)return;
   grid.innerHTML='<div class="loading-card error" role="alert">'+esc(error.message||'Could not load this section.')+'</div>';
