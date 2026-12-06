@@ -41,7 +41,7 @@ function card(post,item,index){
   '<h3><a href="'+(ur()?'/ur/story/':'/story/')+encodeURIComponent(post.id)+'">'+esc(title)+'</a></h3>'+
   '<p>'+esc(excerpt)+'</p><div class="card-meta"><time>'+esc(date)+'</time>'+
   (source?'<span class="meta-dot">·</span><span>'+source+'</span>':'')+'</div>'+
-  (item.id==='premium'?'<span class="premium-tag">Premium mode</span>':'')+'</article>';
+  '</article>';
 }
 function drawNav(item){
  const nav=q('#'+item.nav);if(!nav)return;
