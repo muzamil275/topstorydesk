@@ -140,25 +140,40 @@
     const wrap = document.createElement('div');
     wrap.id = id.slice(1);
     wrap.className = 'date-search-controls';
-    const dateLabel = lang() === 'ur' ? 'حسبِ منشا تاریخ' : 'Custom date';
-    const editionsLabel = lang() === 'ur' ? 'دستیاب ایڈیشنز' : 'Available editions';
-    const selectPrompt = lang() === 'ur' ? 'ایڈیشن منتخب کریں' : 'Select an edition';
-    const searchLabel = lang() === 'ur' ? 'فلٹر کریں' : 'Apply filters';
     wrap.innerHTML =
-      `<div class="date-search-custom"><label>${dateLabel}<input type="date" min="${MIN_EDITION_DATE}" max="${pakistanToday()}" aria-label="${dateLabel}"></label></div>` +
-      `<div class="date-search-available"><label>${editionsLabel}<select aria-label="${editionsLabel}"><option value="">${selectPrompt}</option></select></label></div><button class="secondary date-search-submit" type="button" data-date-search aria-label="${searchLabel}">${searchLabel}</button>`;
+      `<div class="date-search-custom"><label><span class="date-search-label"></span><input type="date" min="${MIN_EDITION_DATE}" max="${pakistanToday()}"></label></div>` +
+      `<div class="date-search-available"><label><span class="date-search-label"></span><select><option value=""></option></select></label></div><button class="secondary date-search-submit" type="button" data-date-search></button>`;
     target.insertAdjacentElement('beforebegin', wrap);
     const input = wrap.querySelector('input'), select = wrap.querySelector('select');
     const searchButton = wrap.querySelector('[data-date-search]');
     const minDate = MIN_EDITION_DATE;
     const maxDate = pakistanToday();
-
+    let availableDates = [];
+    const refreshLabels = () => {
+      const ur = lang() === 'ur';
+      const dateLabel = ur ? 'حسبِ منشا تاریخ' : 'Custom date';
+      const editionsLabel = ur ? 'دستیاب ایڈیشنز' : 'Available editions';
+      const selectPrompt = ur ? 'ایڈیشن منتخب کریں' : 'Select an edition';
+      const searchLabel = ur ? 'فلٹر کریں' : 'Apply filters';
+      const labels = wrap.querySelectorAll('.date-search-label');
+      if (labels[0]) labels[0].textContent = dateLabel;
+      if (labels[1]) labels[1].textContent = editionsLabel;
+      input.setAttribute('aria-label', dateLabel);
+      select.setAttribute('aria-label', editionsLabel);
+      searchButton.textContent = searchLabel;
+      searchButton.setAttribute('aria-label', searchLabel);
+      select.innerHTML = `<option value="">${selectPrompt}</option>${availableDates.map(d => `<option value="${esc(d)}">${esc(formatDate(d))}</option>`).join('')}`;
+      if (select.dataset.selectedDate && availableDates.includes(select.dataset.selectedDate)) select.value = select.dataset.selectedDate;
+      wrap.dir = ur ? 'rtl' : 'ltr';
+    };
     const loadAvailableDates = async () => {
       const dates = await getDates();
-      const usableDates = dates.filter(d => validCalendarDate(d) && d >= minDate && d <= maxDate);
-      select.innerHTML = `<option value="">${selectPrompt}</option>${usableDates.map(d => `<option value="${esc(d)}">${esc(formatDate(d))}</option>`).join('')}`;
+      availableDates = dates.filter(d => validCalendarDate(d) && d >= minDate && d <= maxDate);
+      refreshLabels();
     };
+    refreshLabels();
     loadAvailableDates();
+    window.addEventListener('pnw:language-changed', refreshLabels);
     if (premium) window.addEventListener('pnw:premium-access-ready', loadAvailableDates);
 
     const searchDate = date => {
@@ -178,7 +193,7 @@
     };
 
     input.addEventListener('input', () => { if (input.value) select.value = ''; });
-    select.addEventListener('change', () => { if (select.value) input.value = ''; });
+    select.addEventListener('change', () => { if (select.value) { input.value = ''; select.dataset.selectedDate = select.value; } else delete select.dataset.selectedDate; });
     searchButton.addEventListener('click', () => searchDate(input.value || select.value));
   }
 
