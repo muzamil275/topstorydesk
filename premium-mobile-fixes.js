@@ -111,6 +111,11 @@ function renderPremiumPreview() {
 }
 
 async function ensurePremiumAccess() {
+  const known = window.__PNW_PREMIUM_ACCESS;
+  if (known?.checked === true) {
+    if (known.active !== true) renderPremiumPreview();
+    return known.active === true;
+  }
   const token = localStorage.getItem('pnw_token') || '';
   if (!token) {
     window.__PNW_PREMIUM_ACCESS = { checked:true, active:false, owner:false };
