@@ -117,7 +117,7 @@ async function fetchPublisherImage(sourceUrl) {
       const response = await fetch(current.href, {
         redirect: 'manual',
         headers: { 'User-Agent': 'TopStoryDeskImageResolver/1.0 (+https://topstorydesk.tech)', 'Accept': 'text/html,application/xhtml+xml' },
-        signal: AbortSignal.timeout(4500)
+        signal: AbortSignal.timeout(1600)
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get('location');
@@ -143,6 +143,29 @@ async function fetchPublisherImage(sourceUrl) {
   } catch { return ''; }
   return '';
 }
+const FALLBACK_IMAGES = {
+  sports: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=82',
+  technology: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=82',
+  finance: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=82',
+  weather: 'https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=1200&q=82',
+  agriculture: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=82',
+  education: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=82',
+  health: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=82',
+  energy: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1200&q=82',
+  diplomacy: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1200&q=82',
+  civic: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1200&q=82',
+  security: 'https://images.unsplash.com/photo-1453873531674-2151bcd01707?auto=format&fit=crop&w=1200&q=82',
+  infrastructure: 'https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=1200&q=82',
+  aviation: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=82',
+  shipping: 'https://images.unsplash.com/photo-1524522173746-f628baad3644?auto=format&fit=crop&w=1200&q=82',
+  youth: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=82',
+  passport: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1200&q=82',
+  news: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=82'
+};
+function fallbackImage(row) {
+  const scene = sceneFor(`${row.title_en || ''} ${row.category || ''}`);
+  return FALLBACK_IMAGES[scene] || FALLBACK_IMAGES.news;
+}
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return json(res, { error: 'Method not allowed.' }, 405);
   const id = String(req.query?.id || '');
@@ -166,11 +189,11 @@ module.exports = async (req, res) => {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       return res.end();
     }
-    res.statusCode = 200;
-    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.statusCode = 302;
+    res.setHeader('Location', fallbackImage(row));
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    return res.end(makeSvg(row));
+    return res.end();
   } catch (error) {
     return json(res, { error: error.message || 'Image generation failed.' }, 500);
   }
