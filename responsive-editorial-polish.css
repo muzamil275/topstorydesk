@@ -132,3 +132,16 @@ body[data-mode="premium"] #newsCategoryTabsPremium{justify-content:center!import
  .news-category-tabs button{font-size:.72rem;padding:7px 10px;min-height:34px}
  #newsCategoryTabsPremium{justify-content:center!important}
 }
+
+
+/* Laptop and desktop: make the lead headline visibly smaller too. */
+@media(min-width:761px){
+ .basic-mode .hero h1,
+ .hero h1#hero-heading,
+ h1#hero-heading[data-i18n="headline"]{
+  font-size:clamp(2.25rem,4.15vw,3.75rem)!important;
+  line-height:1.04!important;
+  letter-spacing:-.04em!important;
+  max-width:900px!important;
+ }
+}
