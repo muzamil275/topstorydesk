@@ -65,7 +65,7 @@
   "crons": [
     {
       "path": "/api/daily-news-cron",
-      "schedule": "0 14 * * *"
+      "schedule": "16 14 * * *"
     }
   ],
   "functions": {
