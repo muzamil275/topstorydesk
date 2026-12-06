@@ -1,0 +1,93 @@
+/* TopStoryDesk usability audit: shared, accessible design tokens. */
+:root {
+  --tsd-type-xs: .75rem;
+  --tsd-type-sm: .875rem;
+  --tsd-type-base: 1rem;
+  --tsd-type-lg: 1.25rem;
+  --tsd-type-xl: 1.5rem;
+  --tsd-type-2xl: 2rem;
+  --tsd-type-display: clamp(2.75rem, 6.8vw, 5.75rem);
+  --tsd-radius-sm: 6px;
+  --tsd-radius-md: 10px;
+  --tsd-radius-lg: 16px;
+  --tsd-radius-xl: 20px;
+  --tsd-radius-pill: 999px;
+  --tsd-color-ink: #1d2a38;
+  --tsd-color-muted: #657384;
+  --tsd-color-subtle: #8793a0;
+  --tsd-color-accent: #126d68;
+  --tsd-color-line: #e2e0d8;
+}
+body[data-mode="basic"] {
+  color: var(--tsd-color-ink);
+}
+body[data-mode="basic"] :is(.hero h1, .section-heading h2, .premium-strip h2, .popular-news-heading h2) {
+  color: var(--tsd-color-ink);
+}
+body[data-mode="basic"] :is(.hero-copy, .editorial-intro, .news-card p, .card-meta, .muted, .date-wrap, .popular-news-source-note, .popular-news-foot) {
+  color: var(--tsd-color-muted);
+}
+body[data-mode="basic"] :is(.main-nav a, .text-button, .footer-link, .news-card h3 a, .popular-news-foot a) {
+  color: var(--tsd-color-accent);
+}
+/* Five intentional control families: primary, secondary, text, segmented, pagination. */
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+:where(button, .primary, .secondary, .account-button, .pill, .mode-pill, .news-page, .password-toggle) {
+  font-size: var(--tsd-type-sm);
+  border-radius: var(--tsd-radius-md);
+}
+:where(.primary, button.primary) {
+  min-height: 42px;
+  font-weight: 750;
+}
+:where(.secondary, button.secondary, .account-button, .pill) {
+  min-height: 40px;
+  font-weight: 700;
+}
+:where(.text-button, .footer-link) {
+  min-height: 32px;
+  font-weight: 700;
+}
+:where(.mode-pill, .popular-news-tabs button) {
+  border-radius: var(--tsd-radius-pill);
+  font-weight: 700;
+}
+:where(.news-page, .news-pager button) {
+  min-height: 38px;
+  border-radius: var(--tsd-radius-md);
+  font-weight: 700;
+}
+/* Keep the editorial hierarchy on a compact, repeatable type scale. */
+body[data-mode="basic"] .hero h1 { font-size: var(--tsd-type-display); }
+body[data-mode="basic"] :is(.section-heading h2, .popular-news-heading h2, .premium-strip h2) {
+  font-size: clamp(var(--tsd-type-xl), 3.2vw, var(--tsd-type-2xl));
+}
+body[data-mode="basic"] .news-card h3 { font-size: var(--tsd-type-lg); }
+body[data-mode="basic"] :is(.hero-copy, .editorial-intro, .news-card p, .popular-news-subtitle) {
+  font-size: var(--tsd-type-base);
+}
+body[data-mode="basic"] :is(.card-meta, .popular-news-source-note, .popular-news-foot, .popular-news-status-row) {
+  font-size: var(--tsd-type-sm);
+}
+/* Use a small radius family without changing pill-shaped controls. */
+:where(.news-card, .premium-card, .popular-news-card, .popular-news-section, .premium-strip, .modal, .support-contact) {
+  border-radius: var(--tsd-radius-lg);
+}
+:where(.news-card img, .premium-card img, .news-image-wrap img) {
+  border-radius: var(--tsd-radius-md);
+}
+:where(input, select, textarea, .date-search-controls, .news-pager, .section-news-pager) {
+  border-radius: var(--tsd-radius-md);
+}
+:where(.mode-switch, .mode-pill, .popular-news-tabs, .premium-toolbar span, .premium-tag) {
+  border-radius: var(--tsd-radius-pill);
+}
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tsd-color-accent) 62%, transparent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a) { scroll-behavior: auto; transition-duration: .01ms !important; }
+}
