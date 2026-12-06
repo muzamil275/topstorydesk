@@ -143,10 +143,10 @@
     const dateLabel = lang() === 'ur' ? 'حسبِ منشا تاریخ' : 'Custom date';
     const editionsLabel = lang() === 'ur' ? 'دستیاب ایڈیشنز' : 'Available editions';
     const selectPrompt = lang() === 'ur' ? 'ایڈیشن منتخب کریں' : 'Select an edition';
-    const searchLabel = lang() === 'ur' ? 'تلاش' : 'Search';
+    const searchLabel = lang() === 'ur' ? 'فلٹر کریں' : 'Apply filters';
     wrap.innerHTML =
       `<div class="date-search-custom"><label>${dateLabel}<input type="date" min="${MIN_EDITION_DATE}" max="${pakistanToday()}" aria-label="${dateLabel}"></label></div>` +
-      `<div class="date-search-available"><label>${editionsLabel}<select aria-label="${editionsLabel}"><option value="">${selectPrompt}</option></select></label></div><button class="secondary date-search-submit" type="button" data-date-search>${searchLabel}</button>`;
+      `<div class="date-search-available"><label>${editionsLabel}<select aria-label="${editionsLabel}"><option value="">${selectPrompt}</option></select></label></div><button class="secondary date-search-submit" type="button" data-date-search aria-label="${searchLabel}">${searchLabel}</button>`;
     target.insertAdjacentElement('beforebegin', wrap);
     const input = wrap.querySelector('input'), select = wrap.querySelector('select');
     const searchButton = wrap.querySelector('[data-date-search]');
