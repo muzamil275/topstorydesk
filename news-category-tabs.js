@@ -41,7 +41,7 @@ function filter(){
  cards.forEach(card=>{const show=matches(selected,card);card.hidden=!show;if(show)count++});
  let empty=q('#newsCategoryEmpty');
  if(!empty){empty=document.createElement('div');empty.id='newsCategoryEmpty';empty.className='news-category-empty';empty.hidden=true;grid.appendChild(empty)}
- empty.hidden=count>0;
+ empty.hidden=count>0||cards.length===0;
  if(!empty.hidden)empty.textContent=urdu()?'اس زمرے میں اس تاریخ کے لیے کوئی خبر دستیاب نہیں۔':'No stories in this category for the selected date.';
  const nav=q('#newsCategoryTabs');nav?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.categoryTab===selected)));
 }
