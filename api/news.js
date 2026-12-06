@@ -162,7 +162,8 @@ module.exports = async (req, res) => {
   if (!previous || now - previous.startedAt >= NEWS_RATE_WINDOW_MS) newsRate.set(ip, { startedAt: now, count: 1 });
   else { previous.count += 1; if (previous.count > NEWS_RATE_LIMIT) { res.setHeader('Retry-After','60'); return json(res, { error:'Too many news requests. Please try again in a minute.' }, 429); } }
   if (req.query?.lang && !['en','ur'].includes(String(req.query.lang))) return json(res, { error:'Unsupported language. Use lang=en or lang=ur.' }, 400);
-  if (String(req.query?.popular || '') === '1') return servePopularNews(req, res);\n  if (req.query?.section) return serveNewsSection(req, res);
+  if (String(req.query?.popular || '') === '1') return servePopularNews(req, res);
+  if (req.query?.section) return serveNewsSection(req, res);
   try {
     const today = karachiDate();
     const hasExplicitDate = Boolean(req.query?.date);
