@@ -117,7 +117,7 @@ async function fetchPublisherImage(sourceUrl) {
       const response = await fetch(current.href, {
         redirect: 'manual',
         headers: { 'User-Agent': 'TopStoryDeskImageResolver/1.0 (+https://topstorydesk.tech)', 'Accept': 'text/html,application/xhtml+xml' },
-        signal: AbortSignal.timeout(1600)
+        signal: AbortSignal.timeout(900)
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get('location');
