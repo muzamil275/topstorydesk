@@ -6,11 +6,6 @@
   const lang = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
   const formatDate = d => new Date(`${d}T12:00:00`).toLocaleDateString(lang() === 'ur' ? 'ur-PK' : 'en-PK', { dateStyle: 'medium' });
 
-  function channelPromo(language) {
-    const ur = language === 'ur';
-    return `<aside class="news-channel-promo"><strong>${ur ? '🎁 مفت پریمیم سافٹ ویئر، ایپس، گیمز اور کورسز حاصل کریں' : '🎁 Looking for free premium software, apps, games, courses and more?'}</strong><p>${ur ? 'ہمارے واٹس ایپ چینل ”تمام پریمیم سافٹ ویئر مفت“' : 'Join our WhatsApp channel'} ${ur ? 'میں شامل ہوں اور مفت ڈیجیٹل وسائل اور تازہ معلومات حاصل کریں!' : 'All Premium Softwares for Free and explore exciting resources and updates!'}</p><a href="https://chat.whatsapp.com/BVe2FxAgmlB2onijMWabwY" target="_blank" rel="noopener noreferrer">${ur ? 'واٹس ایپ چینل میں شامل ہوں' : 'Join the WhatsApp channel'}</a></aside>`;
-  }
-
   const validCalendarDate = value => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
     if (!m) return false;
@@ -22,7 +17,7 @@
     if (q('#dateSearchStyles')) return;
     const s = document.createElement('style');
     s.id = 'dateSearchStyles';
-    s.textContent = `.date-search-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px 10px;width:100%;margin:0 0 16px}.date-search-controls .date-search-custom,.date-search-controls .date-search-available{display:contents}.date-search-controls label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;font-weight:800;opacity:.75;grid-row:1;min-width:0}.date-search-controls .date-search-custom label{grid-column:1}.date-search-controls .date-search-available label{grid-column:2}.date-search-controls input,.date-search-controls select{height:40px;display:block;width:100%;min-width:0;border:1px solid rgba(127,120,109,.22);border-radius:10px;padding:0 10px;background:transparent;color:inherit;font:inherit}.date-search-controls button{height:40px;min-height:40px;padding:0 15px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;width:100%;grid-row:2}.date-search-controls [data-date-custom-search]{grid-column:1}.date-search-controls [data-date-available-search]{grid-column:2}.main-nav .text-button{transform:translateY(-1px)}#newsGrid .news-card{user-select:text;-webkit-user-select:text}@media(max-width:600px){.date-search-controls{align-items:stretch;gap:8px}.date-search-controls label{min-width:0}.date-search-controls input,.date-search-controls select{width:100%;min-width:0}.date-search-controls button{width:100%;padding:0 8px}}`;
+    s.textContent = `.date-search-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px 10px;width:100%;margin:0 0 16px}.date-search-controls .date-search-custom,.date-search-controls .date-search-available{display:contents}.date-search-controls label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;font-weight:800;opacity:.75;grid-row:1;min-width:0}.date-search-controls .date-search-custom label{grid-column:1}.date-search-controls .date-search-available label{grid-column:2}.date-search-controls input,.date-search-controls select{height:40px;display:block;width:100%;min-width:0;border:1px solid rgba(127,120,109,.22);border-radius:10px;padding:0 10px;background:transparent;color:inherit;font:inherit}.date-search-controls button{height:42px;min-height:42px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;width:100%;grid-column:1/-1;grid-row:2}.main-nav .text-button{transform:translateY(-1px)}#newsGrid .news-card{user-select:text;-webkit-user-select:text}@media(max-width:600px){.date-search-controls{align-items:stretch;gap:8px}.date-search-controls label{min-width:0}.date-search-controls input,.date-search-controls select{width:100%;min-width:0}.date-search-controls button{width:100%;padding:0 8px}}`;
     document.head.appendChild(s);
   }
 
@@ -56,7 +51,7 @@
           const text = requestLang === 'ur' ? p.excerpt_ur : p.excerpt_en;
           const sourceName = requestLang === 'ur' ? ({'Dawn':'ڈان','The News':'دی نیوز','Pakistan Cricket Board':'پاکستان کرکٹ بورڈ','Associated Press':'ایسوسی ایٹڈ پریس','Yeni Şafak':'ینی شفق','Pakistan Press Information Department':'محکمہ اطلاعاتِ پاکستان'}[p.source_name] || p.source_name) : p.source_name; const source = p.source_url && sourceName ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">${esc(sourceName)}</a>` : esc(sourceName || '');
           const image = p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(title)}" width="1200" height="675" loading="${i===0?'eager':'lazy'}" decoding="async" fetchpriority="${i===0?'high':'auto'}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=78'">` : '';
-          return `<article class="news-card"><div class="news-image-wrap">${image}</div><div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(p.category)}</span></div><h3><a href="${requestLang==='ur'?'/ur/story/':'/story/'}${encodeURIComponent(p.id)}">${esc(title)}</a></h3><p>${esc(text)}</p>${channelPromo(requestLang)}<div class="card-meta"><time>${esc(formatDate(p.published_on))}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div></article>`;
+          return `<article class="news-card"><div class="news-image-wrap">${image}</div><div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(p.category)}</span></div><h3><a href="${requestLang==='ur'?'/ur/story/':'/story/'}${encodeURIComponent(p.id)}">${esc(title)}</a></h3><p>${esc(text)}</p><div class="card-meta"><time>${esc(formatDate(p.published_on))}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div></article>`;
         }).join('');
       }
       window.__PNW_USER_SELECTED_DATE = actualDate;
@@ -149,13 +144,14 @@
     const editionsLabel = lang() === 'ur' ? 'دستیاب ایڈیشنز' : 'Available editions';
     const selectPrompt = lang() === 'ur' ? 'ایڈیشن منتخب کریں' : 'Select an edition';
     const searchLabel = lang() === 'ur' ? 'تلاش' : 'Search';
+    const applyLabel = lang() === 'ur' ? 'فلٹرز لاگو کریں' : 'Apply Filters';
     wrap.innerHTML =
-      `<div class="date-search-custom"><label>${dateLabel}<input type="date" min="${MIN_EDITION_DATE}" max="${pakistanToday()}" aria-label="${dateLabel}"></label><button class="secondary" type="button" data-date-custom-search>${searchLabel}</button></div>` +
-      `<div class="date-search-available"><label>${editionsLabel}<select aria-label="${editionsLabel}"><option value="">${selectPrompt}</option></select></label><button class="secondary" type="button" data-date-available-search>${searchLabel}</button></div>`;
+      `<div class="date-search-custom"><label>${dateLabel}<input type="date" min="${MIN_EDITION_DATE}" max="${pakistanToday()}" aria-label="${dateLabel}"></label></div>` +
+      `<div class="date-search-available"><label>${editionsLabel}<select aria-label="${editionsLabel}"><option value="">${selectPrompt}</option></select></label></div>` +
+      `<button class="secondary" type="button" data-date-apply-search>${applyLabel}</button>`;
     target.insertAdjacentElement('beforebegin', wrap);
     const input = wrap.querySelector('input'), select = wrap.querySelector('select');
-    const customButton = wrap.querySelector('[data-date-custom-search]');
-    const availableButton = wrap.querySelector('[data-date-available-search]');
+    const applyButton = wrap.querySelector('[data-date-apply-search]');
     const minDate = MIN_EDITION_DATE;
     const maxDate = pakistanToday();
 
@@ -183,12 +179,7 @@
       setTimeout(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }), 350);
     };
 
-    customButton.addEventListener('click', () => searchDate(input.value));
-    availableButton.addEventListener('click', () => {
-      const date = select.value;
-      if (!date) return;
-      searchDate(date);
-    });
+    applyButton.addEventListener('click', () => searchDate(input.value || select.value));
   }
 
   function setup() {
