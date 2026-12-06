@@ -62,12 +62,6 @@
       ]
     }
   ],
-  "crons": [
-    {
-      "path": "/api/daily-news-cron",
-      "schedule": "16 14 * * *"
-    }
-  ],
   "functions": {
     "api/daily-news-*.mjs": {
       "maxDuration": 60
