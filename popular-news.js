@@ -20,7 +20,7 @@ function render(data){
  const rows=(data.stories||[]).slice(0,5),ur=state.lang==="ur";
  if(!rows.length){grid.innerHTML='<div class="popular-news-empty"><strong>'+(ur?"ٹرینڈنگ خبریں جلد دستیاب ہوں گی":"Popular stories are being prepared")+'</strong><p>'+(ur?"پاکستان اور بھارت کے گوگل سرچ ٹرینڈز کی روزانہ تصدیق کے بعد یہاں دکھائی جائیں گی۔":"Verified Pakistan and India Google search trends will appear here after the daily update.")+'</p></div>';message(ur?"ابھی کوئی تازہ ٹرینڈ دستیاب نہیں":"No verified trend snapshot is available yet","muted");updated.textContent="";return}
  grid.innerHTML=rows.map((x,i)=>{
-  const title=ur?x.title_ur:x.title_en,excerpt=ur?x.excerpt_ur:x.excerpt_en,country=Array.isArray(x.countries)?x.countries.join(" · "):(x.country||"");
+  const title=ur?x.title_ur:x.title_en,excerpt=ur?x.excerpt_ur:x.excerpt_en,countryNames={Pakistan:"پاکستان",India:"بھارت"},country=Array.isArray(x.countries)?x.countries.map(v=>ur?(countryNames[v]||v):v).join(" · "):(ur?(countryNames[x.country]||x.country||""):(x.country||""));
   const imageUrl=x.image_url||(x.id?"/api/news-image?type=popular&id="+encodeURIComponent(x.id):"");
   const image=imageUrl?'<img src="'+esc(imageUrl)+'" alt="'+esc(title)+'" width="640" height="360" loading="'+(i===0?"eager":"lazy")+'" fetchpriority="'+(i===0?"high":"auto")+'" decoding="async" onerror="this.onerror=null;this.src=\'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=900&q=78\'">':'<div class="popular-news-image-fallback"><span>PN</span></div>';
   const source=x.source_url?'<a class="popular-news-source" href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_name||"Read source")+' ↗</a>':"";
