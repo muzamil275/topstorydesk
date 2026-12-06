@@ -114,3 +114,21 @@ html[lang="ur"] .popular-news-card p{line-height:1.7!important}
  .section-heading{margin-bottom:4px!important}
  .news-grid{row-gap:8px!important}
 }
+
+
+/* Category navigation is duplicated for each reading mode. */
+.news-category-tabs{display:flex;align-items:center;justify-content:flex-start;gap:5px;max-width:100%;width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;white-space:nowrap;padding:5px 2px 8px;margin:0 auto 5px;box-sizing:border-box}
+.news-category-tabs button{flex:0 0 auto;border:1px solid #dfd5c8;border-radius:999px;background:#fffaf2;color:#65513a;padding:7px 12px;min-height:35px;font-family:inherit;font-size:.76rem;font-weight:700;line-height:1.15;cursor:pointer;transition:background .18s,color .18s,border-color .18s}
+.news-category-tabs button[aria-pressed=true]{background:#6f273e;border-color:#6f273e;color:#fff}
+.news-category-tabs button:focus-visible{outline:2px solid #b78335;outline-offset:2px}
+#newsCategoryTabsPremium{justify-content:center;text-align:center;margin-inline:auto}
+#newsCategoryTabsPremium[hidden]{display:none!important}
+#newsCategoryEmptyBasic,#newsCategoryEmptyPremium{grid-column:1/-1;margin:10px 0;padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);line-height:1.45}
+html[lang=ur] .news-category-tabs{direction:rtl}
+html[lang=ur] .news-category-tabs button{font-family:"Noto Nastaliq Urdu",serif!important;line-height:1.8;padding:2px 12px 5px}
+body[data-mode="premium"] #newsCategoryTabsPremium{justify-content:center!important;margin-left:auto!important;margin-right:auto!important}
+@media(max-width:760px){
+ .news-category-tabs{gap:4px;padding:4px 2px 7px;margin-bottom:4px}
+ .news-category-tabs button{font-size:.72rem;padding:7px 10px;min-height:34px}
+ #newsCategoryTabsPremium{justify-content:center!important}
+}
