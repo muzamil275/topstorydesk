@@ -338,7 +338,7 @@ body[data-mode="basic"] :is(.mode-switch, .mode-pill, .popular-news-tabs) {
 #popularNewsSection .popular-news-source-note,
 #popularNewsSection .popular-news-foot,
 #popularNewsSection .popular-news-status-row { font-size: 13px !important; line-height: 1.5 !important; }
-#popularNewsSection .popular-news-card-footer { display: none; }
+#popularNewsSection .popular-news-card-footer:empty { display: none; }
 #popularNewsSection .popular-news-foot a {
   display: inline-flex;
   align-items: center;
