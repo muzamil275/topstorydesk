@@ -24,6 +24,7 @@ function sceneFor(text) {
   if (/tractor|farmer|wheat|agriculture|sugar|kissan|زراعت|گندم|کسان|ٹریکٹر|چینی/.test(t)) return 'agriculture';
   if (/rain|flood|monsoon|weather|ndma|بارش|سیلاب|مون سون|موسم/.test(t)) return 'weather';
   if (/polio|health|medical|hospital|vaccin|health worker|پولیو|صحت|ویکس/.test(t)) return 'health';
+  if (/football|soccer|manchester united|man united|barcelona|premier league|champions league|uefa|coventry|کوونٹری|مانچسٹر یونائیٹڈ|بارسلونا|فٹ بال/.test(t)) return 'football';
   if (/cricket|test match|hockey|kabaddi|squash|us open|tennis|alcaraz|zverev|player|sports|کھیل|کرکٹ|ہاکی/.test(t)) return 'sports';
   if (/(?:\\bai\\b|artificial intelligence|openai|gpt|cyberattack|cybersecurity|technology|\\btech\\b|گوگل|مصنوعی ذہانت|ٹیکنالوجی)/.test(t)) return 'technology';
   if (/airport|flight|airline|drone|aviation|ایئرپورٹ|پرواز|ڈرون/.test(t)) return 'aviation';
@@ -54,6 +55,7 @@ function icon(scene, accent) {
   const common = `fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;
   const a = `fill="${accent}"`;
   switch(scene) {
+    case 'football': return `<rect x="145" y="150" width="470" height="390" rx="26" fill="#176b48" opacity=".92"/><path d="M380 150v390M145 345h470M145 250h75v190h-75M615 250h-75v190h75" ${common} stroke="${muted}"/><circle cx="380" cy="345" r="68" ${common} stroke="${muted}"/><circle cx="380" cy="345" r="28" fill="${accent}"/><path d="M380 317l24 17-9 29h-30l-9-29z" fill="#f7fafc"/>`;
     case 'passport': return `<rect x="230" y="105" width="300" height="390" rx="24" fill="${accent}" opacity=".95"/><rect x="255" y="135" width="250" height="330" rx="16" fill="#0b1020" opacity=".75"/><circle cx="380" cy="242" r="54" ${common}/><path d="M300 390h160" ${common}/><path d="M310 300h140" ${common}/><path d="M330 345h100" ${common}/>`;
     case 'finance': return `<rect x="190" y="355" width="70" height="115" rx="8" ${a}/><rect x="290" y="295" width="70" height="175" rx="8" ${a}/><rect x="390" y="225" width="70" height="245" rx="8" ${a}/><path d="M180 215l95 55 95-90 110 55" ${common}/><path d="M480 235l8-52-52 8" ${common}/><circle cx="225" cy="145" r="34" fill="#f2c94c"/><path d="M225 124v42m-16-11h24c14 0 18 20 0 20h-18c-18 0-14 21 0 21h28" ${common} stroke="${muted}"/>`;
     case 'agriculture': return `<path d="M120 430 Q360 275 600 430 V520 H120Z" fill="${accent}" opacity=".7"/><path d="M175 425 Q360 315 545 425" ${common} stroke="${muted}"/><rect x="235" y="285" width="185" height="105" rx="22" fill="${accent}"/><rect x="390" y="330" width="105" height="60" rx="15" fill="${accent}"/><circle cx="275" cy="408" r="42" ${a}/><circle cx="450" cy="408" r="32" ${a}/><path d="M455 390h90l35 70" ${common}/><path d="M510 460h55" ${common}/>`;
