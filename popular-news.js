@@ -22,7 +22,7 @@ function render(data){
  grid.innerHTML=rows.map((x,i)=>{
   const title=ur?x.title_ur:x.title_en,excerpt=ur?x.excerpt_ur:x.excerpt_en,country=Array.isArray(x.countries)?x.countries.join(" · "):(x.country||"");
   const imageUrl=x.image_url||(x.id?"/api/news-image?type=popular&id="+encodeURIComponent(x.id):"");
-  const image=imageUrl?'<img src="'+esc(imageUrl)+'" alt="" loading="'+(i<2?"eager":"lazy")+'" decoding="async">':'<div class="popular-news-image-fallback"><span>PN</span></div>';
+  const image=imageUrl?'<img src="'+esc(imageUrl)+'" alt="'+esc(title)+'" width="640" height="360" loading="'+(i===0?"eager":"lazy")+'" fetchpriority="'+(i===0?"high":"auto")+'" decoding="async" onerror="this.onerror=null;this.src=\'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=900&q=78\'">':'<div class="popular-news-image-fallback"><span>PN</span></div>';
   const source=x.source_url?'<a class="popular-news-source" href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_name||"Read source")+' ↗</a>':"";
   const days=Number(x.trend_count||1);const label=state.window==="7d"?(ur?days+" دن ٹرینڈنگ":"Trending "+days+(days===1?" day":" days")):(ur?"گوگل سرچ ٹرینڈ":"Google Search Trend");
   return '<article class="popular-news-card" style="--card-order:'+i+'"><div class="popular-news-card-image">'+image+'<span class="popular-news-live"><i></i>'+label+'</span></div><div class="popular-news-card-body"><div class="popular-news-meta"><span class="popular-news-category">'+esc(x.category||"Top News")+'</span><span>'+esc(country)+'</span></div><h3>'+esc(title)+'</h3><p>'+esc(excerpt)+'</p><div class="popular-news-card-footer">'+source+'<span class="popular-news-arrow">↗</span></div></div></article>';
