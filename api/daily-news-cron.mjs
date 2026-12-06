@@ -221,21 +221,25 @@ async function popularNews(date) {
   await publish('publish_popular_news', rows);
   return { published: 5, countries: rows.map(x => x.country) };
 }
-export default async function handler(request) {
-  const secret = env('DAILY_NEWS_TRIGGER_SECRET');
-  if (!['GET', 'POST'].includes(request.method) || request.headers.get('authorization') !== 'Bearer ' + secret) return new Response('Unauthorized', { status: 401 });
+export default async function handler(req, res) {
+  const secret = env('CRON_SECRET');
+  if (!['GET', 'POST'].includes(req.method) || req.headers.authorization !== 'Bearer ' + secret) {
+    res.statusCode = 401;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.end('Unauthorized');
+  }
   const date = datePKT();
   const results = await Promise.allSettled([dailyNews(date), popularNews(date)]);
-  const summary = results.map((r,i) => {
+  const summary = results.map((r, i) => {
     if (r.status === 'fulfilled') return { task: i ? 'popular-news' : 'daily-news', status: 'published', details: r.value };
-    const reason = String(r.reason?.message || 'Unknown failure').slice(0,180);
+    const reason = String(r.reason?.message || 'Unknown failure').slice(0, 180);
     console.error('[daily-news] ' + (i ? 'popular-news' : 'daily-news') + ' failed: ' + reason);
     return { task: i ? 'popular-news' : 'daily-news', status: 'failed', reason };
   });
   console.log('[daily-news] ' + date + ' ' + JSON.stringify(summary));
-  return new Response(JSON.stringify({ date, results: summary }), {
-    status: results.every(x => x.status === 'fulfilled') ? 200 : 207,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' }
-  });
+  res.statusCode = results.every(x => x.status === 'fulfilled') ? 200 : 207;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  return res.end(JSON.stringify({ date, results: summary }));
 }
 export const config = { maxDuration: 60 };
