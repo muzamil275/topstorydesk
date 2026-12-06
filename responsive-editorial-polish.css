@@ -233,3 +233,18 @@ body :is(.muted,.popular-news-subtitle,.popular-news-source-note,.popular-news-s
 }
 html[lang="ur"] .news-channel-promo-section{line-height:1.9}
 html[lang="ur"] .news-channel-promo-section p{line-height:1.9!important}
+
+/* Normalize shared controls into primary, secondary, pill and text-link families. */
+body :is(button,.primary,.secondary,.account-button,.pill,.mode-pill,.text-button,.footer-link,.news-page,.news-category-tabs button,.popular-news-tabs button){
+ font-family:inherit!important;font-size:var(--tsd-font-sm)!important;font-weight:700;line-height:1.2!important;
+}
+body :is(.primary,.secondary,.account-button,.pill,.mode-pill,.news-page,.news-category-tabs button,.popular-news-tabs button){
+ min-height:42px;box-sizing:border-box;
+}
+body :is(.text-button,.footer-link){min-height:36px;padding-block:6px!important}
+body :is(.primary,.account-button,.secondary,.pill,.news-page){border-radius:var(--tsd-radius-md)!important}
+body :is(.mode-pill,.news-category-tabs button,.popular-news-tabs button){border-radius:var(--tsd-radius-pill)!important}
+body :is(.news-card,.premium-card,.popular-news-card,.popular-news-section,.premium-strip,.loading-card,.premium-gate){border-radius:var(--tsd-radius-lg)!important}
+body[data-mode="basic"] .basic-mode .news-card>p{color:var(--tsd-text-muted)}
+body[data-mode="premium"] .premium-mode .premium-card>p,
+body[data-mode="premium"] .premium-mode .premium-card .card-meta{color:var(--premium-muted)}
