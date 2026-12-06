@@ -57,12 +57,6 @@ function formatDate(date, lang) {
   return new Date(`${date}T12:00:00`).toLocaleDateString(lang === 'ur' ? 'ur-PK' : 'en-PK', { dateStyle:'medium' });
 }
 
-
-  function channelPromo(language) {
-    const ur = language === 'ur';
-    return `<aside class="news-channel-promo"><strong>${ur ? '🎁 مفت پریمیم سافٹ ویئر، ایپس، گیمز اور کورسز حاصل کریں' : '🎁 Looking for free premium software, apps, games, courses and more?'}</strong><p>${ur ? 'ہمارے WhatsApp چینل' : 'Join our WhatsApp channel'} <b>All Premium Softwares for Free</b> ${ur ? 'کو جوائن کریں اور مفت ڈیجیٹل وسائل اور اپڈیٹس حاصل کریں!' : 'and explore exciting free resources and updates!'}</p><a href="https://chat.whatsapp.com/BVe2FxAgmlB2onijMWabwY" target="_blank" rel="noopener noreferrer">${ur ? 'WhatsApp چینل جوائن کریں' : 'Join the WhatsApp channel'}</a></aside>`;
-  }
-
 function renderPremiumCards(posts, lang) {
   const grid = qs('#premiumGrid');
   if (!grid) return;
@@ -84,7 +78,7 @@ function renderPremiumCards(posts, lang) {
     const safeText = String(text ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
     const safeCategory = String(p.category ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
     const image = p.image_url ? `<img src="${String(p.image_url).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}" alt="${safeTitle}" loading="${loading}" decoding="async"${priority} onerror="this.onerror=null;this.src='/api/news-image?id=${encodeURIComponent(p.id)}'">` : '';
-    return `<article class="news-card premium-card">${image}<div class="card-top"><span class="rank">0${Number(p.daily_rank)||0}</span><span class="category">${safeCategory}</span></div><h3><a href="${lang==='ur'?'/ur/story/':'/story/'}${encodeURIComponent(p.id)}">${safeTitle}</a></h3><p>${safeText}</p>${channelPromo(lang)}<div class="card-meta"><time>${formatDate(p.published_on || p.updated_at, lang)}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div><span class="premium-tag">Premium mode</span></article>`;
+    return `<article class="news-card premium-card">${image}<div class="card-top"><span class="rank">0${Number(p.daily_rank)||0}</span><span class="category">${safeCategory}</span></div><h3><a href="${lang==='ur'?'/ur/story/':'/story/'}${encodeURIComponent(p.id)}">${safeTitle}</a></h3><p>${safeText}</p><div class="card-meta"><time>${formatDate(p.published_on || p.updated_at, lang)}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div><span class="premium-tag">Premium mode</span></article>`;
   }).join('');
   window.dispatchEvent(new CustomEvent('pnw:premium-news-rendered',{detail:{posts:cards}}));
 }
