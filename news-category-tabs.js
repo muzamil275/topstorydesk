@@ -27,8 +27,7 @@ const labels={
  loading:()=>ur()?'خبریں لوڈ ہو رہی ہیں…':'Loading stories…',
  empty:()=>ur()?'اس حصے میں ابھی کوئی خبر دستیاب نہیں۔':'No stories are available in this section yet.',
  previous:()=>ur()?'پچھلا':'Previous',
- next:()=>ur()?'اگلا':'Next',
- page:()=>ur()?'صفحہ':'Page'
+ next:()=>ur()?'اگلا':'Next'
 };
 function card(post,item,index){
  const title=ur()?post.title_ur:post.title_en;
@@ -53,7 +52,7 @@ function syncNavigation(){
  grids.forEach(item=>{
   drawNav(item);
   const pager=q('#'+item.pager);
-  if(pager)pager.hidden=selected==='latest';
+  if(pager&&selected==='latest'){pager.innerHTML='';pager.hidden=true;}
  });
  document.querySelectorAll('#pnwDateSearch,#pnwPremiumDateSearch,.date-search-controls').forEach(el=>{
   el.style.setProperty('display',selected==='latest'?'':'none','important');
@@ -71,8 +70,7 @@ function drawPager(item,totalPages){
  host.innerHTML=html;host.hidden=false;
 }
 async function loadSection(item,pageNumber=1){
- if(selected==='latest')return;
- if(item.id==='premium'&&!premiumAccess())return;
+ if(selected==='latest'||(item.id==='premium'&&!premiumAccess()))return;
  const grid=q(item.grid);if(!grid)return;
  const seq=++requestSeq,section=selected,lang=language();
  grid.setAttribute('aria-busy','true');
@@ -85,9 +83,9 @@ async function loadSection(item,pageNumber=1){
   if(!response.ok)throw new Error(data.error||'News section unavailable');
   if(seq!==requestSeq||section!==selected||lang!==language())return;
   const posts=Array.isArray(data.posts)?data.posts:[];
-  grid.innerHTML=posts.length?posts.map((p,i)=>card(p,item,i)).join():'<div class="news-category-empty">'+labels.empty()+'</div>';
-  const totalPages=Number(data.totalPages)||1;
-  drawPager(item,totalPages);
+  grid.innerHTML=posts.length?posts.map((p,i)=>card(p,item,i)).join(''):'<div class="news-category-empty">'+labels.empty()+'</div>';
+  page=pageNumber;
+  drawPager(item,Number(data.totalPages)||1);
   grid.setAttribute('aria-busy','false');
   window.dispatchEvent(new CustomEvent(item.id==='premium'?'pnw:premium-news-rendered':'pnw:news-rendered',{detail:{posts,section,page:pageNumber,fromSection:true}}));
  }catch(error){
@@ -96,21 +94,33 @@ async function loadSection(item,pageNumber=1){
   grid.setAttribute('aria-busy','false');
  }
 }
+async function loadLatest(item){
+ if(item.id==='premium'&&!premiumAccess())return;
+ const grid=q(item.grid);if(!grid)return;
+ const seq=++requestSeq,lang=language(),token=localStorage.getItem('pnw_token')||'';
+ grid.setAttribute('aria-busy','true');
+ try{
+  const response=await fetch('/api/news?lang='+lang+'&includeDates=0',{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Latest edition unavailable');
+  if(seq!==requestSeq||selected!=='latest'||lang!==language())return;
+  const posts=Array.isArray(data.posts)?data.posts.slice(0,5):[];
+  grid.innerHTML=posts.length?posts.map((p,i)=>card(p,item,i)).join(''):'<div class="news-category-empty">'+labels.empty()+'</div>';
+  grid.setAttribute('aria-busy','false');
+  const date=q('#newsDate');if(date&&data.date)date.textContent=new Date(data.date+'T12:00:00').toLocaleDateString(ur()?'ur-PK':'en-PK',{dateStyle:'medium'});
+  const pager=q('#'+item.pager);if(pager){pager.innerHTML='';pager.hidden=true;}
+  window.dispatchEvent(new CustomEvent(item.id==='premium'?'pnw:premium-news-rendered':'pnw:news-rendered',{detail:{posts,section:'latest',fromSection:true}}));
+ }catch(error){
+  if(seq!==requestSeq)return;
+  grid.innerHTML='<div class="loading-card error" role="alert">'+esc(error.message||'Could not load the latest edition.')+'</div>';
+  grid.setAttribute('aria-busy','false');
+ }
+}
 function onSelect(id){
  if(!categories.some(c=>c.id===id))return;
  selected=id;page=1;syncNavigation();
- if(id==='latest'){
-  const item=activeGrid();
-  if(item.id==='premium'){
-   if(premiumAccess())window.dispatchEvent(new CustomEvent('pnw:premium-date-search',{detail:{date:localStorage.getItem('pnw_selected_news_date')||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi'}).format(new Date())}}));
-  }else{
-   const date=localStorage.getItem('pnw_selected_news_date');
-   if(date&&typeof window.PNW_LOAD_NEWS_EDITION==='function')window.PNW_LOAD_NEWS_EDITION(date);
-   else window.dispatchEvent(new Event('pnw:reload-latest-news'));
-  }
-  return;
- }
- loadSection(activeGrid(),1);
+ if(id==='latest')loadLatest(activeGrid());
+ else loadSection(activeGrid(),1);
 }
 function init(){
  if(initialized||!q('#newsGrid')||!q('#premiumGrid'))return;
@@ -128,27 +138,29 @@ function init(){
   pager.addEventListener('click',event=>{
    const button=event.target.closest('[data-section-page]');
    if(!button||button.disabled)return;
-   page=Number(button.dataset.sectionPage)||1;
-   loadSection(item,page);
+   const next=Number(button.dataset.sectionPage)||1;
+   loadSection(item,next);
   });
   drawNav(item);
  });
  syncNavigation();
  document.addEventListener('pnw:language-changed',()=>{
   syncNavigation();
-  if(selected!=='latest')loadSection(activeGrid(),page);
+  if(selected==='latest')loadLatest(activeGrid());
+  else loadSection(activeGrid(),page);
  });
- window.addEventListener('pnw:premium-news-rendered',()=>{
+ window.addEventListener('pnw:premium-news-rendered',event=>{
+  if(event.detail?.fromSection)return;
   if(document.body?.dataset.mode==='premium'&&selected!=='latest')loadSection(grids[1],page);
  });
  const observer=new MutationObserver(()=>{
   const item=activeGrid();
-  if(selected!=='latest')loadSection(item,page);
+  if(selected==='latest'){
+   if(item.id==='premium'&&premiumAccess()&&!q('#premiumGrid .premium-card'))loadLatest(item);
+  }else loadSection(item,page);
  });
  observer.observe(document.body,{attributes:true,attributeFilter:['data-mode']});
- window.addEventListener('pnw:news-edition',()=>{
-  if(selected==='latest')syncNavigation();
- });
+ window.addEventListener('pnw:news-edition',()=>{if(selected==='latest')syncNavigation();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
 else init();
