@@ -70,3 +70,46 @@ html[dir=rtl] #newsCategoryTabsBasic,html[dir=rtl] #newsCategoryTabsPremium{dire
  .hero h1{font-size:clamp(2.45rem,11vw,3.35rem)!important}
  .date-wrap{font-size:.82rem}
 }
+
+/* Category navigation performance and tighter editorial rhythm */
+#newsCategoryTabs{display:flex;gap:4px!important;padding:3px 0 5px!important;margin:0 0 3px!important;line-height:1.15;scrollbar-width:thin}
+#newsCategoryTabs button{padding:6px 10px!important;min-height:32px!important;font-size:.74rem!important}
+.news-pager{margin:2px 0 4px!important;padding-block:0!important;gap:5px!important}
+.news-section{padding-top:8px!important}
+.section-heading{margin-bottom:5px!important}
+.news-grid{row-gap:10px!important}
+.news-card{line-height:1.42}
+.news-card h3{line-height:1.22!important;margin-block:7px!important}
+.news-card>p{line-height:1.42!important;margin-block:6px!important}
+.news-category-empty{grid-column:1/-1;padding:12px;margin:4px 0;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+.hero h1{font-size:clamp(calc(2.65rem - 2px),calc(5.8vw - 2px),calc(5.35rem - 2px))!important}
+.editorial-intro{line-height:1.38!important;margin-bottom:10px!important}
+.hero-copy{line-height:1.25!important;margin:9px 0 10px!important}
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap');
+html[lang="ur"] body,
+html[lang="ur"] button,
+html[lang="ur"] input,
+html[lang="ur"] select,
+html[lang="ur"] textarea,
+html[lang="ur"] .news-card,
+html[lang="ur"] .popular-news-card,
+html[lang="ur"] .premium-strip,
+html[lang="ur"] .premium-hero{
+ font-family:"Noto Nastaliq Urdu",serif!important;
+}
+html[lang="ur"] body{line-height:1.65}
+html[lang="ur"] .hero h1{font-size:clamp(2rem,5vw,3.7rem)!important;line-height:1.65!important;letter-spacing:0!important}
+html[lang="ur"] .hero-copy,html[lang="ur"] .editorial-intro{line-height:1.75!important}
+html[lang="ur"] .news-card h3{line-height:1.8!important}
+html[lang="ur"] .news-card>p,html[lang="ur"] .premium-mode p{line-height:1.75!important}
+html[lang="ur"] #newsCategoryTabs{direction:rtl}
+html[lang="ur"] #newsCategoryTabs button{font-family:"Noto Nastaliq Urdu",serif!important;line-height:1.8!important;padding:2px 12px 5px!important}
+html[lang="ur"] .news-pager{line-height:1.7!important}
+html[lang="ur"] .popular-news-card p{line-height:1.7!important}
+@media(max-width:760px){
+ #newsCategoryTabs{gap:3px!important;padding-bottom:4px!important;margin-bottom:2px!important}
+ .news-pager{margin:1px 0 3px!important}
+ .news-section{padding-top:6px!important}
+ .section-heading{margin-bottom:4px!important}
+ .news-grid{row-gap:8px!important}
+}
