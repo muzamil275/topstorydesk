@@ -248,7 +248,7 @@ function scan(root,ur){
  let node;while((node=walker.nextNode()))updateText(node,ur);
  if(root.querySelectorAll)root.querySelectorAll('*').forEach(el=>attrs.forEach(a=>updateAttr(el,a,ur)));
 }
-function run(){const ur=document.documentElement.lang==='ur';document.documentElement.dir=ur?'rtl':'ltr';scan(document.body,ur)}
+function run(){const ur=document.documentElement.lang==='ur';document.documentElement.dir=ur?'rtl':'ltr';document.querySelectorAll('[data-i18n-en][data-i18n-ur]').forEach(el=>{const value=ur?el.getAttribute('data-i18n-ur'):el.getAttribute('data-i18n-en');if(value!==null&&el.textContent.trim()!==value)el.textContent=value});scan(document.body,ur)}
 let queued=false;
 const observer=new MutationObserver(records=>{
  const ur=document.documentElement.lang==='ur';
