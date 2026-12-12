@@ -161,6 +161,7 @@ const M={
 "The News":"دی نیوز",
 "Yeni Şafak":"ینی شفق"
 };
+const R=Object.fromEntries(Object.entries(M).map(([en,ur])=>[ur,en]));
 const textStates=new WeakMap(),attrStates=new WeakMap();
 const attrs=['placeholder','aria-label','title'];
 function updateText(node,ur){
@@ -170,7 +171,7 @@ function updateText(node,ur){
  let state=textStates.get(node);
  if(!state){state={source:current,rendered:null};textStates.set(node,state)}
  else if(state.rendered!==null&&current!==state.rendered)state.source=current;
- const trimmed=state.source.trim(),translated=ur?(M[trimmed]||trimmed):trimmed;
+ const trimmed=state.source.trim(),translated=ur?(M[trimmed]||trimmed):(R[trimmed]||trimmed);
  const leading=(state.source.match(/^\s*/)||[''])[0],trailing=(state.source.match(/\s*$/)||[''])[0];
  const next=leading+translated+trailing;
  if(current!==next)node.nodeValue=next;
@@ -182,7 +183,7 @@ function updateAttr(el,name,ur){
  let state=values[name];
  if(!state){state={source:current,rendered:null};values[name]=state}
  else if(state.rendered!==null&&current!==state.rendered)state.source=current;
- const next=ur?(M[state.source]||state.source):state.source;
+ const next=ur?(M[state.source]||state.source):(R[state.source]||state.source);
  if(current!==next)el.setAttribute(name,next);
  state.rendered=next;
 }
