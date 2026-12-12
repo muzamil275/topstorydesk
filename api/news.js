@@ -131,7 +131,7 @@ async function serveNewsSection(req, res) {
 
   let editionDate = String(req.query?.date || '').trim();
   if (!isArchive && editionDate) {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(editionDate);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(editionDate);
     if (!match) return json(res, { error: 'Invalid date. Use YYYY-MM-DD.' }, 400);
     const y = Number(match[1]), m = Number(match[2]), d = Number(match[3]);
     const parsed = new Date(Date.UTC(y, m - 1, d));
@@ -163,7 +163,7 @@ async function serveNewsSection(req, res) {
   const rows = await dbJson(response);
   if (!response.ok || !Array.isArray(rows)) return json(res, { error: 'This news section is temporarily unavailable.' }, 503);
   const contentRange = response.headers.get('content-range') || '';
-  const totalMatch = /\\/(\\d+)$/.exec(contentRange);
+  const totalMatch = /\/(\d+)$/.exec(contentRange);
   const totalRows = totalMatch ? Number(totalMatch[1]) : null;
   const totalPages = totalRows === null ? 1 : Math.max(1, Math.ceil(totalRows / pageSize));
   const posts = normalizeImages(rows.slice(0, pageSize));
