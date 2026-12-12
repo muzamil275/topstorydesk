@@ -29,6 +29,12 @@ const labels={
  previous:()=>ur()?'پچھلا':'Previous',
  next:()=>ur()?'اگلا':'Next'
 };
+function channelPromo(){
+ const heading=ur()?'🎁 مفت پریمیم سافٹ ویئر، ایپس، گیمز اور کورسز حاصل کریں':'🎁 Looking for free premium software, apps, games, courses and more?';
+ const description=ur()?'ہمارے واٹس ایپ چینل ”تمام پریمیم سافٹ ویئر مفت“ میں شامل ہوں اور مفت ڈیجیٹل وسائل اور تازہ معلومات حاصل کریں!':'Join our WhatsApp channel All Premium Softwares for Free and explore exciting resources and updates!';
+ const linkText=ur()?'واٹس ایپ چینل میں شامل ہوں':'Join the WhatsApp channel';
+ return '<aside class="news-channel-promo category-channel-promo"><strong>'+heading+'</strong><p>'+description+'</p><a href="https://chat.whatsapp.com/BVe2FxAgmlB2onijMWabwY" target="_blank" rel="noopener noreferrer">'+linkText+'</a></aside>';
+}
 function card(post,item,index){
  const title=ur()?post.title_ur:post.title_en;
  const excerpt=ur()?post.excerpt_ur:post.excerpt_en;
@@ -37,7 +43,7 @@ function card(post,item,index){
  const image=post.image_url?'<div class="news-image-wrap"><img src="'+esc(post.image_url)+'" alt="'+esc(title)+'" loading="'+(index<2?'eager':'lazy')+'" decoding="async" onerror="this.parentElement.remove()"></div>':'';
  const date=post.published_on?new Date(post.published_on+'T12:00:00').toLocaleDateString(ur()?'ur-PK':'en-PK',{dateStyle:'medium'}):'';
  return '<article class="news-card workspace-card '+(item.id==='premium'?'premium-card':'')+'">'+image+
-  '<div class="card-top"><span class="rank">'+String(post.daily_rank||index+1).padStart(2,'0')+'</span><span class="category">'+esc(post.category)+'</span></div>'+
+  '<div class="card-top"><span class="rank">'+String((selected==='latest'||selected==='archive')?(post.daily_rank||index+1):((page-1)*10+index+1)).padStart(2,'0')+'</span><span class="category">'+esc(post.category)+'</span></div>'+
   '<h3><a href="'+(ur()?'/ur/story/':'/story/')+encodeURIComponent(post.id)+'">'+esc(title)+'</a></h3>'+
   '<p>'+esc(excerpt)+'</p><div class="card-meta"><time>'+esc(date)+'</time>'+
   (source?'<span class="meta-dot">·</span><span>'+source+'</span>':'')+'</div>'+
@@ -85,7 +91,8 @@ async function loadSection(item,pageNumber=1){
   if(!response.ok)throw new Error(data.error||'News section unavailable');
   if(seq!==requestSeq||section!==selected||lang!==language())return;
   const posts=Array.isArray(data.posts)?data.posts:[];
-  grid.innerHTML=posts.length?posts.map((p,i)=>card(p,item,i)).join(''):'<div class="news-category-empty">'+labels.empty()+'</div>';
+  const content=posts.length?posts.map((p,i)=>card(p,item,i)).join(''):'<div class="news-category-empty">'+labels.empty()+'</div>';
+  grid.innerHTML=content+(section==='latest'?'':channelPromo());
   page=pageNumber;
   drawPager(item,Number(data.totalPages)||1);
   grid.setAttribute('aria-busy','false');
