@@ -203,4 +203,19 @@
     else run();
   }
   init();
+
+  document.addEventListener('pnw:language-changed', () => {
+    const old = q('#pnwPremiumDateSearch');
+    if (!old) return;
+    const inputValue = old.querySelector('input')?.value || '';
+    const selectValue = old.querySelector('select')?.value || '';
+    old.remove();
+    availableDatesPromise = null;
+    makeControls('#pnwPremiumDateSearch', true);
+    const next = q('#pnwPremiumDateSearch');
+    if (next) {
+      if (inputValue) next.querySelector('input').value = inputValue;
+      if (selectValue) next.querySelector('select').value = selectValue;
+    }
+  });
 })();
