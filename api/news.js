@@ -144,10 +144,10 @@ async function serveNewsSearch(req, res) {
   }
   const pattern = '*' + term + '*';
   const orFilter = '(title_en.ilike.' + pattern + ',title_ur.ilike.' + pattern + ',excerpt_en.ilike.' + pattern + ',excerpt_ur.ilike.' + pattern + ')';
-  const select = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
+  const select = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
   const pageSize = 10, offset = (page - 1) * pageSize;
   let path = 'news_posts?is_published=eq.true&select=' + select + '&or=' + encodeURIComponent(orFilter);
-  if (category) path += '&category=eq.' + encodeURIComponent(category);
+  if (category) path += '&section=eq.' + encodeURIComponent(category);
   if (date) path += '&published_on=eq.' + encodeURIComponent(date);
   path += '&order=published_on.desc,daily_rank.asc,id.desc&limit=' + (pageSize + 1) + '&offset=' + offset;
   const response = await supabaseFetch(path, { headers: { Prefer: 'count=exact' } });
