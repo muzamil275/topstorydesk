@@ -14,6 +14,10 @@ The `GEMINI_API_KEY` is not present in the agent runtime. Gemini was not called.
 
 No article research or image verification is represented in the manifest. Each row is an unverified required slot, not a story and not a genuine-gap decision. The manifest is an audit worklist only; it is not an import artifact.
 
+## Source discovery attempt
+
+Searches for the 2026-09-04 batch surfaced possible publisher leads, but direct page fetches for Dawn, Business Recorder, AFP Fact Check, and TechCrunch failed with hostname-resolution errors. A browser navigation to a Dawn article failed the same way. Search-result snippets were not treated as independently verified publication dates, story facts, or image URLs; no candidate was promoted into the manifest. Sports and explainer coverage for that date also remains unclassified, not a genuine gap.
+
 ## Counts
 
 | Check | Result |
@@ -22,7 +26,7 @@ No article research or image verification is represented in the manifest. Each r
 | Verified stories | 0 |
 | Verified genuine gaps | 0 |
 | Slots still unverified | 800 |
-| Source URLs checked | 0 |
+| Source article pages successfully verified | 0 |
 | Image URLs checked | 0 |
 | Drafts validated | 0 of 9 |
 | Rows inserted, updated, or published | 0 |
