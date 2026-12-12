@@ -27,7 +27,7 @@ pager();
 const grid=qs('#newsGrid');
 if(grid){grid.setAttribute('aria-busy','true');grid.innerHTML='<article class="loading-card skeleton-card"><span></span><span></span><span></span></article>'}
 try{
- const token=localStorage.getItem('pnw_token')||'';const headers=token?{Authorization:`Bearer ${token}`} : {};const r=await fetch(`/api/news?lang=${encodeURIComponent(requestLang)}&date=${encodeURIComponent(date)}`,{headers,cache:'no-store'}),d=await r.json();
+ const token=localStorage.getItem('pnw_token')||'';const headers=token?{Authorization:`Bearer ${token}`} : {};const r=await fetch(`/api/news?lang=${encodeURIComponent(requestLang)}&date=${encodeURIComponent(date)}&includeDates=0`,{headers,cache:'default'}),d=await r.json();
  if(!r.ok)throw new Error(d.error||'News unavailable');
  if(requestId!==editionRequestSeq||requestLang!==lang())return;
  state.dates=Array.isArray(d.availableDates)?d.availableDates:state.dates;
@@ -74,7 +74,7 @@ async function initEditions(){
 const initId=++initRequestSeq;
 const requestLang=lang();
 try{
- const token=localStorage.getItem('pnw_token')||'';const headers=token?{Authorization:`Bearer ${token}`} : {};const r=await fetch(`/api/news?lang=${encodeURIComponent(requestLang)}`,{headers,cache:'no-store'}),d=await r.json();
+ const token=localStorage.getItem('pnw_token')||'';const headers=token?{Authorization:`Bearer ${token}`} : {};const r=await fetch(`/api/news?lang=${encodeURIComponent(requestLang)}&includeDates=0`,{headers,cache:'default'}),d=await r.json();
  if(initId!==initRequestSeq||requestLang!==lang())return;
  if(!r.ok){state.dates=[];pager();return}
  state.dates=Array.isArray(d.availableDates)?d.availableDates:[];
