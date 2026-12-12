@@ -194,7 +194,6 @@
   function setup() {
     styles();
     setupGuardWhenReady();
-    makeControls('#pnwDateSearch', false);
     makeControls('#pnwPremiumDateSearch', true);
   }
 
