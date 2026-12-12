@@ -1,4 +1,4 @@
-const CACHE_NAME = "topstorydesk-static-v29";
+const CACHE_NAME = "topstorydesk-static-v30";
 const APP_SHELL = [
   "/", "/index.html",
   "/styles.css?v=20261204-auth-compact",
@@ -22,6 +22,7 @@ const APP_SHELL = [
   "/premium-management-v2.js?v=20261205-admin-api-route1",
   "/premium-mobile-fixes.js?v=20261205-seo-images3",
   "/popular-news.js?v=20261111c",
+  "/news-category-tabs.js?v=20261213-latest-pagination-fix1",
   "/manifest.webmanifest?v=20261124-topstorydesk",
   "/favicon.svg?v=20261124-topstorydesk",
   "/news-images/fallback.svg"
