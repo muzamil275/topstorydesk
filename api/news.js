@@ -120,6 +120,46 @@ async function servePopularNews(req, res) {
 }
 
 
+
+async function serveNewsSearch(req, res) {
+  const rawQuery = String(req.query?.search || '').trim();
+  if (rawQuery.length < 2) return json(res, { error: 'Enter at least 2 characters to search.' }, 400);
+  if (rawQuery.length > 100) return json(res, { error: 'Search is limited to 100 characters.' }, 400);
+  const term = rawQuery.replace(/[(),.*%_\\\\]/g, ' ').replace(/\\s+/g, ' ').trim();
+  if (term.length < 2) return json(res, { error: 'Enter a valid search phrase.' }, 400);
+  const page = Number.parseInt(String(req.query?.page || '1'), 10);
+  if (!Number.isInteger(page) || page < 1 || page > 1000) return json(res, { error: 'Page must be a positive integer.' }, 400);
+  const category = String(req.query?.category || '').toLowerCase();
+  const allowedCategories = new Set(['pakistan','world','business','economy','technology','sports','explainers','factcheck']);
+  if (category && !allowedCategories.has(category)) return json(res, { error: 'Unknown news category.' }, 400);
+  const date = String(req.query?.date || '').trim();
+  if (date) {
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
+    if (!match) return json(res, { error: 'Invalid date. Use YYYY-MM-DD.' }, 400);
+    const y = Number(match[1]), m = Number(match[2]), d = Number(match[3]);
+    const parsed = new Date(Date.UTC(y, m - 1, d));
+    if (parsed.getUTCFullYear() !== y || parsed.getUTCMonth() !== m - 1 || parsed.getUTCDate() !== d || date > karachiDate()) {
+      return json(res, { error: 'Invalid or future search date.' }, 400);
+    }
+  }
+  const pattern = '*' + term + '*';
+  const orFilter = '(title_en.ilike.' + pattern + ',title_ur.ilike.' + pattern + ',excerpt_en.ilike.' + pattern + ',excerpt_ur.ilike.' + pattern + ')';
+  const select = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
+  const pageSize = 10, offset = (page - 1) * pageSize;
+  let path = 'news_posts?is_published=eq.true&select=' + select + '&or=' + encodeURIComponent(orFilter);
+  if (category) path += '&category=eq.' + encodeURIComponent(category);
+  if (date) path += '&published_on=eq.' + encodeURIComponent(date);
+  path += '&order=published_on.desc,daily_rank.asc,id.desc&limit=' + (pageSize + 1) + '&offset=' + offset;
+  const response = await supabaseFetch(path, { headers: { Prefer: 'count=exact' } });
+  const rows = await dbJson(response);
+  if (!response.ok || !Array.isArray(rows)) return json(res, { error: 'Search is temporarily unavailable.' }, 503);
+  const totalMatch = /\\/(\\d+)$/.exec(response.headers.get('content-range') || '');
+  const totalRows = totalMatch ? Number(totalMatch[1]) : null;
+  const totalPages = totalRows === null ? 1 : Math.max(1, Math.ceil(totalRows / pageSize));
+  const posts = normalizeImages(rows.slice(0, pageSize));
+  return json(res, { query: rawQuery, page, pageSize, posts, totalPages, totalReturned: posts.length, hasMore: page < totalPages, hasPrevious: page > 1 });
+}
+
 async function serveNewsSection(req, res) {
   const section = String(req.query?.section || '').toLowerCase();
   const allowed = new Set(['latest','pakistan','world','business','economy','technology','sports','explainers','factcheck','archive']);
@@ -182,7 +222,7 @@ module.exports = async (req, res) => {
   if (!previous || now - previous.startedAt >= NEWS_RATE_WINDOW_MS) newsRate.set(ip, { startedAt: now, count: 1 });
   else { previous.count += 1; if (previous.count > NEWS_RATE_LIMIT) { res.setHeader('Retry-After','60'); return json(res, { error:'Too many news requests. Please try again in a minute.' }, 429); } }
   if (req.query?.lang && !['en','ur'].includes(String(req.query.lang))) return json(res, { error:'Unsupported language. Use lang=en or lang=ur.' }, 400);
-  if (String(req.query?.popular || '') === '1') return servePopularNews(req, res);
+  if (String(req.query?.popular || '') === '1') return servePopularNews(req, res);\n  if (req.query?.search !== undefined) return serveNewsSearch(req, res);
   if (req.query?.section) return serveNewsSection(req, res);
   try {
     const today = karachiDate();
