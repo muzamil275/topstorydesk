@@ -95,7 +95,7 @@ function init(){
   });
  });
  syncLanguage();
- document.addEventListener('pnw:language-changed',syncLanguage);
+ document.addEventListener('pnw:language-changed',()=>{syncLanguage();panels.forEach(mode=>{if(state[mode].query)runSearch(mode,state[mode].page);});});
  const observer=new MutationObserver(syncLanguage);
  observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 }
