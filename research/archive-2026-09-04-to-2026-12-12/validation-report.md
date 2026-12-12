@@ -7,9 +7,9 @@
 - Required slots: 800.
 - Result: blocked. No story or genuine gap could be verified, so this is not a completed archive or an import artifact.
 
-The configured Supabase project and publisher/site hosts do not resolve from this runtime. A direct fetch of a Dawn e-paper article also failed with a hostname-resolution error. Search results surfaced a possible Dawn lead for 2026-09-04, but a search result is not publisher-page verification; it was not promoted to a story. No article facts, images, or publication dates were independently verified.
+Publisher hosts tested from this runtime do not resolve. Direct retrievals of the Dawn e-paper article and the Business Recorder 2026-09-04 archive page both failed with hostname-resolution errors. Search results surfaced possible leads from those publishers, but search results are not publisher-page verification; no lead was promoted to a story. No article facts, images, or publication dates were independently verified. Research does not require Supabase access, and none was used for this worklist.
 
-The project has no authorized database access available here. The issue's historical 74 published category rows across 72 date-section pairs, nine draft IDs, and five Latest News leads could not be re-audited. No database read or write succeeded. No ranks were assigned, no collisions were checked, and no existing rows or Latest News leads were touched.
+The issue's historical 74 published category rows across 72 date-section pairs, nine draft IDs, and five Latest News leads were not re-audited. No database reads or writes were performed. No ranks were assigned, no collisions were checked, and no existing rows or Latest News leads were touched.
 
 `GEMINI_API_KEY` is not present in the runtime; Gemini was not used. No pull-request template was found in the repository.
 
@@ -27,7 +27,7 @@ The project has no authorized database access available here. The issue's histor
 | Cross-category duplicate checks completed | 0 |
 | Latest News duplicate checks completed | 0 |
 | Article publisher pages successfully verified | 0 |
-| Article URL fetches attempted | 1; failed DNS resolution |
+| Direct publisher-page retrievals attempted | 2; both failed DNS resolution |
 | Image URL checks completed | 0 |
 | Database reads / writes | 0 / 0 |
 | Rows inserted, updated, or published | 0 |
