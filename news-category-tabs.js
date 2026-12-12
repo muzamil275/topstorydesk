@@ -148,7 +148,9 @@ async function loadLatest(item){
 function selectTab(item,id){
  const tabs=item.id==='premium'?premiumTabs:categoryTabs;
  if(!tabs.some(c=>c.id===id))return;
- selected[item.id]=id;pages[item.id]=1;selectedDates[item.id]='';syncNavigation();
+ selected[item.id]=id;pages[item.id]=1;selectedDates[item.id]='';
+ const dateControl=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(dateControl){const input=dateControl.querySelector('input');if(input)input.value='';}
+ syncNavigation();
  if(id==='latest')loadLatest(item);
  else loadSection(item,1);
 }
