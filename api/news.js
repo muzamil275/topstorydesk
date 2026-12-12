@@ -125,7 +125,7 @@ async function serveNewsSearch(req, res) {
   const rawQuery = String(req.query?.search || '').trim();
   if (rawQuery.length < 2) return json(res, { error: 'Enter at least 2 characters to search.' }, 400);
   if (rawQuery.length > 100) return json(res, { error: 'Search is limited to 100 characters.' }, 400);
-  const term = rawQuery.replace(/[(),.*%_\\\\]/g, ' ').replace(/\\s+/g, ' ').trim();
+  const term = rawQuery.replace(/[(),.*%_\\\\]/g, ' ').replace(/\s+/g, ' ').trim();
   if (term.length < 2) return json(res, { error: 'Enter a valid search phrase.' }, 400);
   const page = Number.parseInt(String(req.query?.page || '1'), 10);
   if (!Number.isInteger(page) || page < 1 || page > 1000) return json(res, { error: 'Page must be a positive integer.' }, 400);
@@ -134,7 +134,7 @@ async function serveNewsSearch(req, res) {
   if (category && !allowedCategories.has(category)) return json(res, { error: 'Unknown news category.' }, 400);
   const date = String(req.query?.date || '').trim();
   if (date) {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
     if (!match) return json(res, { error: 'Invalid date. Use YYYY-MM-DD.' }, 400);
     const y = Number(match[1]), m = Number(match[2]), d = Number(match[3]);
     const parsed = new Date(Date.UTC(y, m - 1, d));
@@ -153,7 +153,7 @@ async function serveNewsSearch(req, res) {
   const response = await supabaseFetch(path, { headers: { Prefer: 'count=exact' } });
   const rows = await dbJson(response);
   if (!response.ok || !Array.isArray(rows)) return json(res, { error: 'Search is temporarily unavailable.' }, 503);
-  const totalMatch = /\\/(\\d+)$/.exec(response.headers.get('content-range') || '');
+  const totalMatch = /\/(\d+)$/.exec(response.headers.get('content-range') || '');
   const totalRows = totalMatch ? Number(totalMatch[1]) : null;
   const totalPages = totalRows === null ? 1 : Math.max(1, Math.ceil(totalRows / pageSize));
   const posts = normalizeImages(rows.slice(0, pageSize));
