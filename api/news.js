@@ -125,6 +125,7 @@ module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') return json(res, { error: 'Method not allowed.' }, 405);
+  res.setHeader('Cache-Control', 'public, max-age=20, s-maxage=45, stale-while-revalidate=120');
   const now = Date.now(), ip = newsClientIp(req), previous = newsRate.get(ip);
   if (!previous || now - previous.startedAt >= NEWS_RATE_WINDOW_MS) newsRate.set(ip, { startedAt: now, count: 1 });
   else { previous.count += 1; if (previous.count > NEWS_RATE_LIMIT) { res.setHeader('Retry-After','60'); return json(res, { error:'Too many news requests. Please try again in a minute.' }, 429); } }
@@ -158,8 +159,14 @@ module.exports = async (req, res) => {
     }
     const select = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
     let queryDate = targetDate;
-    if (!hasExplicitDate) {
-      const latestDateResponse = await supabaseFetch('rpc/get_latest_complete_news_date');
+    const latestDatePromise = !hasExplicitDate
+      ? supabaseFetch('rpc/get_latest_complete_news_date')
+      : Promise.resolve(null);
+    const datesPromise = includeDates
+      ? supabaseFetch('rpc/get_available_news_dates')
+      : Promise.resolve(null);
+    const [latestDateResponse, datesResponse] = await Promise.all([latestDatePromise, datesPromise]);
+    if (latestDateResponse) {
       const latestDateRows = await dbJson(latestDateResponse);
       const latestCompleteDate = latestDateResponse.ok && Array.isArray(latestDateRows)
         ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
@@ -187,8 +194,7 @@ module.exports = async (req, res) => {
       } else data = [];
     }
     let availableDates = [];
-    if (includeDates) {
-      const datesResponse = await supabaseFetch('rpc/get_available_news_dates', datesOptions);
+    if (includeDates && datesResponse) {
       const dateRows = await dbJson(datesResponse);
       if (datesResponse.ok && Array.isArray(dateRows)) {
         availableDates = dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a));
