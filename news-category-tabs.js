@@ -91,6 +91,7 @@ async function loadSection(item,pageNumber=1){
  const section=sectionFor(item);
  if(section==='latest'||(item.id==='premium'&&!premiumAccess()))return;
  const grid=q(item.grid);if(!grid)return;
+ grid.style.visibility='visible';
  const seq=++requestSeq,lang=language();
  grid.setAttribute('aria-busy','true');
  grid.innerHTML='<div class="loading-card" role="status">'+labels.loading()+'</div>';
