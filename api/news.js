@@ -124,35 +124,41 @@ async function serveNewsSection(req, res) {
   const section = String(req.query?.section || '').toLowerCase();
   const allowed = new Set(['latest','pakistan','world','business','economy','technology','sports','explainers','factcheck','archive']);
   if (!allowed.has(section)) return json(res, { error: 'Unknown news section.' }, 400);
+  const isArchive = section === 'archive';
   const requestedPage = Number.parseInt(String(req.query?.page || '1'), 10);
-  if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 10000) {
-    return json(res, { error: 'Page must be a positive integer.' }, 400);
+  if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 10000) return json(res, { error: 'Page must be a positive integer.' }, 400);
+  let editionDate = String(req.query?.date || '').trim();
+  if (!isArchive && editionDate) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(editionDate);
+    if (!match) return json(res, { error: 'Invalid date. Use YYYY-MM-DD.' }, 400);
+    const y = Number(match[1]), m = Number(match[2]), d = Number(match[3]);
+    const parsed = new Date(Date.UTC(y, m - 1, d));
+    if (parsed.getUTCFullYear() !== y || parsed.getUTCMonth() !== m - 1 || parsed.getUTCDate() !== d || editionDate > karachiDate()) return json(res, { error: 'Invalid or future edition date.' }, 400);
   }
-  const page = section === 'latest' ? 1 : requestedPage;
-  const pageSize = section === 'latest' ? 5 : 10;
-  const view = section === 'latest' ? 'news_latest' : `news_${section}`;
-  const order = section === 'latest' ? 'daily_rank.asc' : 'published_on.desc,daily_rank.asc,id.desc';
+  if (!isArchive && !editionDate) {
+    const latestResponse = await supabaseFetch('news_latest?select=published_on&order=daily_rank.asc&limit=1');
+    const latestRows = await dbJson(latestResponse);
+    if (!latestResponse.ok) return json(res, { error: 'Latest edition is temporarily unavailable.' }, 503);
+    editionDate = Array.isArray(latestRows) ? String(latestRows[0]?.published_on || '') : '';
+  }
+  const page = isArchive ? requestedPage : 1;
+  const pageSize = isArchive ? 10 : 5;
+  const view = 'news_' + section;
+  const order = 'published_on.desc,daily_rank.asc,id.desc';
   const select = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
   const limit = pageSize + 1;
   const offset = (page - 1) * pageSize;
-  const response = await supabaseFetch(`${view}?select=${select}&order=${order}&limit=${limit}&offset=${offset}`, {
-    headers: { Prefer: 'count=exact' }
-  });
+  const editionFilter = isArchive ? '' : '&published_on=eq.' + encodeURIComponent(editionDate) + '&daily_rank=gte.1&daily_rank=lte.5';
+  const response = await supabaseFetch(view + '?select=' + select + editionFilter + '&order=' + order + '&limit=' + limit + '&offset=' + offset, { headers: { Prefer: 'count=exact' } });
   const rows = await dbJson(response);
   if (!response.ok || !Array.isArray(rows)) return json(res, { error: 'This news section is temporarily unavailable.' }, 503);
   const contentRange = response.headers.get('content-range') || '';
   const totalMatch = /\/(\d+)$/.exec(contentRange);
   const totalRows = totalMatch ? Number(totalMatch[1]) : null;
-  const totalPages = section === 'latest' ? 1 : (totalRows === null ? null : Math.max(1, Math.ceil(totalRows / pageSize)));
+  const totalPages = isArchive ? (totalRows === null ? null : Math.max(1, Math.ceil(totalRows / pageSize))) : 1;
   const posts = normalizeImages(rows.slice(0, pageSize));
-  return json(res, {
-    section, page, pageSize, posts, totalPages,
-    hasMore: section !== 'latest' && (totalPages === null ? rows.length > pageSize : page < totalPages),
-    hasPrevious: page > 1, totalReturned: posts.length,
-    date: section === 'latest' ? (posts[0]?.published_on || null) : null
-  });
+  return json(res, { section, page, pageSize, posts, totalPages, hasMore: isArchive && (totalPages === null ? rows.length > pageSize : page < totalPages), hasPrevious: page > 1, totalReturned: posts.length, date: isArchive ? null : editionDate });
 }
-
 module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
