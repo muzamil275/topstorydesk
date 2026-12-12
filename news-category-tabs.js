@@ -2,6 +2,7 @@
 'use strict';
 const q=s=>document.querySelector(s);
 const categoryTabs=[
+ {id:'latest',en:'Latest News',ur:'تازہ خبریں'},
  {id:'pakistan',en:'Pakistan',ur:'پاکستان'},
  {id:'world',en:'World',ur:'دنیا'},
  {id:'business',en:'Business',ur:'کاروبار'},
@@ -12,7 +13,6 @@ const categoryTabs=[
  {id:'factcheck',en:'Fact Check',ur:'حقائق کی جانچ'}
 ];
 const premiumTabs=[
- {id:'latest',en:'Latest News',ur:'تازہ خبریں'},
  ...categoryTabs,
  {id:'archive',en:'News Archive',ur:'خبروں کا ریکارڈ'}
 ];
@@ -20,7 +20,7 @@ const grids=[
  {id:'basic',grid:'#newsGrid',nav:'newsCategoryTabsBasic',pager:'newsSectionPagerBasic'},
  {id:'premium',grid:'#premiumGrid',nav:'newsCategoryTabsPremium',pager:'newsSectionPagerPremium'}
 ];
-const selected={basic:'pakistan',premium:'latest'};
+const selected={basic:'latest',premium:'latest'};
 const pages={basic:1,premium:1};
 const selectedDates={basic:'',premium:''};
 const MIN_CATEGORY_DATE='2026-09-04';
@@ -88,12 +88,25 @@ function drawPager(item,totalPages){
  if(section==='latest'||totalPages<2){host.innerHTML='';host.hidden=true;return}
  const start=Math.max(1,Math.min(page-2,totalPages-4));
  const end=Math.min(totalPages,start+4);
+ const visible=[...new Set([1,...Array.from({length:Math.max(0,end-start+1)},(_,i)=>start+i),totalPages])].sort((a,b)=>a-b);
  let html='<button type="button" class="news-page" data-section-page="'+(page-1)+'" '+(page<=1?'disabled':'')+'>'+labels.previous()+'</button>';
- for(let n=start;n<=end;n++)html+='<button type="button" class="news-page '+(n===page?'active':'')+'" data-section-page="'+n+'" aria-current="'+(n===page?'page':'false')+'">'+n+'</button>';
+ let last=0;
+ for(const n of visible){
+  if(last&&n-last>1)html+='<span class="news-page-ellipsis" aria-hidden="true">…</span>';
+  html+='<button type="button" class="news-page '+(n===page?'active':'')+'" data-section-page="'+n+'" aria-current="'+(n===page?'page':'false')+'">'+n+'</button>';
+  last=n;
+ }
  html+='<button type="button" class="news-page" data-section-page="'+(page+1)+'" '+(page>=totalPages?'disabled':'')+'>'+labels.next()+'</button>';
  host.innerHTML=html;host.hidden=false;
 }
-async function loadSection(item,pageNumber=1){
+function scrollToSection(item){
+ const target=q(item.id==='premium'?'#premium-heading':'#today-heading')||q(item.grid);
+ if(!target)return;
+ const header=q('.site-header');
+ const top=target.getBoundingClientRect().top+window.scrollY-(header?.getBoundingClientRect().height||0)-12;
+ window.scrollTo({top:Math.max(0,top),left:0,behavior:'instant'});
+}
+async function loadSection(item,pageNumber=1,shouldScroll=false){
  const section=sectionFor(item);
  if(section==='latest'||(item.id==='premium'&&!premiumAccess()))return;
  const grid=q(item.grid);if(!grid)return;
@@ -117,6 +130,7 @@ async function loadSection(item,pageNumber=1){
   drawPager(item,Number(data.totalPages)||1);
   grid.setAttribute('aria-busy','false');
   window.dispatchEvent(new CustomEvent(item.id==='premium'?'pnw:premium-news-rendered':'pnw:news-rendered',{detail:{posts,section,page:pageNumber,fromSection:true}}));
+  if(shouldScroll)scrollToSection(item);
  }catch(error){
   if(seq!==requestSeq)return;
   grid.innerHTML='<div class="loading-card error" role="alert">'+esc(error.message||'Could not load this section.')+'</div>';
@@ -124,21 +138,23 @@ async function loadSection(item,pageNumber=1){
  }
 }
 async function loadLatest(item){
- if(item.id!=='premium'||!premiumAccess())return;
+ if(item.id==='premium'&&!premiumAccess())return;
  const grid=q(item.grid);if(!grid)return;
  const seq=++requestSeq,lang=language(),token=localStorage.getItem('pnw_token')||'';
+ grid.style.visibility='visible';
  grid.setAttribute('aria-busy','true');
  try{
-  const response=await fetch('/api/news?lang='+lang+'&includeDates=0',{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
+  const response=await fetch('/api/news?section=latest&page=1&lang='+encodeURIComponent(lang),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'Latest edition unavailable');
   if(seq!==requestSeq||sectionFor(item)!=='latest'||lang!==language())return;
   const posts=Array.isArray(data.posts)?data.posts.slice(0,5):[];
   grid.innerHTML=posts.length?posts.map((p,i)=>card(p,item,i)).join(''):'<div class="news-category-empty">'+labels.empty()+'</div>';
   grid.setAttribute('aria-busy','false');
+  pages[item.id]=1;
+  drawPager(item,1);
   const date=q('#newsDate');if(date&&data.date)date.textContent=new Date(data.date+'T12:00:00').toLocaleDateString(ur()?'ur-PK':'en-PK',{dateStyle:'medium'});
-  const pager=q('#'+item.pager);if(pager){pager.innerHTML='';pager.hidden=true;}
-  window.dispatchEvent(new CustomEvent('pnw:premium-news-rendered',{detail:{posts,section:'latest',fromSection:true}}));
+  window.dispatchEvent(new CustomEvent(item.id==='premium'?'pnw:premium-news-rendered':'pnw:news-rendered',{detail:{posts,section:'latest',fromSection:true}}));
  }catch(error){
   if(seq!==requestSeq)return;
   grid.innerHTML='<div class="loading-card error" role="alert">'+esc(error.message||'Could not load the latest edition.')+'</div>';
@@ -188,8 +204,9 @@ function init(){
   pager.addEventListener('click',event=>{
    const button=event.target.closest('[data-section-page]');
    if(!button||button.disabled)return;
+   event.preventDefault();event.stopPropagation();
    const next=Number(button.dataset.sectionPage)||1;
-   loadSection(item,next);
+   loadSection(item,next,true);
   });
   drawNav(item);
   makeCategoryDateControls(item);
