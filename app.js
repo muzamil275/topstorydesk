@@ -2,7 +2,8 @@
 (() => {
   const c=window.PNW_CONFIG||{},q=s=>document.querySelector(s);
   const K={lang:'pnw_language',mode:'pnw_mode',token:'pnw_token',refresh:'pnw_refresh_token',email:'pnw_saved_email',remember:'pnw_remember_login',news:'pnw_news_cache_v2'};
-  const S={lang:localStorage.getItem(K.lang)||'en',mode:'basic',token:localStorage.getItem(K.token)||'',refresh:localStorage.getItem(K.refresh)||'',user:null,sub:null,pendingPayment:false,posts:[]};
+  localStorage.setItem(K.lang,'en');localStorage.removeItem(K.news);
+  const S={lang:'en',mode:'basic',token:localStorage.getItem(K.token)||'',refresh:localStorage.getItem(K.refresh)||'',user:null,sub:null,pendingPayment:false,posts:[]};
   const esc=v=>String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
   const cached=(date)=>{try{const raw=JSON.parse(localStorage.getItem(K.news)||'{}'),editions=raw?.editions||{};if(date)return editions[`${S.lang}:${date}`]||null;return Object.values(editions).filter(x=>x?.lang===S.lang&&Array.isArray(x.posts)&&x.posts.length).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))[0]||null}catch{return null}};
   const saveCache=d=>{try{const raw=JSON.parse(localStorage.getItem(K.news)||'{}');const editions=raw&&typeof raw.editions==='object'&&raw.editions?raw.editions:{};const key=`${S.lang}:${d.date}`;editions[key]={lang:S.lang,date:d.date,posts:d.posts||[],savedAt:Date.now()};const keys=Object.keys(editions).sort((a,b)=>(editions[b]?.savedAt||0)-(editions[a]?.savedAt||0)).slice(0,20);const trimmed={};keys.forEach(k=>{trimmed[k]=editions[k]});localStorage.setItem(K.news,JSON.stringify({editions:trimmed}))}catch{}};
