@@ -78,7 +78,9 @@ async function loadSection(item,pageNumber=1){
  const token=localStorage.getItem('pnw_token')||'';
  const headers=token?{Authorization:'Bearer '+token}:{};
  try{
-  const response=await fetch('/api/news?section='+encodeURIComponent(section)+'&page='+pageNumber+'&lang='+lang,{headers,cache:'no-store'});
+  const selectedDate=window.__PNW_USER_SELECTED_DATE||'';
+  const dateQuery=section!=='archive'&&selectedDate?'&date='+encodeURIComponent(selectedDate):'';
+  const response=await fetch('/api/news?section='+encodeURIComponent(section)+'&page='+pageNumber+'&lang='+lang+dateQuery,{headers,cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'News section unavailable');
   if(seq!==requestSeq||section!==selected||lang!==language())return;
