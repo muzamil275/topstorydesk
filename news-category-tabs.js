@@ -128,11 +128,11 @@ function init(){
  if(initialized||!q('#newsGrid')||!q('#premiumGrid'))return;
  initialized=true;
  grids.forEach(item=>{
-  const grid=q(item.grid),nav=document.createElement('nav'),pager=document.createElement('div');
+  const grid=q(item.grid),nav=q('#'+item.nav)||document.createElement('nav'),pager=q('#'+item.pager)||document.createElement('div');
   nav.id=item.nav;nav.className='news-category-tabs';nav.setAttribute('aria-label',item.id==='basic'?'Basic news categories':'Premium news categories');
-  grid.parentNode.insertBefore(nav,grid);
+  if(!nav.isConnected)grid.parentNode.insertBefore(nav,grid);
   pager.id=item.pager;pager.className='news-pager section-news-pager';pager.hidden=true;
-  grid.insertAdjacentElement('afterend',pager);
+  if(!pager.isConnected)grid.insertAdjacentElement('afterend',pager);
   nav.addEventListener('click',event=>{
    const button=event.target.closest('[data-category-tab]');
    if(button)onSelect(button.dataset.categoryTab);
