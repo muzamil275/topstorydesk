@@ -233,7 +233,7 @@ test('known reader actions return 405 for the wrong HTTP method', async () => {
   await handler(request('POST', { action: 'search' }), res);
   assert.equal(res.statusCode, 405);
   assert.equal(res.headers.allow, 'GET, OPTIONS');
-}));
+});
 
 test('empty reader search returns a real empty result set', async () => withEnv(async () => {
   const handler = require('../api/reader'), original = global.fetch;
