@@ -194,7 +194,9 @@
   function setup() {
     styles();
     setupGuardWhenReady();
+    makeControls('#pnwDateSearch', false);
     makeControls('#pnwPremiumDateSearch', true);
+    document.dispatchEvent(new Event('pnw:date-search-controls-ready'));
   }
 
   function init() {
@@ -205,17 +207,28 @@
   init();
 
   document.addEventListener('pnw:language-changed', () => {
-    const old = q('#pnwPremiumDateSearch');
-    if (!old) return;
-    const inputValue = old.querySelector('input')?.value || '';
-    const selectValue = old.querySelector('select')?.value || '';
-    old.remove();
+    const controls = [
+      { id: '#pnwDateSearch', premium: false },
+      { id: '#pnwPremiumDateSearch', premium: true }
+    ];
+    const saved = controls.map(({id}) => {
+      const old = q(id);
+      const values = {
+        input: old?.querySelector('input')?.value || '',
+        select: old?.querySelector('select')?.value || ''
+      };
+      old?.remove();
+      return values;
+    });
     availableDatesPromise = null;
-    makeControls('#pnwPremiumDateSearch', true);
-    const next = q('#pnwPremiumDateSearch');
-    if (next) {
-      if (inputValue) next.querySelector('input').value = inputValue;
-      if (selectValue) next.querySelector('select').value = selectValue;
-    }
+    controls.forEach(({id,premium},index) => {
+      makeControls(id,premium);
+      const next = q(id);
+      if (next) {
+        if (saved[index].input) next.querySelector('input').value = saved[index].input;
+        if (saved[index].select) next.querySelector('select').value = saved[index].select;
+      }
+    });
+    document.dispatchEvent(new Event('pnw:date-search-controls-ready'));
   });
 })();
