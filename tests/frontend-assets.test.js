@@ -91,3 +91,9 @@ test('initial edition failures clear loading state, show retry, and ignore stale
   assert.match(workspace, /retryInitialEdition/);
   assert.match(workspace, /if\(requestId!==editionRequestSeq\|\|requestLang!==lang\(\)\)return/);
 });
+
+test('empty reader searches are validated in the UI before making an API request', () => {
+  const reader = read('reader-features.js');
+  assert.match(reader, /if \(!query && !tag\)/);
+  assert.match(reader, /Enter a search term or choose a topic/);
+});

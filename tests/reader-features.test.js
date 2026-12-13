@@ -33,6 +33,17 @@ test('related story helper removes current story, duplicates and irrelevant rows
   assert.deepEqual(uniqueRelatedStories(rows, '2').map(story => story.id), ['3']);
 });
 
+test('whitespace-only search is rejected as empty input without contacting Supabase', async () => withEnv(async () => {
+  const handler = require('../api/reader'), original = global.fetch;
+  global.fetch = async () => { throw new Error('empty search must not reach Supabase'); };
+  try {
+    const res = responseHarness();
+    await handler(request('GET', { action: 'search', q: '   ' }), res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(JSON.parse(res.body).error, 'Enter a search term or choose a topic.');
+  } finally { global.fetch = original; }
+}));
+
 test('bilingual search calls deployed RPC and returns source details plus tag labels', async () => withEnv(async () => {
   const handler = require('../api/reader'), original = global.fetch, calls = [];
   global.fetch = async (url, init = {}) => {

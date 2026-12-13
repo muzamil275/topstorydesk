@@ -125,9 +125,12 @@ async function searchStories(req, res) {
     res.setHeader('Retry-After', String(limit.retryAfter));
     return json(res, { error: 'Too many searches. Please try again in a minute.' }, 429);
   }
-  const query = searchTerm(typeof req.query?.q === 'string' ? req.query.q : '');
+  const rawQuery = req.query?.q;
+  if (rawQuery !== undefined && typeof rawQuery !== 'string') return json(res, { error: 'Search term must be text.' }, 400);
+  const queryText = typeof rawQuery === 'string' ? rawQuery.trim() : '';
+  const query = searchTerm(queryText);
   const tag = getTagSlug(req);
-  if (req.query?.q && !query) return json(res, { error: 'Search must be 100 characters or fewer.' }, 400);
+  if (queryText.length > 100) return json(res, { error: 'Search must be 100 characters or fewer.' }, 400);
   if (tag === null) return json(res, { error: 'Choose a valid topic tag.' }, 400);
   if (!query && !tag) return json(res, { error: 'Enter a search term or choose a topic.' }, 400);
 

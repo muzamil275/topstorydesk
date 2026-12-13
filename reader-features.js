@@ -197,6 +197,10 @@
     const results = modal.querySelector('.reader-search-results');
     const status = modal.querySelector('.reader-search-status');
     results.innerHTML = '';
+    if (!query && !tag) {
+      status.textContent = word('Enter a search term or choose a topic.', 'تلاش کے لیے کوئی لفظ لکھیں یا موضوع منتخب کریں۔');
+      return;
+    }
     status.textContent = word('Searching published stories…', 'شائع شدہ خبریں تلاش کی جا رہی ہیں…');
     const params = new URLSearchParams();
     if (query) params.set('q', query);
