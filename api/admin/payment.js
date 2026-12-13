@@ -7,10 +7,10 @@ module.exports = async (req, res) => {
     const id = String(req.query?.id || ''); if (!/^\d+$/.test(id)) return json(res, { error:'Invalid payment ID.' }, 422);
     if (req.method === 'PATCH') {
       const action = req.body?.action; if (!['approve','reject'].includes(action)) return json(res,{error:'Invalid review action.'},422);
-      const found = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=id,user_id,status&limit=1`,{authHeader}); const payment = found.ok ? (await dbJson(found))[0] : null; if (!payment || payment.status !== 'pending') return json(res,{error:'This payment cannot be reviewed.'},404);
+      const found = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=id,user_id,status&limit=1`,{authHeader}); if (!found.ok) return json(res,{error:'Could not load this payment for review.'},503); const foundRows=await dbJson(found); if(!Array.isArray(foundRows))return json(res,{error:'Could not load this payment for review.'},503); const payment=foundRows[0]||null; if (!payment || payment.status !== 'pending') return json(res,{error:'This payment cannot be reviewed.'},404);
       const reviewedAt = new Date().toISOString();
-      const existing = await supabaseFetch(`subscriptions?user_id=eq.${encodeURIComponent(payment.user_id)}&select=id,status,access_ends_at&limit=1`,{authHeader});
-      const rows = existing.ok ? await dbJson(existing) : [];
+      const existing = await supabaseFetch(`subscriptions?user_id=eq.${encodeURIComponent(payment.user_id)}&select=id,status,access_ends_at&limit=1`,{authHeader}); if(!existing.ok)return json(res,{error:'Could not verify the customer subscription.'},503);
+      const rows = await dbJson(existing); if(!Array.isArray(rows))return json(res,{error:'Could not verify the customer subscription.'},503);
 
       if (action === 'reject') {
         const updated = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'rejected',reviewed_at:reviewedAt,reviewed_by:user.id})});
@@ -23,8 +23,8 @@ module.exports = async (req, res) => {
         return json(res,{ok:true,status:'rejected'});
       }
 
-      const prior=await supabaseFetch(`payments?user_id=eq.${encodeURIComponent(payment.user_id)}&status=eq.approved&id=neq.${encodeURIComponent(id)}&select=id&limit=1`,{authHeader});
-      const months=prior.ok && (await dbJson(prior)).length===0?2:1;
+      const prior=await supabaseFetch(`payments?user_id=eq.${encodeURIComponent(payment.user_id)}&status=eq.approved&id=neq.${encodeURIComponent(id)}&select=id&limit=1`,{authHeader}); if(!prior.ok)return json(res,{error:'Could not verify the customer payment history.'},503); const priorRows=await dbJson(prior); if(!Array.isArray(priorRows))return json(res,{error:'Could not verify the customer payment history.'},503);
+      const months=priorRows.length===0?2:1;
       const now = new Date();
       const currentSub = rows[0] || null;
       if (currentSub && ['active','provisional','cancelled'].includes(currentSub.status) && currentSub.access_ends_at && new Date(currentSub.access_ends_at).getTime() > now.getTime()) {
@@ -47,7 +47,7 @@ module.exports = async (req, res) => {
 
     }
     if(req.method==='GET'){
-      const found=await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=proof_path&limit=1`,{authHeader}); const payment=found.ok?(await dbJson(found))[0]:null; if(!payment?.proof_path)return json(res,{error:'Proof not found.'},404); const env=getEnv(); const path=String(payment.proof_path).split('/').map(encodeURIComponent).join('/'); const file=await fetch(`${env.SUPABASE_URL}/storage/v1/object/payment-proofs/${path}`,{headers:{apikey:env.SUPABASE_KEY,Authorization:authHeader}}); if(!file.ok)return json(res,{error:'Proof file not found.'},404); const contentType=String(file.headers.get('content-type')||'').toLowerCase(); if(!['image/jpeg','image/png','application/pdf'].includes(contentType))return json(res,{error:'Unsupported proof file type.'},415); res.statusCode=200; res.setHeader('Cache-Control','private, no-store'); res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Content-Type',contentType); res.setHeader('Content-Disposition',contentType==='application/pdf'?'attachment':'inline'); return res.end(Buffer.from(await file.arrayBuffer()));
+      const found=await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=proof_path&limit=1`,{authHeader}); if(!found.ok)return json(res,{error:'Could not verify payment proof access.'},503); const proofRows=await dbJson(found); if(!Array.isArray(proofRows))return json(res,{error:'Could not verify payment proof access.'},503); const payment=proofRows[0]||null; if(!payment?.proof_path)return json(res,{error:'Proof not found.'},404); const env=getEnv(); const path=String(payment.proof_path).split('/').map(encodeURIComponent).join('/'); const file=await fetch(`${env.SUPABASE_URL}/storage/v1/object/payment-proofs/${path}`,{headers:{apikey:env.SUPABASE_KEY,Authorization:authHeader}}); if(!file.ok)return json(res,{error:'Proof file not found.'},404); const contentType=String(file.headers.get('content-type')||'').toLowerCase(); if(!['image/jpeg','image/png','application/pdf'].includes(contentType))return json(res,{error:'Unsupported proof file type.'},415); res.statusCode=200; res.setHeader('Cache-Control','private, no-store'); res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Content-Type',contentType); res.setHeader('Content-Disposition',contentType==='application/pdf'?'attachment':'inline'); return res.end(Buffer.from(await file.arrayBuffer()));
     }
     return json(res,{error:'Method not allowed.'},405);
   } catch(e){ return json(res,{error:e.message||'Payment request failed.'},500); }
