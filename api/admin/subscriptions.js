@@ -1,10 +1,4 @@
-const { json, cors, requireUser, isOwner, supabaseFetch, dbJson } = require('../../lib/api');
-
-function addOneMonth(date) {
-  const d = new Date(date);
-  d.setMonth(d.getMonth() + 1);
-  return d;
-}
+const { json, cors, requireUser, isOwner, supabaseFetch, dbJson, addCalendarMonths } = require('../../lib/api');
 
 module.exports = async (req, res) => {
   cors(req, res);
@@ -62,7 +56,7 @@ module.exports = async (req, res) => {
 
     if (!sub.access_ends_at) return json(res, { error:'This subscription has no expiry date to extend.' }, 409);
     const base = new Date(sub.access_ends_at).getTime() > now.getTime() ? new Date(sub.access_ends_at) : now;
-    const ends = addOneMonth(base);
+    const ends = addCalendarMonths(base, 1);
     const updated = await supabaseFetch(`subscriptions?id=eq.${encodeURIComponent(id)}`, {
       method:'PATCH', authHeader, headers:{Prefer:'return=representation'},
       body:JSON.stringify({ status:'active', access_ends_at:ends.toISOString(), updated_at:now.toISOString() })
