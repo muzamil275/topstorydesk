@@ -57,3 +57,95 @@ test('newsletter endpoint fails closed until email delivery and service credenti
     });
   }
 });
+
+test('newsletter double opt-in stores only token hashes and confirms after explicit POST', async () => {
+  const names = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'NEWSLETTER_FROM_EMAIL', 'SITE_URL'];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  Object.assign(process.env, {
+    SUPABASE_URL: 'https://newsletter-test.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'server-only-test-key',
+    RESEND_API_KEY: 'resend-test-key',
+    NEWSLETTER_FROM_EMAIL: 'TopStoryDesk <news@example.test>',
+    SITE_URL: 'https://topstorydesk.tech'
+  });
+  const originalFetch = global.fetch;
+  const requests = [];
+  let emailHtml = '';
+  global.fetch = async (url, options = {}) => {
+    requests.push({ url: String(url), options });
+    if (String(url).startsWith('https://api.resend.com/')) {
+      emailHtml = JSON.parse(options.body).html;
+      return new Response('{}', { status: 200 });
+    }
+    if (String(url).includes('/rest/v1/newsletter_subscribers')) {
+      if (options.method === 'PATCH') return new Response(JSON.stringify([{ id: 1 }]), { status: 200 });
+      return new Response('', { status: 201 });
+    }
+    throw new Error('Unexpected URL ' + url);
+  };
+  try {
+    const subscribeRes = responseHarness();
+    await newsletter(request({ action: 'subscribe', email: ' Reader@Example.com ' }), subscribeRes);
+    assert.equal(subscribeRes.statusCode, 202);
+    assert.match(JSON.parse(subscribeRes.body).message, /not subscribed until you confirm/i);
+    assert.match(emailHtml, /Confirm subscription/);
+    const confirmationUrl = new URL(emailHtml.match(/href="([^"]+)">Confirm subscription/)[1]);
+    const token = confirmationUrl.searchParams.get('token');
+    assert.ok(token);
+    const savedBody = JSON.parse(requests.find(item => item.url.includes('/rest/v1/newsletter_subscribers')).options.body);
+    assert.equal(savedBody.email, 'reader@example.com');
+    assert.notEqual(savedBody.confirmation_token_hash, token);
+    assert.equal(savedBody.status, 'pending');
+
+    const confirmRes = responseHarness();
+    await newsletter(request({ action: 'confirm', token }), confirmRes);
+    assert.equal(confirmRes.statusCode, 200);
+    assert.match(JSON.parse(confirmRes.body).message, /email is confirmed/i);
+    const patch = requests.find(item => item.options.method === 'PATCH');
+    assert.ok(patch.url.includes(newsletter.digest(token)));
+    assert.equal(JSON.parse(patch.options.body).status, 'active');
+  } finally {
+    global.fetch = originalFetch;
+    names.forEach(name => {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    });
+  }
+});
+
+test('newsletter unsubscribe requires the emailed token and changes only the matching record', async () => {
+  const names = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'NEWSLETTER_FROM_EMAIL'];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  Object.assign(process.env, {
+    SUPABASE_URL: 'https://newsletter-test.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'server-only-test-key',
+    RESEND_API_KEY: 'resend-test-key',
+    NEWSLETTER_FROM_EMAIL: 'TopStoryDesk <news@example.test>'
+  });
+  const originalFetch = global.fetch;
+  let patchUrl = '';
+  let patchBody = {};
+  global.fetch = async (url, options = {}) => {
+    if (String(url).includes('/rest/v1/newsletter_subscribers')) {
+      patchUrl = String(url);
+      patchBody = JSON.parse(options.body);
+      return new Response(JSON.stringify([{ id: 2 }]), { status: 200 });
+    }
+    throw new Error('Unexpected URL ' + url);
+  };
+  try {
+    const token = 'u'.repeat(43);
+    const res = responseHarness();
+    await newsletter(request({ action: 'unsubscribe', token }), res);
+    assert.equal(res.statusCode, 200);
+    assert.ok(patchUrl.includes(newsletter.digest(token)));
+    assert.equal(patchBody.status, 'unsubscribed');
+    assert.ok(patchBody.unsubscribed_at);
+  } finally {
+    global.fetch = originalFetch;
+    names.forEach(name => {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    });
+  }
+});
