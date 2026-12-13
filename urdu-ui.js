@@ -70,6 +70,7 @@ const M={
 "Energy":"توانائی",
 "Dawn":"ڈان",
 "Today":"آج",
+"Search stories":"خبریں تلاش کریں",
 "Workspace":"خبری مرکز",
 "Languages":"زبانیں",
 "Open account or sign in":"اکاؤنٹ کھولیں یا سائن اِن کریں",

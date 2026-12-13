@@ -55,11 +55,26 @@ function normalizeImages(posts) {
     const storedImage = String(post.image_url || '').trim();
     const isGeneratedImage = /^\/api\/news-image(?:\?|$)/.test(storedImage);
     const isHttpsImage = /^https:\/\//i.test(storedImage);
+    const { news_post_tags: relatedTags, ...story } = post;
     return {
-      ...post,
-      image_url: isHttpsImage && !isGeneratedImage ? storedImage : null
+      ...story,
+      image_url: isHttpsImage && !isGeneratedImage ? storedImage : null,
+      tags: Array.isArray(relatedTags) ? relatedTags.map(tag => tag.tag).filter(Boolean) : []
     };
   });
+}
+
+async function fetchEditionPosts(date) {
+  const fields = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
+  const query = select => `news_posts?published_on=eq.${encodeURIComponent(date)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`;
+  let response = await supabaseFetch(query(`${fields},news_post_tags(tag)`));
+  let data = await dbJson(response);
+  const error = `${data?.message || ''} ${data?.details || ''}`;
+  if (!response.ok && /news_post_tags/i.test(error)) {
+    response = await supabaseFetch(query(fields));
+    data = await dbJson(response);
+  }
+  return { response, data };
 }
 
 
@@ -157,7 +172,6 @@ module.exports = async (req, res) => {
         : [];
       return json(res, {posts:[],date:today,requestedDate:today,isLatestAvailable:false,availableDates,language:req.query?.lang==='ur'?'ur':'en'});
     }
-    const select = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
     let queryDate = targetDate;
     const latestDatePromise = !hasExplicitDate
       ? supabaseFetch('rpc/get_latest_complete_news_date')
@@ -173,8 +187,7 @@ module.exports = async (req, res) => {
         : null;
       if (latestCompleteDate) queryDate = latestCompleteDate;
     }
-    let r = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(queryDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`);
-    let data = await dbJson(r);
+    let { response: r, data } = await fetchEditionPosts(queryDate);
     if (!r.ok) return json(res, { error: 'News is temporarily unavailable.' }, 503);
     if (!Array.isArray(data)) data = [];
     let effectiveDate = queryDate;
@@ -185,8 +198,7 @@ module.exports = async (req, res) => {
         ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
         : null;
       if (latestCompleteDate && latestCompleteDate !== queryDate) {
-        const latestResponse = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(latestCompleteDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`);
-        const latestRows = await dbJson(latestResponse);
+        const { response: latestResponse, data: latestRows } = await fetchEditionPosts(latestCompleteDate);
         if (latestResponse.ok && Array.isArray(latestRows) && latestRows.length === 5) {
           data = latestRows;
           effectiveDate = latestCompleteDate;

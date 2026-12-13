@@ -28,7 +28,10 @@ Separate reading mode for active Premium subscribers and the owner. Access is ch
 - Private payment-proof storage.
 - Owner-only payment review and subscription activation.
 - Responsive editorial UI with accessibility-focused keyboard/focus behavior.
+- Bilingual story search, related-story discovery, topic tags, and readership-based Most Read.
 
 ## Production configuration
 
 Public browser configuration lives in `config.js`. Server-only environment variables belong in the Vercel project environment and must not be committed to Git.
+
+Apply `database/reader-features.sql` before enabling reader discovery. Configure `SUPABASE_SERVICE_ROLE_KEY` only as a server-side Vercel environment variable; it is required for anonymous view collection and owner tag management and must never be exposed to the browser. Existing stories are left untagged until an owner adds topics.

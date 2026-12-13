@@ -1,0 +1,342 @@
+(() => {
+  'use strict';
+
+  const root = document.getElementById('modalRoot');
+  const api = '/api';
+  const stories = new Map();
+  const state = { period: '24h', tag: '' };
+  const language = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
+  const word = (en, ur) => language() === 'ur' ? ur : en;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+  const titleOf = story => language() === 'ur' ? story.title_ur : story.title_en;
+  const excerptOf = story => language() === 'ur' ? story.excerpt_ur : story.excerpt_en;
+  const safeImageUrl = value => {
+    const url = String(value || '');
+    if (/^\/api\/news-image(?:\?|$)/.test(url)) return url;
+    try { return new URL(url).protocol === 'https:' ? url : ''; } catch { return ''; }
+  };
+  const safeSourceUrl = value => {
+    try {
+      const url = new URL(String(value || ''));
+      return url.protocol === 'https:' ? url.href : '';
+    } catch { return ''; }
+  };
+  const formatDate = value => value ? new Date(`${value}T12:00:00`).toLocaleDateString(
+    language() === 'ur' ? 'ur-PK' : 'en-PK', { dateStyle: 'medium' }
+  ) : '';
+
+  function installStyles() {
+    if (document.getElementById('readerFeaturesStyles')) return;
+    const link = document.createElement('link');
+    link.id = 'readerFeaturesStyles';
+    link.rel = 'stylesheet';
+    link.href = '/reader-features.css?v=20261213-reader';
+    document.head.appendChild(link);
+  }
+
+  function installEntryPoint() {
+    const tools = document.querySelector('.header-tools');
+    if (!tools || document.getElementById('readerSearchToggle')) return;
+    const button = document.createElement('button');
+    button.id = 'readerSearchToggle';
+    button.className = 'pill reader-search-toggle';
+    button.type = 'button';
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>';
+    button.addEventListener('click', () => openSearch());
+    tools.prepend(button);
+    updateLanguageLabels();
+  }
+
+  function installMostReadSection() {
+    if (document.getElementById('mostReadSection')) return;
+    const popular = document.getElementById('popularNewsSection');
+    if (!popular) return;
+    const section = document.createElement('section');
+    section.id = 'mostReadSection';
+    section.className = 'most-read-section';
+    section.setAttribute('aria-labelledby', 'mostReadHeading');
+    section.innerHTML = `
+      <div class="most-read-heading">
+        <div><p class="most-read-kicker" data-most-read-kicker></p><h2 id="mostReadHeading"></h2><p data-most-read-subtitle></p></div>
+        <div class="most-read-periods" role="group" aria-label="Most Read time period">
+          <button type="button" data-most-read-period="24h"></button>
+          <button type="button" data-most-read-period="7d"></button>
+          <button type="button" data-most-read-period="all"></button>
+        </div>
+      </div>
+      <p class="most-read-status" role="status" aria-live="polite"></p>
+      <div class="most-read-grid" aria-live="polite" aria-busy="true"></div>`;
+    popular.before(section);
+    section.querySelectorAll('[data-most-read-period]').forEach(button => {
+      button.addEventListener('click', () => {
+        state.period = button.dataset.mostReadPeriod;
+        loadMostRead();
+      });
+    });
+    updateMostReadLabels();
+  }
+
+  function updateMostReadLabels() {
+    const section = document.getElementById('mostReadSection');
+    if (!section) return;
+    section.querySelector('[data-most-read-kicker]').textContent = word('TOPSTORYDESK READERS', 'ٹاپ اسٹوری ڈیسک کے قارئین');
+    section.querySelector('#mostReadHeading').textContent = word('Most Read', 'سب سے زیادہ پڑھی گئیں');
+    section.querySelector('[data-most-read-subtitle]').textContent = word(
+      'Ranked by verified TopStoryDesk readership, separate from search trends.',
+      'ٹاپ اسٹوری ڈیسک کے قارئین کی بنیاد پر، سرچ ٹرینڈز سے الگ۔'
+    );
+    section.querySelector('[data-most-read-period="24h"]').textContent = word('24 hours', '24 گھنٹے');
+    section.querySelector('[data-most-read-period="7d"]').textContent = word('7 days', '7 دن');
+    section.querySelector('[data-most-read-period="all"]').textContent = word('All time', 'تمام وقت');
+    section.querySelector('.most-read-periods').setAttribute(
+      'aria-label', word('Most Read time period', 'سب سے زیادہ پڑھی گئی خبروں کی مدت')
+    );
+    section.querySelectorAll('[data-most-read-period]').forEach(button => {
+      const active = button.dataset.mostReadPeriod === state.period;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function updateLanguageLabels() {
+    document.getElementById('readerSearchToggle')?.setAttribute(
+      'aria-label', word('Search stories', 'خبریں تلاش کریں')
+    );
+    updateMostReadLabels();
+  }
+
+  function renderMostRead(data) {
+    const section = document.getElementById('mostReadSection');
+    if (!section) return;
+    const grid = section.querySelector('.most-read-grid');
+    const storiesData = Array.isArray(data.stories) ? data.stories : [];
+    if (!storiesData.length) {
+      grid.innerHTML = `<div class="most-read-empty">${esc(word(
+        'Readership data is being collected. Most Read stories will appear once there are verified views.',
+        'قارئین کے اعداد و شمار جمع کیے جا رہے ہیں۔ تصدیق شدہ ویوز کے بعد خبریں یہاں دکھائی جائیں گی۔'
+      ))}</div>`;
+      return;
+    }
+    grid.innerHTML = storiesData.map(story => {
+      stories.set(String(story.id), story);
+      return `<button class="most-read-card" type="button" data-reader-story="${esc(story.id)}">
+        ${safeImageUrl(story.image_url) ? `<img src="${esc(safeImageUrl(story.image_url))}" alt="" loading="lazy" decoding="async">` : ''}
+        <span class="most-read-card-copy"><span class="most-read-category">${esc(story.category)}</span>
+          <strong>${esc(titleOf(story))}</strong><span>${esc(formatDate(story.published_on))}</span></span>
+        <span class="most-read-count">${esc(story.view_count)} ${esc(word('reads', 'مطالعے'))}</span>
+      </button>`;
+    }).join('');
+  }
+
+  async function loadMostRead() {
+    const section = document.getElementById('mostReadSection');
+    if (!section) return;
+    updateMostReadLabels();
+    const grid = section.querySelector('.most-read-grid');
+    const status = section.querySelector('.most-read-status');
+    grid.setAttribute('aria-busy', 'true');
+    status.textContent = word('Loading readership…', 'قارئین کے اعداد و شمار لوڈ ہو رہے ہیں…');
+    try {
+      const response = await fetch(`${api}/most-read?period=${encodeURIComponent(state.period)}`, { cache: 'no-store' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Most Read is temporarily unavailable.');
+      renderMostRead(data);
+      status.textContent = '';
+    } catch (error) {
+      grid.innerHTML = `<div class="most-read-empty" role="alert">${esc(word('Most Read is temporarily unavailable.', 'سب سے زیادہ پڑھی گئی خبریں عارضی طور پر دستیاب نہیں۔'))}</div>`;
+      status.textContent = '';
+    } finally {
+      grid.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  function closeModal() {
+    if (!root) return;
+    root.classList.add('hidden');
+    root.setAttribute('aria-hidden', 'true');
+    root.innerHTML = '';
+  }
+
+  function showModal(content, titleId) {
+    if (!root) return null;
+    root.innerHTML = `<div class="modal reader-modal" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
+      <button class="close" type="button" aria-label="${esc(word('Close', 'بند کریں'))}">×</button>${content}</div>`;
+    root.classList.remove('hidden');
+    root.setAttribute('aria-hidden', 'false');
+    root.querySelector('.close').addEventListener('click', closeModal);
+    return root.querySelector('.reader-modal');
+  }
+
+  function renderResults(container, found) {
+    const results = container.querySelector('.reader-search-results');
+    if (!found.length) {
+      results.innerHTML = `<p class="reader-search-empty" role="status">${esc(word('No matching stories found.', 'تلاش سے متعلق کوئی خبر نہیں ملی۔'))}</p>`;
+      return;
+    }
+    results.innerHTML = found.map(story => {
+      stories.set(String(story.id), story);
+      return `<button class="reader-result" type="button" data-reader-story="${esc(story.id)}">
+        ${safeImageUrl(story.image_url) ? `<img src="${esc(safeImageUrl(story.image_url))}" alt="" loading="lazy" decoding="async">` : ''}
+        <span><span class="reader-result-meta">${esc(story.category)} · ${esc(formatDate(story.published_on))}</span>
+        <strong>${esc(titleOf(story))}</strong><span>${esc(excerptOf(story))}</span></span>
+      </button>`;
+    }).join('');
+  }
+
+  async function runSearch(modal, query, tag = '') {
+    const results = modal.querySelector('.reader-search-results');
+    const status = modal.querySelector('.reader-search-status');
+    results.innerHTML = '';
+    status.textContent = word('Searching published stories…', 'شائع شدہ خبریں تلاش کی جا رہی ہیں…');
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (tag) params.set('tag', tag);
+    try {
+      const response = await fetch(`${api}/search?${params}`, { cache: 'no-store' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Search is temporarily unavailable.');
+      status.textContent = '';
+      renderResults(modal, data.stories || []);
+    } catch (error) {
+      status.textContent = '';
+      results.innerHTML = `<p class="reader-search-error" role="alert">${esc(word('Search failed. Please try again.', 'تلاش ناکام رہی، دوبارہ کوشش کریں۔'))}</p>`;
+    }
+  }
+
+  function openSearch(initialQuery = '', initialTag = '') {
+    state.tag = initialTag;
+    const modal = showModal(`<h2 id="readerSearchTitle">${esc(word('Search news', 'خبریں تلاش کریں'))}</h2>
+      <form class="reader-search-form"><label for="readerSearchInput">${esc(word('Headline, summary, category, or topic', 'سرخی، خلاصہ، زمرہ یا موضوع'))}</label>
+        <div><input id="readerSearchInput" name="q" maxlength="100" value="${esc(initialQuery)}" autocomplete="off">
+        <button class="primary" type="submit">${esc(word('Search', 'تلاش کریں'))}</button></div></form>
+      <p class="reader-search-status" role="status" aria-live="polite"></p><div class="reader-search-results"></div>`,
+    'readerSearchTitle');
+    if (!modal) return;
+    const form = modal.querySelector('.reader-search-form');
+    const input = modal.querySelector('#readerSearchInput');
+    input.addEventListener('input', () => { state.tag = ''; });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      runSearch(modal, input.value.trim(), state.tag);
+    });
+    if (initialQuery || initialTag) runSearch(modal, initialQuery, initialTag);
+    else input.focus();
+  }
+
+  function relatedMarkup(related) {
+    if (!related.length) return `<p class="reader-related-empty">${esc(word('No closely related stories are available yet.', 'ابھی متعلقہ خبریں دستیاب نہیں ہیں۔'))}</p>`;
+    return `<div class="reader-related-list">${related.map(story => {
+      stories.set(String(story.id), story);
+      return `<button type="button" class="reader-related-story" data-reader-story="${esc(story.id)}">
+        ${safeImageUrl(story.image_url) ? `<img src="${esc(safeImageUrl(story.image_url))}" alt="" loading="lazy">` : ''}
+        <span><strong>${esc(titleOf(story))}</strong><small>${esc(story.category)} · ${esc(formatDate(story.published_on))}</small></span>
+      </button>`;
+    }).join('')}</div>`;
+  }
+
+  async function openStory(story) {
+    if (!story || !root) return;
+    stories.set(String(story.id), story);
+    const tags = Array.isArray(story.tags) ? story.tags : [];
+    const date = formatDate(story.published_on);
+    const modal = showModal(`<div class="reader-story">
+      ${safeImageUrl(story.image_url) ? `<img class="reader-story-image" src="${esc(safeImageUrl(story.image_url))}" alt="${esc(titleOf(story))}">` : ''}
+      <div class="reader-story-meta"><span>${esc(story.category)}</span><time>${esc(date)}</time></div>
+      <h2 id="readerStoryTitle">${esc(titleOf(story))}</h2>
+      <p class="reader-story-excerpt">${esc(excerptOf(story))}</p>
+      ${tags.length ? `<div class="reader-story-tags" aria-label="${esc(word('Topics', 'موضوعات'))}">${tags.map(tag => `<button type="button" data-reader-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}</div>` : ''}
+      ${safeSourceUrl(story.source_url) ? `<a class="reader-story-source" href="${esc(safeSourceUrl(story.source_url))}" target="_blank" rel="noopener noreferrer">${esc(story.source_name || word('Read source', 'اصل خبر پڑھیں'))} ↗</a>` : ''}
+      ${window.__PNW_PREMIUM_ACCESS?.owner ? `<details class="reader-tag-editor"><summary>${esc(word('Manage story tags', 'خبر کے ٹیگز تبدیل کریں'))}</summary>
+        <form><label>${esc(word('Comma-separated topic tags', 'کاما سے الگ موضوعاتی ٹیگز'))}<input name="tags" maxlength="420" value="${esc(tags.join(', '))}"></label>
+        <button class="secondary" type="submit">${esc(word('Save tags', 'ٹیگز محفوظ کریں'))}</button><span role="status"></span></form></details>` : ''}
+      <section class="reader-related" aria-labelledby="readerRelatedHeading"><h3 id="readerRelatedHeading">${esc(word('Related stories', 'متعلقہ خبریں'))}</h3>
+        <div class="reader-related-content"><p>${esc(word('Finding related stories…', 'متعلقہ خبریں تلاش ہو رہی ہیں…'))}</p></div></section>
+    </div>`, 'readerStoryTitle');
+    if (!modal) return;
+    modal.querySelectorAll('[data-reader-tag]').forEach(button => button.addEventListener('click', () => {
+      state.tag = button.dataset.readerTag;
+      openSearch('', state.tag);
+    }));
+    const editor = modal.querySelector('.reader-tag-editor form');
+    editor?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const message = editor.querySelector('[role="status"]');
+      const newTags = String(new FormData(editor).get('tags') || '').split(',').map(tag => tag.trim()).filter(Boolean);
+      const token = localStorage.getItem('pnw_token') || '';
+      try {
+        const response = await fetch(`${api}/admin/news-tags?id=${encodeURIComponent(story.id)}`, {
+          method: 'PUT',
+          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tags: newTags })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(word('Could not save tags.', 'ٹیگز محفوظ نہیں ہو سکے۔'));
+        story.tags = data.tags;
+        message.textContent = word('Tags saved. Close and reopen this story to see the updated topic links.', 'ٹیگز محفوظ ہو گئے۔ تازہ موضوعاتی لنکس کے لیے خبر دوبارہ کھولیں۔');
+      } catch (error) {
+        message.textContent = word('Could not save tags.', 'ٹیگز محفوظ نہیں ہو سکے۔');
+      }
+    });
+    fetch(`${api}/reader-view`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ storyId: story.id })
+    }).catch(() => {});
+    try {
+      const response = await fetch(`${api}/related?id=${encodeURIComponent(story.id)}`, { cache: 'no-store' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not load related stories.');
+      const content = modal.querySelector('.reader-related-content');
+      content.innerHTML = relatedMarkup(Array.isArray(data.stories) ? data.stories : []);
+    } catch {
+      const content = modal.querySelector('.reader-related-content');
+      if (content) content.innerHTML = `<p class="reader-related-empty">${esc(word('Related stories are temporarily unavailable.', 'متعلقہ خبریں عارضی طور پر دستیاب نہیں۔'))}</p>`;
+    }
+  }
+
+  function openStoryFromId(id) {
+    const story = stories.get(String(id));
+    if (story) openStory(story);
+  }
+
+  function attachEditionStories(event) {
+    const posts = event.detail?.posts;
+    const cards = document.querySelectorAll('#newsGrid .news-card');
+    if (!Array.isArray(posts)) return;
+    posts.forEach((story, index) => {
+      if (!story?.id) return;
+      stories.set(String(story.id), story);
+      const card = cards[index];
+      if (!card) return;
+      card.dataset.readerStory = String(story.id);
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', `${word('Read story: ', 'خبر پڑھیں: ')}${titleOf(story)}`);
+    });
+  }
+
+  document.addEventListener('click', event => {
+    const card = event.target.closest('[data-reader-story]');
+    if (!card || event.target.closest('a')) return;
+    event.preventDefault();
+    openStoryFromId(card.dataset.readerStory);
+  });
+  document.addEventListener('keydown', event => {
+    if (!['Enter', ' '].includes(event.key)) return;
+    if (event.target.closest('a, button, input, select, textarea')) return;
+    const card = event.target.closest('#newsGrid [data-reader-story]');
+    if (!card) return;
+    event.preventDefault();
+    openStoryFromId(card.dataset.readerStory);
+  });
+  window.addEventListener('pnw:news-edition', attachEditionStories);
+  new MutationObserver(updateLanguageLabels).observe(document.documentElement, {
+    attributes: true, attributeFilter: ['lang']
+  });
+  installStyles();
+  installEntryPoint();
+  installMostReadSection();
+  loadMostRead();
+})();
