@@ -16,18 +16,13 @@ module.exports = async (req, res) => {
       );
       if (!subsRes.ok) return json(res, { error:'Could not load Premium customers.' }, 503);
       const subs = await dbJson(subsRes);
-      const profilesRes = await supabaseFetch(
-        `profiles?select=id,display_name,preferred_language&limit=1000`,
-        { authHeader }
-      );
-      if (!profilesRes.ok) return json(res, { error:'Could not load Premium customer profiles.' }, 503);
-      const profiles = await dbJson(profilesRes);
-      if (!Array.isArray(profiles)) return json(res, { error:'Could not load Premium customer profiles.' }, 503);
-      const byId = new Map(profiles.map(p => [p.id, p]));
-      const customers = (Array.isArray(subs)?subs:[]).map(s => ({
+      if (!Array.isArray(subs)) return json(res, { error:'Premium customer data was invalid.' }, 503);
+      // The active production schema has no public.profiles table. Do not make
+      // the owner dashboard depend on a nonexistent optional profile relation.
+      const customers = subs.map(s => ({
         ...s,
-        display_name: byId.get(s.user_id)?.display_name || 'Premium user',
-        preferred_language: byId.get(s.user_id)?.preferred_language || 'en'
+        display_name: 'Premium user',
+        preferred_language: 'en'
       }));
       const counts = customers.reduce((a,s) => { a.total++; a[s.status] = (a[s.status]||0)+1; return a; }, { total:0, active:0, provisional:0, cancelled:0, expired:0, pending:0 });
       return json(res, { customers, counts });
@@ -40,7 +35,10 @@ module.exports = async (req, res) => {
     if (!['cancel','extend'].includes(action)) return json(res, { error:'Invalid subscription action.' }, 422);
 
     const found = await supabaseFetch(`subscriptions?id=eq.${encodeURIComponent(id)}&select=id,user_id,status,access_ends_at&limit=1`, { authHeader });
-    const sub = found.ok ? (await dbJson(found))[0] : null;
+    if (!found.ok) return json(res, { error:'Could not verify this subscription.' }, 503);
+    const foundRows = await dbJson(found);
+    if (!Array.isArray(foundRows)) return json(res, { error:'Could not verify this subscription.' }, 503);
+    const sub = foundRows[0] || null;
     if (!sub) return json(res, { error:'Subscription not found.' }, 404);
 
     const now = new Date();
