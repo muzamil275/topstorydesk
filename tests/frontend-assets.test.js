@@ -67,3 +67,9 @@ test('Premium manager escapes apostrophes and never labels an absent subscriptio
   assert.ok(manager.includes(`"'":'&#39;'`));
   assert.match(manager, /Premium access is not active\./);
 });
+
+test('changing language preserves the selected archive date', () => {
+  const workspace = read('workspace-fixes.js');
+  assert.match(workspace, /pnw:language-changed[^;]*pnw_selected_news_date/);
+  assert.match(workspace, /selectedDate\?loadEdition\(selectedDate\):initEditions\(\)/);
+});
