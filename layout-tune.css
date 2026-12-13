@@ -112,4 +112,27 @@ html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-card
   font-family:"Noto Nastaliq Urdu","Segoe UI",Tahoma,sans-serif!important;
   line-height:1.75!important;
   letter-spacing:0!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-card h3,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-gate h3 {
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-card .news-channel-promo,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-card .news-channel-promo strong,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-card .news-channel-promo p,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-card .news-channel-promo a,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-gate,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-gate p,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .premium-gate-kicker,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .date-search-controls,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .date-search-controls label,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .date-search-controls button,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .date-search-controls input,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .premium-mode .date-search-controls select {
+  font-family:"Noto Nastaliq Urdu","Segoe UI",Tahoma,sans-serif!important;
+  line-height:1.6!important;
+  letter-spacing:0!important;
 }
