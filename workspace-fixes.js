@@ -4,6 +4,7 @@ const EMAIL='muzamil.275pk@gmail.com', FALLBACK_IMAGE='/news-images/fallback.svg
 const qs=s=>document.querySelector(s), lang=()=>localStorage.getItem('pnw_language')||'en', isUrdu=()=>lang()==='ur';
 const esc=v=>String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
 const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return''}};
+const safeImage=value=>{const image=String(value||'').trim();if(/^\/api\/news-image\?id=[1-9]\d{0,18}$/.test(image))return image;return safeHttps(image)};
 const fmtDate=d=>new Date(`${d}T12:00:00`).toLocaleDateString(isUrdu()?'ur-PK':'en-PK',{dateStyle:'medium'});
 const state={dates:[],selected:null,loading:false,posts:[],latestNotice:null};
 let editionRequestSeq=0;
@@ -16,7 +17,7 @@ function reveal(){const g=qs('#newsGrid');if(g)g.style.visibility='visible'}
 function goToNewsTop(){const target=newsTop();if(!target)return;setTimeout(()=>{const header=qs('.site-header');const y=Math.max(0,target.getBoundingClientRect().top+window.scrollY-(header?.getBoundingClientRect().height||78)-12);window.scrollTo({top:y,behavior:'smooth'})},60)}
 function goToPremiumNews(){const target=qs('#premiumGrid')||qs('#premiumMode');if(!target)return;setTimeout(()=>{const header=qs('.site-header');const y=Math.max(0,target.getBoundingClientRect().top+window.scrollY-(header?.getBoundingClientRect().height||78)-18);window.scrollTo({top:y,behavior:'smooth'})},60)}
 function pager(){const el=qs('#newsPager');if(el)el.replaceChildren();}
-function card(p,premium=false){const title=isUrdu()?p.title_ur:p.title_en,text=isUrdu()?p.excerpt_ur:p.excerpt_en,src=safeHttps(p.image_url),sourceUrl=safeHttps(p.source_url);const img=src?`<div class="news-image-wrap"><img src="${esc(src)}" alt="${esc(title)}" loading="${Number(p.daily_rank)===1?'eager':'lazy'}" decoding="async" fetchpriority="${Number(p.daily_rank)===1?'high':'auto'}" onerror="this.parentElement.remove()"></div>`:'';const source=sourceUrl&&p.source_name?`<a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.source_name)}</a>`:esc(p.source_name||'');return `<article class="news-card ${premium?'premium-card':''} workspace-card" data-history-title="${esc(title)}" data-news-post-id="${esc(p.id)}">${img}<div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(p.category)}</span></div><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="card-meta"><time>${esc(fmtDate(p.published_on))}</time>${source?`<span class="meta-dot">·</span><span>${source}</span>`:''}</div>${premium?'<span class="premium-tag">Premium mode</span>':''}</article>`}
+function card(p,premium=false){const title=isUrdu()?p.title_ur:p.title_en,text=isUrdu()?p.excerpt_ur:p.excerpt_en,src=safeImage(p.image_url),sourceUrl=safeHttps(p.source_url);const img=src?`<div class="news-image-wrap"><img src="${esc(src)}" alt="${esc(title)}" loading="${Number(p.daily_rank)===1?'eager':'lazy'}" decoding="async" fetchpriority="${Number(p.daily_rank)===1?'high':'auto'}" onerror="this.parentElement.remove()"></div>`:'';const source=sourceUrl&&p.source_name?`<a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.source_name)}</a>`:esc(p.source_name||'');return `<article class="news-card ${premium?'premium-card':''} workspace-card" data-history-title="${esc(title)}" data-news-post-id="${esc(p.id)}">${img}<div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(p.category)}</span></div><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="card-meta"><time>${esc(fmtDate(p.published_on))}</time>${source?`<span class="meta-dot">·</span><span>${source}</span>`:''}</div>${premium?'<span class="premium-tag">Premium mode</span>':''}</article>`}
 function syncPremiumEdition(){if(document.body?.dataset.mode!=='premium')return;const grid=qs('#premiumGrid');if(!grid)return;if(window.__PNW_PREMIUM_ACCESS?.active===true)return;if(window.__PNW_PREMIUM_ACCESS?.checked===true){grid.innerHTML='';return;}}
 async function loadEdition(date,shouldScroll=false){
 if(!date||state.loading)return;
@@ -65,6 +66,7 @@ try{
  window.dispatchEvent(new CustomEvent('pnw:news-edition',{detail:{date:state.selected,posts:state.posts}}));
  if(shouldScroll){if(document.body?.dataset.mode==='premium')goToPremiumNews();else goToNewsTop()}
 }catch(e){
+ if(requestId!==editionRequestSeq||requestLang!==lang())return;
  if(grid){
   grid.setAttribute('aria-busy','false');grid.style.visibility='visible';
   grid.innerHTML='<div class="loading-card error" role="alert"><div><p>Couldn’t load this edition.</p><span>Please try again.</span></div><button class="secondary" type="button" id="retryEdition">Retry</button></div>';
@@ -72,13 +74,19 @@ try{
  }
 }finally{if(requestId===editionRequestSeq)state.loading=false}
 }
+function showInitialLoadError(){
+ state.dates=[];state.selected=null;state.posts=[];pager();
+ const grid=qs('#newsGrid');
+ if(grid){grid.innerHTML='<div class="loading-card error" role="alert"><div><p>Couldn’t load today’s edition.</p><span>Please check your connection and retry.</span></div><button class="secondary" type="button" id="retryInitialEdition">Retry</button></div>';grid.setAttribute('aria-busy','false');reveal();qs('#retryInitialEdition')?.addEventListener('click',()=>initEditions());}
+ const dateEl=qs('#newsDate');if(dateEl)dateEl.textContent='';
+}
 async function initEditions(){
 const initId=++initRequestSeq;
 const requestLang=lang();
 try{
  const token=localStorage.getItem('pnw_token')||'';const headers=token?{Authorization:`Bearer ${token}`} : {};const r=await fetch(`/api/news?lang=${encodeURIComponent(requestLang)}&includeDates=0`,{headers,cache:'default'}),d=await r.json();
  if(initId!==initRequestSeq||requestLang!==lang())return;
- if(!r.ok){state.dates=[];pager();return}
+ if(!r.ok){showInitialLoadError();return}
  state.dates=Array.isArray(d.availableDates)?d.availableDates:[];
  // A fresh launch must always start on the current latest edition. The saved date is only for explicit date-selection state after the app has loaded.
  const latest=d.date||state.dates[0]||null;
@@ -99,7 +107,8 @@ try{
  }else{const grid=qs('#newsGrid');if(grid){grid.innerHTML='<div class="loading-card">No news edition is available yet. Please check again soon.</div>';grid.setAttribute('aria-busy','false');reveal();}}
 
 }catch{
- state.dates=[];state.selected=null;pager();reveal();
+ if(initId!==initRequestSeq||requestLang!==lang())return;
+ showInitialLoadError();
 }}
 function scrollToNews(){if(document.body?.dataset.mode==='premium'){goToPremiumNews();return}goToNewsTop()}
 function openOverlay(kind){const root=qs('#modalRoot');if(!root)return;const premium=kind==='premium';root.innerHTML=`<div class="modal workspace-overlay" role="dialog" aria-modal="true" aria-labelledby="workspace-overlay-title"><button class="close" type="button" aria-label="Close">×</button><span class="auth-premium-kicker">${premium?'PREMIUM PREVIEW':'SUPPORT'}</span><h2 id="workspace-overlay-title">${premium?'See what Premium adds.':'Need help? We’re here.'}</h2>${premium?`<p class="overlay-lead">A richer reading workspace without changing the simple Basic briefing.</p><div class="preview-feature-grid"><div><b>Deep brief</b><span>More context around each daily story.</span></div><div><b>Source context</b><span>Cleaner source details and easier reading.</span></div><div><b>Priority layout</b><span>A focused Premium workspace for deeper reading.</span></div><button class="primary" type="button" data-overlay-subscribe>Open Premium</button>`:`<p class="overlay-lead">For Premium, account, payment, news or website issues, contact us directly.</p><div class="support-contact"><b>Email support</b><a href="mailto:${EMAIL}">${EMAIL}</a><button class="secondary" type="button" data-copy-email>Copy email</button></div>`}</div>`;root.classList.remove('hidden');root.setAttribute('aria-hidden','false');const close=()=>{root.classList.add('hidden');root.setAttribute('aria-hidden','true');root.innerHTML=''};root.querySelector('.close').onclick=close;root.querySelector('[data-copy-email]')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(EMAIL);e.currentTarget.textContent='Copied';setTimeout(()=>e.currentTarget.textContent='Copy email',1400)}catch{location.href=`mailto:${EMAIL}`}});root.querySelector('[data-overlay-subscribe]')?.addEventListener('click',()=>{close();document.querySelector('[data-action="subscribe"]')?.click()})}

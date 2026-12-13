@@ -1,4 +1,5 @@
 const { json, supabaseFetch, dbJson } = require('../lib/api');
+const { validStoryId } = require('../lib/reader-features');
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
@@ -96,7 +97,7 @@ ${titleSvg}
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return json(res, { error: 'Method not allowed.' }, 405);
   const id = String(req.query?.id || '');
-  if (!/^\d+$/.test(id)) return json(res, { error: 'Invalid story id.' }, 400);
+  if (!validStoryId(id)) return json(res, { error: 'Invalid story id.' }, 400);
   try {
     const r = await supabaseFetch(`news_posts?id=eq.${encodeURIComponent(id)}&is_published=eq.true&select=id,title_en,category,daily_rank,published_on&limit=1`);
     const rows = await dbJson(r);

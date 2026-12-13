@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
-const { addCalendarMonths, parseRequestBody, karachiDate, safeUrl } = require('../lib/api');
+const { addCalendarMonths, parseRequestBody, karachiDate, safeUrl, getUser, requireUser } = require('../lib/api');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
 
 function responseHarness() {
@@ -36,6 +36,29 @@ function shiftDate(date, days) {
 function story(id, date) {
   return { id, category: 'Pakistan', title_en: 'Archive story', title_ur: 'پرانی خبر', excerpt_en: 'Summary', excerpt_ur: 'خلاصہ', source_name: 'Dawn', source_url: 'https://dawn.com/story', published_on: date, daily_rank: 1 };
 }
+
+test('temporary Supabase Auth failures do not masquerade as expired sessions', async () => withEnv(async () => {
+  const original = global.fetch;
+  global.fetch = async () => new Response('temporary upstream error', { status: 503 });
+  const req = request({}, { authorization: 'Bearer saved-session-token' });
+  try {
+    await assert.rejects(getUser(req), error => error.status === 503);
+    const res = responseHarness();
+    await requireUser(req, res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('an actual invalid Supabase access token still returns 401', async () => withEnv(async () => {
+  const original = global.fetch;
+  global.fetch = async () => new Response('invalid token', { status: 401 });
+  try {
+    const res = responseHarness();
+    await requireUser(request({}, { authorization: 'Bearer invalid-token' }), res);
+    assert.equal(res.statusCode, 401);
+  } finally { global.fetch = original; }
+}));
 
 test('month arithmetic clamps month-end dates instead of overflowing', () => {
   assert.equal(addCalendarMonths(new Date('2026-01-31T12:30:00.000Z'), 1).toISOString(), '2026-02-28T12:30:00.000Z');
@@ -109,6 +132,45 @@ test('external URL validation rejects non-HTTPS and credential-bearing URLs', ()
   assert.equal(safeUrl('https://trusted.example@evil.example/news'), null);
   assert.equal(safeUrl('https://user:password@dawn.com/news'), null);
 });
+
+test('subscription GET fails closed when Supabase returns a non-array row payload', async () => withEnv(async () => {
+  const handler = require('../api/subscription'), original = global.fetch;
+  global.fetch = async url => String(url).endsWith('/auth/v1/user')
+    ? ok({ id: 'user-id', email: 'customer@example.test' })
+    : ok({ error: 'unexpected object response' });
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: {}, headers: { authorization: 'Bearer user-token' } }, res);
+    assert.equal(res.statusCode, 503);
+  } finally { global.fetch = original; }
+}));
+
+test('subscription POST fails closed when Supabase returns a non-array row payload', async () => withEnv(async () => {
+  const handler = require('../api/subscription'), original = global.fetch;
+  global.fetch = async url => String(url).endsWith('/auth/v1/user')
+    ? ok({ id: 'user-id', email: 'customer@example.test' })
+    : ok({ error: 'unexpected object response' });
+  try {
+    const res = responseHarness();
+    await handler({ method: 'POST', query: {}, headers: { authorization: 'Bearer user-token' } }, res);
+    assert.equal(res.statusCode, 503);
+  } finally { global.fetch = original; }
+}));
+
+test('news endpoint preserves only valid same-origin generated image paths', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const requested = shiftDate(karachiDate(), -20);
+  global.fetch = async url => {
+    if (String(url).includes('/rest/v1/news_posts?')) return ok([{ ...story(220, requested), image_url: '/api/news-image?id=220' }]);
+    throw new Error('Unexpected request ' + url);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ date: requested, lang: 'en', includeDates: '0' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(res.body).posts[0].image_url, '/api/news-image?id=220');
+  } finally { global.fetch = original; }
+}));
 
 test('owner Premium dashboard uses the deployed schema without a nonexistent profiles table', async () => withEnv(async () => {
   const handler = require('../api/admin/subscriptions'), original = global.fetch, requests = [];

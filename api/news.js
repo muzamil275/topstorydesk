@@ -52,12 +52,14 @@ function pickLiveImage(post) {
 function normalizeImages(posts) {
   return (Array.isArray(posts) ? posts : []).map(post => {
     const storedImage = String(post.image_url || '').trim();
-    const isGeneratedImage = /^\/api\/news-image(?:\?|$)/.test(storedImage);
+    const generatedMatch = /^\/api\/news-image\?id=(\d{1,19})$/.exec(storedImage);
+    const generatedId = generatedMatch ? BigInt(generatedMatch[1]) : 0n;
+    const isGeneratedImage = generatedId > 0n && generatedId <= 9223372036854775807n;
     const isHttpsImage = /^https:\/\//i.test(storedImage);
     const { news_post_tags: relatedTags, ...story } = post;
     return {
       ...story,
-      image_url: isHttpsImage && !isGeneratedImage ? storedImage : null,
+      image_url: isGeneratedImage ? storedImage : isHttpsImage ? storedImage : null,
       tags: Array.isArray(relatedTags) ? relatedTags.map(row => Array.isArray(row.news_tags) ? row.news_tags[0] : row.news_tags).filter(tag => tag?.slug).map(tag => ({ slug: tag.slug, label_en: tag.label_en, label_ur: tag.label_ur || null })) : []
     };
   });

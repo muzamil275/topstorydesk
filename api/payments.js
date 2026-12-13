@@ -37,7 +37,10 @@ module.exports = async (req, res) => {
         if (payment.status === 409 || paymentRows?.code === '23505') return json(res, { error: 'This transaction ID has already been submitted. Please check the transaction ID and try again.' }, 409);
         return json(res, { error: 'Could not save your payment submission. Your proof was not kept. Please try again.' }, 503);
       }
-      const paymentId = paymentRows?.[0]?.id;
+      if (!Array.isArray(paymentRows) || !paymentRows[0]?.id) {
+        try { await deleteProof(objectKey, authHeader); } catch {}
+        return json(res, { error: 'Payment could not be confirmed as saved. No payment was submitted; please retry.' }, 503);
+      }
       return json(res, { message: 'Payment proof submitted. Premium will be activated after owner verification.' }, 201);
     } catch (error) {
       return json(res, { error: error.message || 'Payment submission failed. Please try again.' }, 500);

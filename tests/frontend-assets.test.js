@@ -73,3 +73,21 @@ test('changing language preserves the selected archive date', () => {
   assert.match(workspace, /pnw:language-changed[^;]*pnw_selected_news_date/);
   assert.match(workspace, /selectedDate\?loadEdition\(selectedDate\):initEditions\(\)/);
 });
+
+test('generated images and archive-selected stories retain reader functionality', () => {
+  const news = read('api/news.js');
+  const workspace = read('workspace-fixes.js');
+  const archive = read('date-search.js');
+  assert.match(news, /generatedMatch/);
+  assert.match(workspace, /const safeImage=/);
+  assert.match(workspace, /src=safeImage\(p\.image_url\)/);
+  assert.ok(archive.includes('data-news-post-id="${esc(p.id)}"'));
+});
+
+test('initial edition failures clear loading state, show retry, and ignore stale errors', () => {
+  const workspace = read('workspace-fixes.js');
+  assert.match(workspace, /function showInitialLoadError\(\)/);
+  assert.ok(workspace.includes("setAttribute('aria-busy','false')"));
+  assert.match(workspace, /retryInitialEdition/);
+  assert.match(workspace, /if\(requestId!==editionRequestSeq\|\|requestLang!==lang\(\)\)return/);
+});
