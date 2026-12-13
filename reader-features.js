@@ -118,8 +118,8 @@
     const storiesData = Array.isArray(data.stories) ? data.stories : [];
     if (!storiesData.length) {
       grid.innerHTML = `<div class="most-read-empty">${esc(word(
-        'Readership data is being collected. Most Read stories will appear once there are verified views.',
-        'قارئین کے اعداد و شمار جمع کیے جا رہے ہیں۔ تصدیق شدہ ویوز کے بعد خبریں یہاں دکھائی جائیں گی۔'
+        'Readership data is being collected. Most Read stories will appear as real article views are recorded.',
+        'قارئین کے اعداد و شمار جمع کیے جا رہے ہیں۔ اصل مطالعاتی ویوز ریکارڈ ہونے کے بعد خبریں یہاں دکھائی جائیں گی۔'
       ))}</div>`;
       return;
     }
