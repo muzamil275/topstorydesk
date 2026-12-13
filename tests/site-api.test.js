@@ -331,3 +331,58 @@ test('owner payment proof distinguishes missing files from storage outages', asy
     assert.match(JSON.parse(res.body).error, /storage is temporarily unavailable/i);
   } finally { global.fetch = original; }
 }));
+
+
+test('owner news update returns 404 when the requested story was not updated', async () => withEnv(async () => {
+  const handler = require('../api/admin/news'), original = global.fetch;
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/rest/v1/news_posts?id=eq.77')) {
+      assert.equal(init.method, 'PATCH');
+      assert.equal(new Headers(init.headers || {}).get('Prefer'), 'return=representation');
+      return ok([]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({
+      method: 'PATCH', query: { id: '77' },
+      headers: { authorization: 'Bearer owner-token' },
+      body: { category: 'Pakistan', titleEn: 'Title', titleUr: 'عنوان', excerptEn: 'Summary', excerptUr: 'خلاصہ', imageUrl: '', sourceName: 'Dawn', sourceUrl: '', dailyRank: 1 }
+    }, res);
+    assert.equal(res.statusCode, 404);
+  } finally { global.fetch = original; }
+}));
+
+test('owner news deletion returns 404 when no current-edition story was deleted', async () => withEnv(async () => {
+  const handler = require('../api/admin/news'), original = global.fetch;
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/rest/v1/news_posts?id=eq.77')) {
+      assert.equal(init.method, 'DELETE');
+      assert.equal(new Headers(init.headers || {}).get('Prefer'), 'return=representation');
+      return ok([]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'DELETE', query: { id: '77' }, headers: { authorization: 'Bearer owner-token' } }, res);
+    assert.equal(res.statusCode, 404);
+  } finally { global.fetch = original; }
+}));
+
+test('owner news list rejects malformed successful database payloads', async () => withEnv(async () => {
+  const handler = require('../api/admin/news'), original = global.fetch;
+  global.fetch = async url => String(url).endsWith('/auth/v1/user')
+    ? ok({ id: 'owner-id', email: 'owner@example.test' })
+    : ok({ message: 'unexpected object response' });
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: {}, headers: { authorization: 'Bearer owner-token' } }, res);
+    assert.equal(res.statusCode, 503);
+  } finally { global.fetch = original; }
+}));
