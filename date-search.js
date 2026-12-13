@@ -58,13 +58,14 @@
       window.dispatchEvent(new CustomEvent('pnw:news-edition',{detail:{date:actualDate,posts}}));
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     } catch (error) {
+      if (requestSeq !== editionRequestSeq || requestLang !== lang()) return;
       const premiumRequired = /Please sign in first|Premium access is required/i.test(error?.message || '');
       const message = premiumRequired
         ? (lang() === 'ur' ? 'پرانی خبریں دیکھنے کے لیے سائن اِن اور فعال پریمیم رسائی درکار ہے۔' : 'Historical editions require sign-in and active Premium access.')
         : (lang() === 'ur' ? 'یہ ایڈیشن لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔' : 'Couldn’t load this edition. Please try again.');
       grid.innerHTML = `<div class="loading-card error" role="alert"><div><p>${esc(message)}</p></div></div>`;
     } finally {
-      grid.setAttribute('aria-busy', 'false');
+      if (requestSeq === editionRequestSeq && requestLang === lang()) grid.setAttribute('aria-busy', 'false');
     }
   }
 
