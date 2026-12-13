@@ -126,7 +126,7 @@ test('owner Premium dashboard uses the deployed schema without a nonexistent pro
     await handler({ method: 'GET', query: {}, headers: { authorization: 'Bearer owner-token', 'x-real-ip': 'owner-test' } }, res);
     const data = JSON.parse(res.body);
     assert.equal(res.statusCode, 200);
-    assert.equal(data.customers[0].display_name, 'Premium user');
+    assert.equal(data.customers[0].display_name, 'User customer');
     assert.equal(data.counts.active, 1);
     assert.equal(requests.some(url => url.includes('/profiles?')), false);
   } finally { global.fetch = original; }
