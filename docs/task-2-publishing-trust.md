@@ -6,7 +6,7 @@ This change adds owner-reviewable publishing pages and a privacy-first newslette
 - `authors.html`: explains that author profiles are withheld until names, roles, biographies, and photos are owner-verified and approved.
 - `editorial-policy.html`: proposed editorial standards. It is explicitly marked as requiring owner review and approval.
 - `data.html`: documents acceptable data-source and chart-disclosure standards. It displays no fabricated figures.
-- `newsletter.html` and `api/newsletter.js`: consent capture, rate limiting, random single-use tokens, SHA-256 token hashes, double opt-in, and unsubscribe handling.
+- `newsletter.html` and `lib/newsletter.js`: consent capture, rate limiting, random single-use tokens, SHA-256 token hashes, double opt-in, and unsubscribe handling.
 - `database/newsletter-20261214.sql`: additive subscriber table with RLS enabled and no anon/authenticated table privileges.
 
 ## Newsletter deployment requirements
