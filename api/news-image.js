@@ -101,13 +101,14 @@ module.exports = async (req, res) => {
   try {
     const r = await supabaseFetch(`news_posts?id=eq.${encodeURIComponent(id)}&is_published=eq.true&select=id,title_en,category,daily_rank,published_on&limit=1`);
     const rows = await dbJson(r);
-    if (!r.ok || !Array.isArray(rows) || !rows[0]) return json(res, { error: 'Story not found.' }, 404);
+    if (!r.ok || !Array.isArray(rows)) return json(res, { error: 'Image generation is temporarily unavailable.' }, 503);
+    if (!rows[0]) return json(res, { error: 'Story not found.' }, 404);
     res.statusCode = 200;
     res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.end(makeSvg(rows[0]));
-  } catch (error) {
-    return json(res, { error: error.message || 'Image generation failed.' }, 500);
+  } catch {
+    return json(res, { error: 'Image generation is temporarily unavailable.' }, 503);
   }
 };
