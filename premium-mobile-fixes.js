@@ -2,6 +2,8 @@
 'use strict';
 
 const qs = s => document.querySelector(s);
+const safeHttps = value => { try { const url = new URL(String(value || '')); return url.protocol === 'https:' ? url.href : ''; } catch { return ''; } };
+function karachiToday() { return new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Karachi', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
 const editionCache = new Map();
 let editionLoadSeq = 0;
 let premiumPagerInitialized = false;
@@ -68,15 +70,17 @@ function renderPremiumCards(posts, lang) {
   grid.innerHTML = cards.slice(0,5).map((p, index) => {
     const title = lang === 'ur' ? p.title_ur : p.title_en;
     const text = lang === 'ur' ? p.excerpt_ur : p.excerpt_en;
-    const source = p.source_url && p.source_name
-      ? `<a href="${String(p.source_url).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}" target="_blank" rel="noopener noreferrer">${String(p.source_name).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}</a>`
+    const sourceUrl = safeHttps(p.source_url);
+    const source = sourceUrl && p.source_name
+      ? `<a href="${sourceUrl.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}" target="_blank" rel="noopener noreferrer">${String(p.source_name).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}</a>`
       : (p.source_name ? String(p.source_name) : '');
     const loading = index < 2 ? 'eager' : 'lazy';
     const priority = index < 2 ? ' fetchpriority="high"' : '';
     const safeTitle = String(title ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
     const safeText = String(text ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
     const safeCategory = String(p.category ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
-    const image = p.image_url ? `<img src="${String(p.image_url).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}" alt="${safeTitle}" loading="${loading}" decoding="async"${priority}>` : '';
+    const imageUrl = safeHttps(p.image_url);
+    const image = imageUrl ? `<img src="${imageUrl.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}" alt="${safeTitle}" loading="${loading}" decoding="async"${priority}>` : '';
     return `<article class="news-card premium-card">${image}<div class="card-top"><span class="rank">0${Number(p.daily_rank)||0}</span><span class="category">${safeCategory}</span></div><h3>${safeTitle}</h3><p>${safeText}</p><div class="card-meta"><time>${formatDate(p.published_on || p.updated_at, lang)}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div><span class="premium-tag">Premium mode</span></article>`;
   }).join('');
 }
@@ -211,19 +215,19 @@ function start() {
   // Preload only after verified Premium access so the mode switch can reuse the ready edition without waiting.
   window.addEventListener('pnw:premium-access-ready', () => {
     if (window.__PNW_PREMIUM_ACCESS?.active !== true) return;
-    const date = localStorage.getItem('pnw_selected_news_date') || new Date().toISOString().slice(0,10);
+    const date = localStorage.getItem('pnw_selected_news_date') || karachiToday();
     window.__PNW_PREMIUM_PRELOADING = true;
     loadPremiumEdition(date).finally(() => { window.__PNW_PREMIUM_PRELOADING = false; });
   });
   if (window.__PNW_PREMIUM_ACCESS?.active === true) {
-    const date = localStorage.getItem('pnw_selected_news_date') || new Date().toISOString().slice(0,10);
+    const date = localStorage.getItem('pnw_selected_news_date') || karachiToday();
     window.__PNW_PREMIUM_PRELOADING = true;
     loadPremiumEdition(date).finally(() => { window.__PNW_PREMIUM_PRELOADING = false; });
   }
   const modeObserver = new MutationObserver(() => {
     if (document.body?.dataset.mode !== 'premium') return;
     if (window.__PNW_PREMIUM_PRELOADING) return;
-    const date = localStorage.getItem('pnw_selected_news_date') || new Date().toISOString().slice(0,10);
+    const date = localStorage.getItem('pnw_selected_news_date') || karachiToday();
     if (window.__PNW_PREMIUM_ACCESS?.active !== true) loadPremiumEdition(date);
     else if (!qs('#premiumGrid .premium-card')) loadPremiumEdition(date);
   });
