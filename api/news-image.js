@@ -1,4 +1,5 @@
 const { json, supabaseFetch, dbJson } = require('../lib/api');
+const { validStoryId } = require('../lib/reader-features');
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
@@ -25,7 +26,7 @@ function sceneFor(text) {
   if (/rain|flood|monsoon|weather|ndma|بارش|سیلاب|مون سون|موسم/.test(t)) return 'weather';
   if (/polio|health|medical|hospital|vaccin|health worker|پولیو|صحت|ویکس/.test(t)) return 'health';
   if (/cricket|test match|hockey|kabaddi|squash|us open|tennis|alcaraz|zverev|player|sports|کھیل|کرکٹ|ہاکی/.test(t)) return 'sports';
-  if (/(?:\\bai\\b|artificial intelligence|openai|gpt|cyberattack|cybersecurity|technology|\\btech\\b|گوگل|مصنوعی ذہانت|ٹیکنالوجی)/.test(t)) return 'technology';
+  if (/(?:\bai\b|artificial intelligence|openai|gpt|cyberattack|cybersecurity|technology|\btech\b|گوگل|مصنوعی ذہانت|ٹیکنالوجی)/.test(t)) return 'technology';
   if (/airport|flight|airline|drone|aviation|ایئرپورٹ|پرواز|ڈرون/.test(t)) return 'aviation';
   if (/ship|shipping|hormuz|naval|vessel|maritime|port|جہاز|آبنائے|بندرگاہ/.test(t)) return 'shipping';
   if (/oil|petrol|diesel|fuel|energy|lng|refinery|pipeline|nepra|electricity|توانائی|پٹرول|ڈیزل|بجلی|ریفائنری/.test(t)) return 'energy';
@@ -96,17 +97,18 @@ ${titleSvg}
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return json(res, { error: 'Method not allowed.' }, 405);
   const id = String(req.query?.id || '');
-  if (!/^\d+$/.test(id)) return json(res, { error: 'Invalid story id.' }, 400);
+  if (!validStoryId(id)) return json(res, { error: 'Invalid story id.' }, 400);
   try {
     const r = await supabaseFetch(`news_posts?id=eq.${encodeURIComponent(id)}&is_published=eq.true&select=id,title_en,category,daily_rank,published_on&limit=1`);
     const rows = await dbJson(r);
-    if (!r.ok || !Array.isArray(rows) || !rows[0]) return json(res, { error: 'Story not found.' }, 404);
+    if (!r.ok || !Array.isArray(rows)) return json(res, { error: 'Image generation is temporarily unavailable.' }, 503);
+    if (!rows[0]) return json(res, { error: 'Story not found.' }, 404);
     res.statusCode = 200;
     res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.end(makeSvg(rows[0]));
-  } catch (error) {
-    return json(res, { error: error.message || 'Image generation failed.' }, 500);
+  } catch {
+    return json(res, { error: 'Image generation is temporarily unavailable.' }, 503);
   }
 };

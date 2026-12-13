@@ -2,8 +2,10 @@
 "use strict";
 const root=document.getElementById("popularNewsSection");if(!root)return;
 const grid=document.getElementById("popularNewsGrid"),status=document.getElementById("popularNewsStatus"),updated=document.getElementById("popularNewsUpdated"),buttons=[...root.querySelectorAll("[data-popular-window]")];
-const state={window:"24h",loading:false,lang:document.documentElement.lang||"en"};
+const state={window:"24h",lang:document.documentElement.lang||"en"};
+let requestSequence=0;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return''}};
 function applyLabels() {
  const ur = state.lang === "ur";
  root.querySelector(".popular-news-kicker").textContent = ur ? "گوگل سرچ ٹرینڈز" : "SEARCH TRENDS";
@@ -21,8 +23,8 @@ function render(data){
  if(!rows.length){grid.innerHTML='<div class="popular-news-empty"><strong>'+(ur?"ٹرینڈنگ خبریں جلد دستیاب ہوں گی":"Popular stories are being prepared")+'</strong><p>'+(ur?"پاکستان اور بھارت کے گوگل سرچ ٹرینڈز کی روزانہ تصدیق کے بعد یہاں دکھائی جائیں گی۔":"Verified Pakistan and India Google search trends will appear here after the daily update.")+'</p></div>';message(ur?"ابھی کوئی تازہ ٹرینڈ دستیاب نہیں":"No verified trend snapshot is available yet","muted");updated.textContent="";return}
  grid.innerHTML=rows.map((x,i)=>{
   const title=ur?x.title_ur:x.title_en,excerpt=ur?x.excerpt_ur:x.excerpt_en,country=Array.isArray(x.countries)?x.countries.join(" · "):(x.country||"");
-  const image=x.image_url?'<img src="'+esc(x.image_url)+'" alt="" loading="'+(i<2?"eager":"lazy")+'" decoding="async">':'<div class="popular-news-image-fallback"><span>PN</span></div>';
-  const source=x.source_url?'<a class="popular-news-source" href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_name||"Read source")+' ↗</a>':"";
+  const imageUrl=safeHttps(x.image_url),image=imageUrl?'<img src="'+esc(imageUrl)+'" alt="" loading="'+(i<2?"eager":"lazy")+'" decoding="async">':'<div class="popular-news-image-fallback"><span>PN</span></div>';
+  const sourceUrl=safeHttps(x.source_url),source=sourceUrl?'<a class="popular-news-source" href="'+esc(sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_name||"Read source")+' ↗</a>':"";
   const days=Number(x.trend_count||1);const label=state.window==="7d"?(ur?days+" دن ٹرینڈنگ":"Trending "+days+(days===1?" day":" days")):(ur?"گوگل سرچ ٹرینڈ":"Google Search Trend");
   return '<article class="popular-news-card" style="--card-order:'+i+'"><div class="popular-news-card-image">'+image+'<span class="popular-news-live"><i></i>'+label+'</span></div><div class="popular-news-card-body"><div class="popular-news-meta"><span class="popular-news-category">'+esc(x.category||"Top News")+'</span><span>'+esc(country)+'</span></div><h3>'+esc(title)+'</h3><p>'+esc(excerpt)+'</p><div class="popular-news-card-footer">'+source+'<span class="popular-news-arrow">↗</span></div></div></article>';
  }).join("");
@@ -30,10 +32,10 @@ function render(data){
  updated.textContent=stamp?(ur?"آخری اپ ڈیٹ: ":"Updated ")+stamp:"";
  message(state.window==="7d"?(ur?"گزشتہ سات دن کے روزانہ ٹرینڈز سے مرتب کردہ":"Aggregated from the last seven daily trend snapshots"):(ur?"تازہ ترین دستیاب روزانہ ٹرینڈز":"Latest daily Google Trends snapshot"),"ready");
 }
-async function load(){if(state.loading)return;state.loading=true;grid.setAttribute("aria-busy","true");message(state.lang==="ur"?"ٹرینڈنگ خبریں لوڈ ہو رہی ہیں...":"Loading verified trends…");
- try{const r=await fetch("/api/news?popular=1&window="+state.window,{cache:"no-store"}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Popular news unavailable.");render(d)}
- catch(e){grid.innerHTML='<div class="popular-news-empty"><strong>Popular news could not be loaded</strong><p>'+esc(e.message)+'</p></div>';message(state.lang==="ur"?"کنکشن کا مسئلہ":"Connection issue","error")}
- finally{state.loading=false;grid.setAttribute("aria-busy","false")}}
+async function load(){const requestId=++requestSequence,requestedWindow=state.window;grid.setAttribute("aria-busy","true");message(state.lang==="ur"?"ٹرینڈنگ خبریں لوڈ ہو رہی ہیں...":"Loading verified trends…");
+ try{const r=await fetch("/api/news?popular=1&window="+encodeURIComponent(requestedWindow),{cache:"no-store"}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Popular news unavailable.");if(requestId!==requestSequence)return;render(d)}
+ catch(e){if(requestId!==requestSequence)return;grid.innerHTML='<div class="popular-news-empty"><strong>Popular news could not be loaded</strong><p>'+esc(e.message)+'</p></div>';message(state.lang==="ur"?"کنکشن کا مسئلہ":"Connection issue","error")}
+ finally{if(requestId===requestSequence)grid.setAttribute("aria-busy","false")}}
 buttons.forEach(b=>b.addEventListener("click",()=>{if(state.window===b.dataset.popularWindow)return;state.window=b.dataset.popularWindow;buttons.forEach(x=>{const active=x===b;x.classList.toggle("active",active);x.setAttribute("aria-pressed",String(active))});load()}));
 new MutationObserver(()=>{const l=document.documentElement.lang||"en";if(l!==state.lang){state.lang=l;applyLabels();load()}}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});applyLabels();const startLoad=()=>load();if("requestIdleCallback" in window)requestIdleCallback(startLoad,{timeout:1800});else setTimeout(startLoad,900);
 })();

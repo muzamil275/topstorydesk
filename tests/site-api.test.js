@@ -1,0 +1,388 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { Readable } = require('node:stream');
+const { addCalendarMonths, parseRequestBody, karachiDate, safeUrl, getUser, requireUser } = require('../lib/api');
+const { clientIp, rateLimit } = require('../lib/rate-limit');
+
+function responseHarness() {
+  return {
+    headers: {}, statusCode: 200,
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+    end(value = '') { this.body = value; }
+  };
+}
+function request(query = {}, headers = {}) {
+  return { method: 'GET', query, headers: { 'x-real-ip': 'site-api-test', ...headers }, socket: { remoteAddress: '127.0.0.1' } };
+}
+function withEnv(callback) {
+  const names = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'OWNER_EMAIL'];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  Object.assign(process.env, {
+    SUPABASE_URL: 'https://site-audit.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+    OWNER_EMAIL: 'owner@example.test'
+  });
+  return Promise.resolve().then(callback).finally(() => names.forEach(name => {
+    if (previous[name] === undefined) delete process.env[name];
+    else process.env[name] = previous[name];
+  }));
+}
+const ok = data => new Response(JSON.stringify(data), { status: 200 });
+function shiftDate(date, days) {
+  const d = new Date(date + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function story(id, date) {
+  return { id, category: 'Pakistan', title_en: 'Archive story', title_ur: 'پرانی خبر', excerpt_en: 'Summary', excerpt_ur: 'خلاصہ', source_name: 'Dawn', source_url: 'https://dawn.com/story', published_on: date, daily_rank: 1 };
+}
+
+test('temporary Supabase Auth failures do not masquerade as expired sessions', async () => withEnv(async () => {
+  const original = global.fetch;
+  global.fetch = async () => new Response('temporary upstream error', { status: 503 });
+  const req = request({}, { authorization: 'Bearer saved-session-token' });
+  try {
+    await assert.rejects(getUser(req), error => error.status === 503);
+    const res = responseHarness();
+    await requireUser(req, res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('an actual invalid Supabase access token still returns 401', async () => withEnv(async () => {
+  const original = global.fetch;
+  global.fetch = async () => new Response('invalid token', { status: 401 });
+  try {
+    const res = responseHarness();
+    await requireUser(request({}, { authorization: 'Bearer invalid-token' }), res);
+    assert.equal(res.statusCode, 401);
+  } finally { global.fetch = original; }
+}));
+
+test('month arithmetic clamps month-end dates instead of overflowing', () => {
+  assert.equal(addCalendarMonths(new Date('2026-01-31T12:30:00.000Z'), 1).toISOString(), '2026-02-28T12:30:00.000Z');
+  assert.equal(addCalendarMonths(new Date('2028-01-31T12:30:00.000Z'), 1).toISOString(), '2028-02-29T12:30:00.000Z');
+  assert.equal(addCalendarMonths(new Date('2026-08-31T12:30:00.000Z'), 1).toISOString(), '2026-09-30T12:30:00.000Z');
+});
+
+test('payment request parser rejects malformed JSON with 400', async () => {
+  const req = Readable.from(['{']);
+  req.headers = { 'content-type': 'application/json' };
+  await assert.rejects(parseRequestBody(req), error => error.statusCode === 400);
+});
+
+test('payment request parser stops oversized uploads before buffering the whole body', async () => {
+  const req = Readable.from([Buffer.alloc(5 * 1024 * 1024 + 256 * 1024 + 1)]);
+  req.headers = { 'content-type': 'application/octet-stream' };
+  await assert.rejects(parseRequestBody(req), error => error.statusCode === 413);
+});
+
+test('rate limiter prefers Vercel real client IP over forwarded spoof values', () => {
+  assert.equal(clientIp({ headers: { 'x-real-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.9, 10.0.0.1' } }), '203.0.113.7');
+});
+
+test('rate limiter bounds the number of in-memory client buckets', () => {
+  const buckets = global.__PNW_RATE_LIMIT_BUCKETS || (global.__PNW_RATE_LIMIT_BUCKETS = new Map());
+  buckets.clear();
+  global.__PNW_RATE_LIMIT_LAST_PRUNE = Date.now();
+  for (let i = 0; i < 5200; i += 1) rateLimit('audit-' + i, 10, 60_000);
+  assert.ok(buckets.size <= 5000);
+  buckets.clear();
+  global.__PNW_RATE_LIMIT_LAST_PRUNE = 0;
+});
+
+test('published historical editions remain publicly readable in Basic mode', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const requested = shiftDate(karachiDate(), -20);
+  global.fetch = async url => {
+    const value = String(url);
+    if (value.includes('/rest/v1/news_posts?')) return ok([story(101, requested)]);
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ date: requested, lang: 'en', includeDates: '0' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(res.body).posts[0].id, 101);
+    assert.equal(res.headers['cache-control'], 'public, max-age=20, s-maxage=45, stale-while-revalidate=120');
+  } finally { global.fetch = original; }
+}));
+
+test('date-list endpoint reports an upstream failure instead of a successful empty list', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  global.fetch = async () => new Response('database unavailable', { status: 503 });
+  try {
+    const res = responseHarness();
+    await handler(request({ datesOnly: '1', lang: 'en' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /dates are temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('latest edition lookup failures do not masquerade as an empty news day', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  global.fetch = async url => {
+    if (String(url).includes('/rpc/get_latest_complete_news_date')) return new Response('database unavailable', { status: 503 });
+    if (String(url).includes('/rpc/get_available_news_dates')) return ok([]);
+    throw new Error('news posts should not be queried after latest-date lookup fails');
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ lang: 'en', includeDates: '0' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /latest news edition is temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('latest complete edition remains publicly readable', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const today = karachiDate(), latest = shiftDate(today, -1);
+  global.fetch = async url => {
+    const value = String(url);
+    if (value.includes('/rpc/get_latest_complete_news_date')) return ok([{ published_on: latest }]);
+    if (value.includes('/rest/v1/news_posts?')) return ok(Array.from({ length: 5 }, (_, index) => story(102 + index, latest)));
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ lang: 'en', includeDates: '0' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(res.body).posts[0].id, 102);
+  } finally { global.fetch = original; }
+}));
+
+test('external URL validation rejects non-HTTPS and credential-bearing URLs', () => {
+  assert.equal(safeUrl('https://dawn.com/news'), 'https://dawn.com/news');
+  assert.equal(safeUrl('http://dawn.com/news'), null);
+  assert.equal(safeUrl('https://trusted.example@evil.example/news'), null);
+  assert.equal(safeUrl('https://user:password@dawn.com/news'), null);
+});
+
+test('subscription GET fails closed when Supabase returns a non-array row payload', async () => withEnv(async () => {
+  const handler = require('../api/subscription'), original = global.fetch;
+  global.fetch = async url => String(url).endsWith('/auth/v1/user')
+    ? ok({ id: 'user-id', email: 'customer@example.test' })
+    : ok({ error: 'unexpected object response' });
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: {}, headers: { authorization: 'Bearer user-token' } }, res);
+    assert.equal(res.statusCode, 503);
+  } finally { global.fetch = original; }
+}));
+
+test('subscription POST fails closed when Supabase returns a non-array row payload', async () => withEnv(async () => {
+  const handler = require('../api/subscription'), original = global.fetch;
+  global.fetch = async url => String(url).endsWith('/auth/v1/user')
+    ? ok({ id: 'user-id', email: 'customer@example.test' })
+    : ok({ error: 'unexpected object response' });
+  try {
+    const res = responseHarness();
+    await handler({ method: 'POST', query: {}, headers: { authorization: 'Bearer user-token' } }, res);
+    assert.equal(res.statusCode, 503);
+  } finally { global.fetch = original; }
+}));
+
+test('news endpoint preserves only valid same-origin generated image paths', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const requested = shiftDate(karachiDate(), -20);
+  global.fetch = async url => {
+    if (String(url).includes('/rest/v1/news_posts?')) return ok([{ ...story(220, requested), image_url: '/api/news-image?id=220' }]);
+    throw new Error('Unexpected request ' + url);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ date: requested, lang: 'en', includeDates: '0' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(res.body).posts[0].image_url, '/api/news-image?id=220');
+  } finally { global.fetch = original; }
+}));
+
+test('owner Premium dashboard uses the deployed schema without a nonexistent profiles table', async () => withEnv(async () => {
+  const handler = require('../api/admin/subscriptions'), original = global.fetch, requests = [];
+  global.fetch = async url => {
+    const value = String(url);
+    requests.push(value);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/rest/v1/subscriptions?select=id,user_id')) {
+      return ok([{ id: 7, user_id: 'customer-id', plan: 'premium', status: 'active', access_ends_at: '2027-01-01T00:00:00Z', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: {}, headers: { authorization: 'Bearer owner-token', 'x-real-ip': 'owner-test' } }, res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.customers[0].display_name, 'User customer');
+    assert.equal(data.counts.active, 1);
+    assert.equal(requests.some(url => url.includes('/profiles?')), false);
+  } finally { global.fetch = original; }
+}));
+
+
+test('normal news requests fail closed when available archive dates cannot be loaded', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const latest = shiftDate(karachiDate(), -1);
+  global.fetch = async url => {
+    const value = String(url);
+    if (value.includes('/rpc/get_latest_complete_news_date')) return ok([{ published_on: latest }]);
+    if (value.includes('/rpc/get_available_news_dates')) return new Response('database unavailable', { status: 503 });
+    throw new Error('News posts should not be queried after archive date lookup fails');
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ lang: 'en' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /available news dates are temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('Popular News rejects a malformed successful database payload instead of returning an empty feed', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  global.fetch = async url => {
+    if (String(url).includes('/rest/v1/popular_news?')) return ok({ message: 'unexpected object response' });
+    throw new Error('Unexpected request ' + url);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ popular: '1', window: '24h' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /popular news is temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+
+test('user Premium cancellation calls the secured ownership-checking RPC', async () => withEnv(async () => {
+  const handler = require('../api/subscription'), original = global.fetch, requests = [];
+  const expiry = '2027-01-15T00:00:00.000Z';
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    requests.push({ url: value, method: init.method || 'GET', authorization: new Headers(init.headers || {}).get('Authorization') });
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'customer-id', email: 'customer@example.test' });
+    if (value.includes('/rest/v1/subscriptions?')) return ok([{ id: 9, plan: 'premium', status: 'active', access_ends_at: expiry }]);
+    if (value.endsWith('/rest/v1/rpc/cancel_own_subscription')) return ok([{ status: 'cancelled', access_ends_at: expiry }]);
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'POST', query: {}, headers: { authorization: 'Bearer customer-token' } }, res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.status, 'cancelled');
+    assert.equal(data.access_ends_at, expiry);
+    assert.ok(requests.some(item => item.url.endsWith('/rest/v1/rpc/cancel_own_subscription') && item.method === 'POST' && item.authorization === 'Bearer customer-token'));
+    assert.equal(requests.some(item => item.url.includes('/rest/v1/subscriptions?id=eq.') && item.method === 'PATCH'), false);
+  } finally { global.fetch = original; }
+}));
+
+test('user Premium cancellation does not report success when the cancellation RPC returns no row', async () => withEnv(async () => {
+  const handler = require('../api/subscription'), original = global.fetch;
+  global.fetch = async (url) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'customer-id', email: 'customer@example.test' });
+    if (value.includes('/rest/v1/subscriptions?')) return ok([{ id: 9, plan: 'premium', status: 'active', access_ends_at: '2027-01-15T00:00:00.000Z' }]);
+    if (value.endsWith('/rest/v1/rpc/cancel_own_subscription')) return ok([]);
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'POST', query: {}, headers: { authorization: 'Bearer customer-token' } }, res);
+    assert.equal(res.statusCode, 409);
+    assert.match(JSON.parse(res.body).error, /could not be cancelled/i);
+  } finally { global.fetch = original; }
+}));
+
+
+test('generated news image reports database outages as temporary service errors', async () => withEnv(async () => {
+  const handler = require('../api/news-image'), original = global.fetch;
+  global.fetch = async () => new Response('database unavailable', { status: 503 });
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: { id: '123' }, headers: {} }, res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('generated news image still reports a genuinely missing story as 404', async () => withEnv(async () => {
+  const handler = require('../api/news-image'), original = global.fetch;
+  global.fetch = async () => ok([]);
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: { id: '123' }, headers: {} }, res);
+    assert.equal(res.statusCode, 404);
+  } finally { global.fetch = original; }
+}));
+
+test('owner payment proof distinguishes missing files from storage outages', async () => withEnv(async () => {
+  const handler = require('../api/admin/payment'), original = global.fetch;
+  global.fetch = async (url) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/rest/v1/payments?id=eq.55')) return ok([{ proof_path: 'customer-id/proof.pdf' }]);
+    if (value.includes('/storage/v1/object/payment-proofs/')) return new Response('storage unavailable', { status: 503 });
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: { id: '55' }, headers: { authorization: 'Bearer owner-token' } }, res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /storage is temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+
+test('owner news update returns 404 when the requested story was not updated', async () => withEnv(async () => {
+  const handler = require('../api/admin/news'), original = global.fetch;
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/rest/v1/news_posts?id=eq.77')) {
+      assert.equal(init.method, 'PATCH');
+      assert.equal(new Headers(init.headers || {}).get('Prefer'), 'return=representation');
+      return ok([]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({
+      method: 'PATCH', query: { id: '77' },
+      headers: { authorization: 'Bearer owner-token' },
+      body: { category: 'Pakistan', titleEn: 'Title', titleUr: 'عنوان', excerptEn: 'Summary', excerptUr: 'خلاصہ', imageUrl: '', sourceName: 'Dawn', sourceUrl: '', dailyRank: 1 }
+    }, res);
+    assert.equal(res.statusCode, 404);
+  } finally { global.fetch = original; }
+}));
+
+test('owner news deletion returns 404 when no current-edition story was deleted', async () => withEnv(async () => {
+  const handler = require('../api/admin/news'), original = global.fetch;
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/rest/v1/news_posts?id=eq.77')) {
+      assert.equal(init.method, 'DELETE');
+      assert.equal(new Headers(init.headers || {}).get('Prefer'), 'return=representation');
+      return ok([]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'DELETE', query: { id: '77' }, headers: { authorization: 'Bearer owner-token' } }, res);
+    assert.equal(res.statusCode, 404);
+  } finally { global.fetch = original; }
+}));
+
+test('owner news list rejects malformed successful database payloads', async () => withEnv(async () => {
+  const handler = require('../api/admin/news'), original = global.fetch;
+  global.fetch = async url => String(url).endsWith('/auth/v1/user')
+    ? ok({ id: 'owner-id', email: 'owner@example.test' })
+    : ok({ message: 'unexpected object response' });
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: {}, headers: { authorization: 'Bearer owner-token' } }, res);
+    assert.equal(res.statusCode, 503);
+  } finally { global.fetch = original; }
+}));

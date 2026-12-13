@@ -1,4 +1,5 @@
 const { json, cors, supabaseFetch, dbJson, karachiDate } = require('../lib/api');
+const { clientIp, rateLimit } = require('../lib/rate-limit');
 
 const LIVE_IMAGES = {
   cricket: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=82',
@@ -23,8 +24,6 @@ const LIVE_IMAGES = {
 
 const NEWS_RATE_WINDOW_MS = 60 * 1000;
 const NEWS_RATE_LIMIT = 300;
-const newsRate = global.__pnwNewsRate || (global.__pnwNewsRate = new Map());
-function newsClientIp(req) { const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(); return forwarded || String(req.headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown'); }
 
 function pickLiveImage(post) {
   const text = `${post.title_en || ''} ${post.title_ur || ''} ${post.excerpt_en || ''} ${post.category || ''}`.toLowerCase();
@@ -53,13 +52,30 @@ function pickLiveImage(post) {
 function normalizeImages(posts) {
   return (Array.isArray(posts) ? posts : []).map(post => {
     const storedImage = String(post.image_url || '').trim();
-    const isGeneratedImage = /^\/api\/news-image(?:\?|$)/.test(storedImage);
+    const generatedMatch = /^\/api\/news-image\?id=(\d{1,19})$/.exec(storedImage);
+    const generatedId = generatedMatch ? BigInt(generatedMatch[1]) : 0n;
+    const isGeneratedImage = generatedId > 0n && generatedId <= 9223372036854775807n;
     const isHttpsImage = /^https:\/\//i.test(storedImage);
+    const { news_post_tags: relatedTags, ...story } = post;
     return {
-      ...post,
-      image_url: isHttpsImage && !isGeneratedImage ? storedImage : null
+      ...story,
+      image_url: isGeneratedImage ? storedImage : isHttpsImage ? storedImage : null,
+      tags: Array.isArray(relatedTags) ? relatedTags.map(row => Array.isArray(row.news_tags) ? row.news_tags[0] : row.news_tags).filter(tag => tag?.slug).map(tag => ({ slug: tag.slug, label_en: tag.label_en, label_ur: tag.label_ur || null })) : []
     };
   });
+}
+
+async function fetchEditionPosts(date) {
+  const fields = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
+  const query = select => `news_posts?published_on=eq.${encodeURIComponent(date)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`;
+  let response = await supabaseFetch(query(`${fields},news_post_tags(news_tags(slug,label_en,label_ur))`));
+  let data = await dbJson(response);
+  const error = `${data?.message || ''} ${data?.details || ''}`;
+  if (!response.ok && /news_post_tags/i.test(error)) {
+    response = await supabaseFetch(query(fields));
+    data = await dbJson(response);
+  }
+  return { response, data };
 }
 
 
@@ -105,8 +121,10 @@ async function servePopularNews(req, res) {
     const response = await supabaseFetch('popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) +
       '&select=trend_date,country,google_query,approx_traffic,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,image_url,daily_rank,created_at,updated_at&order=trend_date.desc,daily_rank.asc&limit=100');
     const rows = await dbJson(response);
-    if (!response.ok) return json(res, { error: 'Popular news is temporarily unavailable.' }, 503);
-    const records = Array.isArray(rows) ? rows : [];
+    if (!response.ok || !Array.isArray(rows)) {
+      return json(res, { error: 'Popular news is temporarily unavailable.' }, 503);
+    }
+    const records = rows;
     if (!records.length) return json(res, { window, stories: [], updated_at: null, date: null });
     const latest = records[0].trend_date;
     const stories = window === '24h'
@@ -126,9 +144,8 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') return json(res, { error: 'Method not allowed.' }, 405);
   res.setHeader('Cache-Control', 'public, max-age=20, s-maxage=45, stale-while-revalidate=120');
-  const now = Date.now(), ip = newsClientIp(req), previous = newsRate.get(ip);
-  if (!previous || now - previous.startedAt >= NEWS_RATE_WINDOW_MS) newsRate.set(ip, { startedAt: now, count: 1 });
-  else { previous.count += 1; if (previous.count > NEWS_RATE_LIMIT) { res.setHeader('Retry-After','60'); return json(res, { error:'Too many news requests. Please try again in a minute.' }, 429); } }
+  const ipLimit = rateLimit(`news:${clientIp(req)}`, NEWS_RATE_LIMIT, NEWS_RATE_WINDOW_MS);
+  if (!ipLimit.allowed) { res.setHeader('Retry-After', String(ipLimit.retryAfter)); return json(res, { error:'Too many news requests. Please try again in a minute.' }, 429); }
   if (req.query?.lang && !['en','ur'].includes(String(req.query.lang))) return json(res, { error:'Unsupported language. Use lang=en or lang=ur.' }, 400);
   if (String(req.query?.popular || '') === '1') return servePopularNews(req, res);
   try {
@@ -152,12 +169,12 @@ module.exports = async (req, res) => {
     if (String(req.query?.datesOnly || '') === '1') {
       const datesResponse = await supabaseFetch('rpc/get_available_news_dates');
       const dateRows = await dbJson(datesResponse);
-      const availableDates = datesResponse.ok && Array.isArray(dateRows)
-        ? dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a))
-        : [];
+      if (!datesResponse.ok || !Array.isArray(dateRows)) {
+        return json(res, { error: 'Available news dates are temporarily unavailable.' }, 503);
+      }
+      const availableDates = dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a));
       return json(res, {posts:[],date:today,requestedDate:today,isLatestAvailable:false,availableDates,language:req.query?.lang==='ur'?'ur':'en'});
     }
-    const select = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
     let queryDate = targetDate;
     const latestDatePromise = !hasExplicitDate
       ? supabaseFetch('rpc/get_latest_complete_news_date')
@@ -166,39 +183,40 @@ module.exports = async (req, res) => {
       ? supabaseFetch('rpc/get_available_news_dates')
       : Promise.resolve(null);
     const [latestDateResponse, datesResponse] = await Promise.all([latestDatePromise, datesPromise]);
+    let availableDates = [];
+    if (datesResponse) {
+      const dateRows = await dbJson(datesResponse);
+      if (!datesResponse.ok || !Array.isArray(dateRows)) {
+        return json(res, { error: 'Available news dates are temporarily unavailable.' }, 503);
+      }
+      availableDates = dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a));
+    }
     if (latestDateResponse) {
       const latestDateRows = await dbJson(latestDateResponse);
-      const latestCompleteDate = latestDateResponse.ok && Array.isArray(latestDateRows)
-        ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
-        : null;
+      if (!latestDateResponse.ok || !Array.isArray(latestDateRows)) {
+        return json(res, { error: 'Latest news edition is temporarily unavailable.' }, 503);
+      }
+      const latestCompleteDate = latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1);
       if (latestCompleteDate) queryDate = latestCompleteDate;
     }
-    let r = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(queryDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`);
-    let data = await dbJson(r);
+    let { response: r, data } = await fetchEditionPosts(queryDate);
     if (!r.ok) return json(res, { error: 'News is temporarily unavailable.' }, 503);
     if (!Array.isArray(data)) data = [];
     let effectiveDate = queryDate;
     if (!hasExplicitDate && data.length !== 5) {
       const latestDateResponse = await supabaseFetch('rpc/get_latest_complete_news_date');
       const latestDateRows = await dbJson(latestDateResponse);
-      const latestCompleteDate = latestDateResponse.ok && Array.isArray(latestDateRows)
-        ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
-        : null;
+      if (!latestDateResponse.ok || !Array.isArray(latestDateRows)) {
+        return json(res, { error: 'Latest news edition is temporarily unavailable.' }, 503);
+      }
+      const latestCompleteDate = latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1);
       if (latestCompleteDate && latestCompleteDate !== queryDate) {
-        const latestResponse = await supabaseFetch(`news_posts?published_on=eq.${encodeURIComponent(latestCompleteDate)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`);
-        const latestRows = await dbJson(latestResponse);
+        const { response: latestResponse, data: latestRows } = await fetchEditionPosts(latestCompleteDate);
         if (latestResponse.ok && Array.isArray(latestRows) && latestRows.length === 5) {
           data = latestRows;
           effectiveDate = latestCompleteDate;
         } else data = [];
       } else data = [];
-    }
-    let availableDates = [];
-    if (includeDates && datesResponse) {
-      const dateRows = await dbJson(datesResponse);
-      if (datesResponse.ok && Array.isArray(dateRows)) {
-        availableDates = dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a));
-      }
     }
     return json(res, {posts:normalizeImages(data),date:effectiveDate,requestedDate:targetDate,isLatestAvailable:effectiveDate!==targetDate,availableDates,language:req.query?.lang==='ur'?'ur':'en'});
   } catch (e) {
