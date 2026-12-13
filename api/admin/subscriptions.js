@@ -20,8 +20,10 @@ module.exports = async (req, res) => {
         `profiles?select=id,display_name,preferred_language&limit=1000`,
         { authHeader }
       );
-      const profiles = profilesRes.ok ? await dbJson(profilesRes) : [];
-      const byId = new Map((Array.isArray(profiles)?profiles:[]).map(p => [p.id, p]));
+      if (!profilesRes.ok) return json(res, { error:'Could not load Premium customer profiles.' }, 503);
+      const profiles = await dbJson(profilesRes);
+      if (!Array.isArray(profiles)) return json(res, { error:'Could not load Premium customer profiles.' }, 503);
+      const byId = new Map(profiles.map(p => [p.id, p]));
       const customers = (Array.isArray(subs)?subs:[]).map(s => ({
         ...s,
         display_name: byId.get(s.user_id)?.display_name || 'Premium user',
