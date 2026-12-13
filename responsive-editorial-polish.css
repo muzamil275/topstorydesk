@@ -194,3 +194,165 @@ html[lang="ur"] body[data-mode="premium"] .premium-mode .premium-card>p{
  font-size:.92rem!important;
  line-height:1.9!important;
 }
+
+
+/* Premium Urdu only - preserve Basic EN/UR and Premium English. */
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode {
+  direction: rtl;
+  text-align: right;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero {
+  direction: rtl;
+  text-align: right;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero h2 {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  font-size: clamp(2.2rem, 4.4vw, 4.8rem) !important;
+  line-height: 1.75 !important;
+  letter-spacing: 0 !important;
+  text-align: right !important;
+  overflow-wrap: anywhere;
+  padding-block: .12em .2em;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero .muted {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  font-size: 1rem !important;
+  line-height: 1.9 !important;
+  letter-spacing: 0 !important;
+  text-align: right !important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-toolbar {
+  direction: rtl;
+  justify-content: flex-start !important;
+  align-items: center;
+  line-height: 1.9 !important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-toolbar span {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  font-size: .82rem !important;
+  line-height: 1.9 !important;
+  letter-spacing: 0 !important;
+  padding: 7px 13px 11px !important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium {
+  direction: rtl !important;
+  flex-direction: row;
+  justify-content: flex-start !important;
+  text-align: right !important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  font-size: .82rem !important;
+  line-height: 1.9 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  min-height: 42px;
+  padding: 5px 13px 9px !important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-grid {
+  direction: rtl;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card {
+  direction: rtl;
+  text-align: right;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .card-top {
+  direction: rtl;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .category {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  font-size: .8rem !important;
+  line-height: 1.9 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card h3,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card h3 a {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  font-size: 1.12rem !important;
+  line-height: 2.05 !important;
+  letter-spacing: 0 !important;
+  text-align: right !important;
+  overflow-wrap: anywhere;
+  padding-block: .1em .18em;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card p,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .news-channel-promo {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  font-size: .98rem !important;
+  line-height: 1.95 !important;
+  letter-spacing: 0 !important;
+  text-align: right !important;
+  overflow-wrap: anywhere;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .card-meta {
+  direction: rtl;
+  justify-content: flex-start;
+  text-align: right;
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  font-size: .78rem !important;
+  line-height: 1.9 !important;
+  letter-spacing: 0 !important;
+  padding-block: 12px 2px;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .premium-tag {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  line-height: 1.9 !important;
+  letter-spacing: 0 !important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-news-pager {
+  direction: rtl;
+  justify-content: center;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-news-pager .news-page {
+  line-height: 1.8 !important;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header .header-tools,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header .mode-switch {
+  direction: rtl;
+}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header .mode-pill,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header #languageToggle,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header #accountButton {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif !important;
+  line-height: 1.8 !important;
+  letter-spacing: 0 !important;
+}
+@media (max-width: 760px) {
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode {
+    text-align: right;
+  }
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero h2 {
+    font-size: clamp(1.8rem, 7vw, 2.65rem) !important;
+    line-height: 1.9 !important;
+    padding-block: .16em .24em;
+  }
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero .muted {
+    font-size: .94rem !important;
+    line-height: 1.95 !important;
+  }
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-toolbar {
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card {
+    padding: 20px 17px 24px !important;
+  }
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card h3 {
+    font-size: 1.08rem !important;
+    line-height: 2.1 !important;
+    margin-block: 12px 10px !important;
+  }
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card p,
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .news-channel-promo {
+    font-size: .94rem !important;
+    line-height: 2 !important;
+  }
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button {
+    min-height: 44px;
+    padding: 6px 12px 10px !important;
+  }
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .card-meta {
+    line-height: 1.95 !important;
+  }
+}
