@@ -121,6 +121,32 @@ async function searchStories(req, res) {
   }
 }
 
+const RELATED_STOP_WORDS = new Set([
+  'the','and','for','with','from','that','this','was','are','has','have','will','into','after','before','about','their','they','them','said','also','over','under','than','then','when','where','which','while','what','who','how','why',
+  'پاکستان','کے','کی','کا','میں','اور','ہے','نے','کو','سے','پر','ایک','یہ','وہ','تھا','تھی','ہیں','ہیں','اس','ان','ہم','آپ'
+]);
+
+function extractStoryKeywords(story) {
+  const tokenize = value => (String(value || '').normalize('NFKC').toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
+  const titleWords = tokenize([story.title_en, story.title_ur].filter(Boolean).join(' '));
+  const excerptWords = tokenize([story.excerpt_en, story.excerpt_ur].filter(Boolean).join(' '));
+  const words = [];
+  const seen = new Set();
+  for (const word of [...titleWords, ...excerptWords]) {
+    if (RELATED_STOP_WORDS.has(word) || seen.has(word)) continue;
+    seen.add(word);
+    words.push(word);
+    if (words.length >= 8) break;
+  }
+  return words;
+}
+
+function keywordMatchCount(story, keywords) {
+  const text = [story.title_en, story.title_ur, story.excerpt_en, story.excerpt_ur]
+    .join(' ').normalize('NFKC').toLocaleLowerCase();
+  return keywords.reduce((count, word) => count + (text.includes(word) ? 1 : 0), 0);
+}
+
 async function relatedStories(req, res) {
   const storyId = String(req.query?.id || '');
   if (!validStoryId(storyId)) return json(res, { error: 'A valid story ID is required.' }, 400);
@@ -137,7 +163,29 @@ async function relatedStories(req, res) {
     const ranked = (Array.isArray(rows) ? rows : []).map(row => ({
       ...row, id: row.post_id, relevance_score: row.relevance
     }));
-    const unique = uniqueRelatedStories(ranked, storyId, 4);
+    let unique = uniqueRelatedStories(ranked, storyId, 4);
+    if (unique.length < 3) {
+      const sourceRows = await dbRequest(
+        'news_posts?id=eq.' + storyId + '&is_published=eq.true&select=title_en,title_ur,excerpt_en,excerpt_ur&limit=1'
+      );
+      const keywords = Array.isArray(sourceRows) && sourceRows.length ? extractStoryKeywords(sourceRows[0]) : [];
+      if (keywords.length) {
+        const query = keywords.slice(0, 5).map(word => '"' + word + '"').join(' OR ');
+        const keywordRows = await dbRequest('rpc/search_news_posts', {
+          method: 'POST',
+          body: JSON.stringify({ p_query: query, p_limit: 20 })
+        });
+        const known = new Set([storyId, ...unique.map(story => String(story.id))]);
+        const candidates = (Array.isArray(keywordRows) ? keywordRows : [])
+          .map(row => {
+            const matches = keywordMatchCount(row, keywords);
+            return { ...row, id: row.post_id, relevance_score: matches * 10 + Number(row.relevance || 0), keyword_matches: matches };
+          })
+          .filter(row => !known.has(String(row.id)) && row.keyword_matches >= Math.min(2, keywords.length));
+        const additions = uniqueRelatedStories(candidates, storyId, 4 - unique.length);
+        unique = unique.concat(additions);
+      }
+    }
     const stories = await enrichStories(unique);
     return json(res, { stories });
   } catch {

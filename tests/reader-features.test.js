@@ -81,20 +81,20 @@ test('related and Most Read use the exact deployed RPC contracts', async () => w
     const value = String(url);
     if (value.includes('/rpc/get_related_news_posts')) {
       assert.deepEqual(JSON.parse(init.body), { p_post_id: '2', p_limit: 4 });
-      return ok([{ post_id: 3, relevance: 5 }, { post_id: 2, relevance: 9 }, { post_id: 4, relevance: 0 }]);
+      return ok([{ post_id: 3, relevance: 5 }, { post_id: 5, relevance: 4 }, { post_id: 6, relevance: 3 }, { post_id: 2, relevance: 9 }, { post_id: 4, relevance: 0 }]);
     }
     if (value.includes('/rpc/get_most_read_news')) {
       assert.deepEqual(JSON.parse(init.body), { p_period: '7d', p_limit: 5 });
       return ok([{ post_id: 7, view_count: 12 }]);
     }
-    if (value.includes('/news_posts?')) return ok([{ id: value.includes('in.(3)') ? 3 : 7, title_en: 'Story', published_on: '2026-12-13' }]);
+    if (value.includes('/news_posts?')) return ok(value.includes('in.(3,5,6)') ? [{ id: 3, title_en: 'Story' }, { id: 5, title_en: 'Story' }, { id: 6, title_en: 'Story' }] : [{ id: 7, title_en: 'Story', published_on: '2026-12-13' }]);
     if (value.includes('/news_post_tags?')) return ok([]);
     throw new Error('Unexpected request ' + url);
   };
   try {
     const related = responseHarness();
     await handler(request('GET', { action: 'related', id: '2' }), related);
-    assert.deepEqual(JSON.parse(related.body).stories.map(story => story.id), [3]);
+    assert.deepEqual(JSON.parse(related.body).stories.map(story => story.id), [3, 5, 6]);
     const most = responseHarness();
     await handler(request('GET', { action: 'most-read', period: '7d' }), most);
     assert.equal(JSON.parse(most.body).stories[0].view_count, 12);
