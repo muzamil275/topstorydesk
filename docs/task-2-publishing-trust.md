@@ -5,7 +5,8 @@ This change adds owner-reviewable publishing pages and a privacy-first newslette
 ## Included
 - `authors.html`: explains that author profiles are withheld until names, roles, biographies, and photos are owner-verified and approved.
 - `editorial-policy.html`: proposed editorial standards. It is explicitly marked as requiring owner review and approval.
-- `data.html`: documents acceptable data-source and chart-disclosure standards. It displays no fabricated figures.
+- `privacy.html`: privacy notice draft covering reader preferences, accounts, payment proofs, and the planned newsletter workflow; it requires publisher approval and configuration verification.
+- `data.html`: includes a static Pakistan CPI infographic sourced to the Pakistan Bureau of Statistics November 2026 release, plus chart-disclosure standards. The page shows the source, reporting period, units, release date and last-checked date.
 - `newsletter.html` and `lib/newsletter.js`: consent capture, rate limiting, random single-use tokens, SHA-256 token hashes, double opt-in, and unsubscribe handling.
 - `database/newsletter-20261214.sql`: additive subscriber table with RLS enabled and no anon/authenticated table privileges.
 
