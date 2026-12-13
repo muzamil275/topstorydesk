@@ -167,9 +167,10 @@ module.exports = async (req, res) => {
     if (String(req.query?.datesOnly || '') === '1') {
       const datesResponse = await supabaseFetch('rpc/get_available_news_dates');
       const dateRows = await dbJson(datesResponse);
-      const availableDates = datesResponse.ok && Array.isArray(dateRows)
-        ? dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a))
-        : [];
+      if (!datesResponse.ok || !Array.isArray(dateRows)) {
+        return json(res, { error: 'Available news dates are temporarily unavailable.' }, 503);
+      }
+      const availableDates = dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a));
       return json(res, {posts:[],date:today,requestedDate:today,isLatestAvailable:false,availableDates,language:req.query?.lang==='ur'?'ur':'en'});
     }
     let queryDate = targetDate;
@@ -182,9 +183,10 @@ module.exports = async (req, res) => {
     const [latestDateResponse, datesResponse] = await Promise.all([latestDatePromise, datesPromise]);
     if (latestDateResponse) {
       const latestDateRows = await dbJson(latestDateResponse);
-      const latestCompleteDate = latestDateResponse.ok && Array.isArray(latestDateRows)
-        ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
-        : null;
+      if (!latestDateResponse.ok || !Array.isArray(latestDateRows)) {
+        return json(res, { error: 'Latest news edition is temporarily unavailable.' }, 503);
+      }
+      const latestCompleteDate = latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1);
       if (latestCompleteDate) queryDate = latestCompleteDate;
     }
     let { response: r, data } = await fetchEditionPosts(queryDate);
@@ -194,9 +196,10 @@ module.exports = async (req, res) => {
     if (!hasExplicitDate && data.length !== 5) {
       const latestDateResponse = await supabaseFetch('rpc/get_latest_complete_news_date');
       const latestDateRows = await dbJson(latestDateResponse);
-      const latestCompleteDate = latestDateResponse.ok && Array.isArray(latestDateRows)
-        ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
-        : null;
+      if (!latestDateResponse.ok || !Array.isArray(latestDateRows)) {
+        return json(res, { error: 'Latest news edition is temporarily unavailable.' }, 503);
+      }
+      const latestCompleteDate = latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1);
       if (latestCompleteDate && latestCompleteDate !== queryDate) {
         const { response: latestResponse, data: latestRows } = await fetchEditionPosts(latestCompleteDate);
         if (latestResponse.ok && Array.isArray(latestRows) && latestRows.length === 5) {

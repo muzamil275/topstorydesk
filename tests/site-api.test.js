@@ -109,6 +109,32 @@ test('published historical editions remain publicly readable in Basic mode', asy
   } finally { global.fetch = original; }
 }));
 
+test('date-list endpoint reports an upstream failure instead of a successful empty list', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  global.fetch = async () => new Response('database unavailable', { status: 503 });
+  try {
+    const res = responseHarness();
+    await handler(request({ datesOnly: '1', lang: 'en' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /dates are temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('latest edition lookup failures do not masquerade as an empty news day', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  global.fetch = async url => {
+    if (String(url).includes('/rpc/get_latest_complete_news_date')) return new Response('database unavailable', { status: 503 });
+    if (String(url).includes('/rpc/get_available_news_dates')) return ok([]);
+    throw new Error('news posts should not be queried after latest-date lookup fails');
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ lang: 'en', includeDates: '0' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /latest news edition is temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
 test('latest complete edition remains publicly readable', async () => withEnv(async () => {
   const handler = require('../api/news'), original = global.fetch;
   const today = karachiDate(), latest = shiftDate(today, -1);
