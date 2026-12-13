@@ -121,8 +121,10 @@ async function servePopularNews(req, res) {
     const response = await supabaseFetch('popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) +
       '&select=trend_date,country,google_query,approx_traffic,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,image_url,daily_rank,created_at,updated_at&order=trend_date.desc,daily_rank.asc&limit=100');
     const rows = await dbJson(response);
-    if (!response.ok) return json(res, { error: 'Popular news is temporarily unavailable.' }, 503);
-    const records = Array.isArray(rows) ? rows : [];
+    if (!response.ok || !Array.isArray(rows)) {
+      return json(res, { error: 'Popular news is temporarily unavailable.' }, 503);
+    }
+    const records = rows;
     if (!records.length) return json(res, { window, stories: [], updated_at: null, date: null });
     const latest = records[0].trend_date;
     const stories = window === '24h'
@@ -181,6 +183,14 @@ module.exports = async (req, res) => {
       ? supabaseFetch('rpc/get_available_news_dates')
       : Promise.resolve(null);
     const [latestDateResponse, datesResponse] = await Promise.all([latestDatePromise, datesPromise]);
+    let availableDates = [];
+    if (datesResponse) {
+      const dateRows = await dbJson(datesResponse);
+      if (!datesResponse.ok || !Array.isArray(dateRows)) {
+        return json(res, { error: 'Available news dates are temporarily unavailable.' }, 503);
+      }
+      availableDates = dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a));
+    }
     if (latestDateResponse) {
       const latestDateRows = await dbJson(latestDateResponse);
       if (!latestDateResponse.ok || !Array.isArray(latestDateRows)) {
@@ -207,13 +217,6 @@ module.exports = async (req, res) => {
           effectiveDate = latestCompleteDate;
         } else data = [];
       } else data = [];
-    }
-    let availableDates = [];
-    if (includeDates && datesResponse) {
-      const dateRows = await dbJson(datesResponse);
-      if (datesResponse.ok && Array.isArray(dateRows)) {
-        availableDates = dateRows.map(row => row?.published_on).filter(Boolean).sort((a, b) => b.localeCompare(a));
-      }
     }
     return json(res, {posts:normalizeImages(data),date:effectiveDate,requestedDate:targetDate,isLatestAvailable:effectiveDate!==targetDate,availableDates,language:req.query?.lang==='ur'?'ur':'en'});
   } catch (e) {
