@@ -96,7 +96,7 @@ async function getTagIdsForSearch(query) {
 }
 
 async function fetchPublishedStoriesForTagIds(tagIds) {
-  const ids = [...new Set((tagIds || []).map(String).filter(id => /^\\d+$/.test(id)))].slice(0, 20);
+  const ids = [...new Set((tagIds || []).map(String).filter(id => /^\d+$/.test(id)))].slice(0, 20);
   if (!ids.length) return [];
   const rows = await dbRequest(
     'news_posts?is_published=eq.true&select=' + STORY_FIELDS +
