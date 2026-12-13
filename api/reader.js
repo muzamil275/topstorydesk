@@ -22,7 +22,13 @@ async function dbRequest(path, init = {}) {
 }
 
 function mapStory(row) {
-  const { post_id: postId, relevance: _relevance, relevance_score: _score, ...rest } = row || {};
+  const {
+    post_id: postId,
+    relevance: _relevance,
+    relevance_score: _score,
+    news_post_tags: _tagLinks,
+    ...rest
+  } = row || {};
   return { ...rest, id: row?.id ?? postId };
 }
 
@@ -72,9 +78,45 @@ async function getTagId(slug) {
   return Array.isArray(rows) && rows.length ? String(rows[0].id) : null;
 }
 
-async function getPostIdsForTag(tagId) {
-  const rows = await dbRequest('news_post_tags?tag_id=eq.' + encodeURIComponent(tagId) + '&select=post_id&limit=500');
-  return [...new Set((Array.isArray(rows) ? rows : []).map(row => String(row.post_id)).filter(validStoryId))];
+async function getTagIdsForSearch(query) {
+  const words = String(query || '').normalize('NFKC').toLocaleLowerCase()
+    .match(/[\\p{L}\\p{N}]+/gu) || [];
+  const slugs = [...new Set([tagSlug(query), ...words.map(tagSlug)]
+    .filter(slug => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)))].slice(0, 12);
+  if (!slugs.length) return [];
+  const filters = [...new Set(slugs.flatMap(slug => [
+    'slug.eq.' + slug,
+    ...(slug.length >= 3 ? ['slug.ilike.*' + slug + '*'] : [])
+  ]))];
+  const rows = await dbRequest(
+    'news_tags?or=(' + filters.join(',') + ')&select=id&limit=20'
+  );
+  return [...new Set((Array.isArray(rows) ? rows : [])
+    .map(row => String(row.id)).filter(id => /^\\d+$/.test(id)))];
+}
+
+async function fetchPublishedStoriesForTagIds(tagIds) {
+  const ids = [...new Set((tagIds || []).map(String).filter(id => /^\\d+$/.test(id)))].slice(0, 20);
+  if (!ids.length) return [];
+  const rows = await dbRequest(
+    'news_posts?is_published=eq.true&select=' + STORY_FIELDS +
+    ',news_post_tags!inner(tag_id)&news_post_tags.tag_id=in.(' + ids.join(',') +
+    ')&order=published_on.desc,daily_rank.asc,id.desc&limit=50'
+  );
+  return (Array.isArray(rows) ? rows : []).map(mapStory);
+}
+
+async function filterStoriesByTag(stories, tagId) {
+  const ids = [...new Set((stories || []).map(story => String(story.id))
+    .filter(validStoryId))];
+  if (!ids.length) return [];
+  const rows = await dbRequest(
+    'news_post_tags?post_id=in.(' + ids.join(',') + ')&tag_id=eq.' +
+    encodeURIComponent(tagId) + '&select=post_id&limit=' + ids.length
+  );
+  const matchingIds = new Set((Array.isArray(rows) ? rows : [])
+    .map(row => String(row.post_id)));
+  return stories.filter(story => matchingIds.has(String(story.id)));
 }
 
 async function searchStories(req, res) {
@@ -97,21 +139,26 @@ async function searchStories(req, res) {
         body: JSON.stringify({ p_query: query, p_limit: 50 })
       });
       stories = (Array.isArray(rows) ? rows : []).map(mapStory);
+
+      // Include stories whose topic tag matches the search text even when the
+      // headline, summary, category, and section do not contain that term.
+      const matchingTagIds = await getTagIdsForSearch(query);
+      if (matchingTagIds.length) {
+        const taggedStories = await fetchPublishedStoriesForTagIds(matchingTagIds);
+        const seen = new Set(stories.map(story => String(story.id)));
+        for (const story of taggedStories) {
+          if (!seen.has(String(story.id))) {
+            seen.add(String(story.id));
+            stories.push(story);
+          }
+        }
+      }
     }
     if (tag) {
       const tagId = await getTagId(tag);
       if (!tagId) stories = [];
-      else {
-        const taggedIds = new Set(await getPostIdsForTag(tagId));
-        if (query) stories = stories.filter(story => taggedIds.has(String(story.id)));
-        else if (taggedIds.size) {
-          const ids = [...taggedIds].slice(0, 50);
-          const rows = await dbRequest(
-            'news_posts?id=in.(' + ids.join(',') + ')&is_published=eq.true&select=' + STORY_FIELDS + '&order=published_on.desc,daily_rank.asc&limit=50'
-          );
-          stories = Array.isArray(rows) ? rows : [];
-        }
-      }
+      else if (query) stories = await filterStoriesByTag(stories, tagId);
+      else stories = await fetchPublishedStoriesForTagIds([tagId]);
     }
     const results = await enrichStories(stories.slice(0, 50));
     res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
@@ -256,7 +303,12 @@ function tagSlug(value) {
 }
 
 async function saveTags(req, res) {
-  const user = await requireUser(req, res);
+  let user;
+  try {
+    user = await requireUser(req, res);
+  } catch {
+    return json(res, { error: 'Owner verification is temporarily unavailable.' }, 503);
+  }
   if (!user) return;
   if (!isOwner(user)) return json(res, { error: 'Owner access required.' }, 403);
   const storyId = String(req.query?.id || '');
@@ -300,7 +352,8 @@ async function saveTags(req, res) {
       });
       desiredIds = [...new Set((Array.isArray(saved) ? saved : []).map(row => String(row.id)))];
       if (desiredIds.length !== rows.length) throw new Error('Topic tags could not be saved.');
-      const relations = desiredIds.map(tagId => ({ post_id: Number(storyId), tag_id: Number(tagId) }));
+      // Keep bigint identifiers as decimal strings to avoid Number precision loss.
+      const relations = desiredIds.map(tagId => ({ post_id: storyId, tag_id: tagId }));
       await dbRequest('news_post_tags', {
         method: 'POST',
         authHeader,
@@ -326,10 +379,18 @@ module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   const action = String(req.query?.action || '');
-  if (action === 'search' && req.method === 'GET') return searchStories(req, res);
-  if (action === 'related' && req.method === 'GET') return relatedStories(req, res);
-  if (action === 'most-read' && req.method === 'GET') return mostRead(req, res);
-  if (action === 'view' && req.method === 'POST') return recordView(req, res);
-  if (action === 'tags' && req.method === 'PUT') return saveTags(req, res);
-  return json(res, { error: 'Reader endpoint not found.' }, 404);
+  const routes = {
+    search: { method: 'GET', handler: searchStories },
+    related: { method: 'GET', handler: relatedStories },
+    'most-read': { method: 'GET', handler: mostRead },
+    view: { method: 'POST', handler: recordView },
+    tags: { method: 'PUT', handler: saveTags }
+  };
+  const route = routes[action];
+  if (!route) return json(res, { error: 'Reader endpoint not found.' }, 404);
+  if (req.method !== route.method) {
+    res.setHeader('Allow', route.method + ', OPTIONS');
+    return json(res, { error: 'Method not allowed.' }, 405);
+  }
+  return route.handler(req, res);
 };
