@@ -21,8 +21,7 @@ module.exports = async (req, res) => {
       // the owner dashboard depend on a nonexistent optional profile relation.
       const customers = subs.map(s => ({
         ...s,
-        display_name: 'Premium user',
-        preferred_language: 'en'
+        display_name: s.user_id ? `User ${String(s.user_id).slice(0, 8)}` : 'Premium user'
       }));
       const counts = customers.reduce((a,s) => { a.total++; a[s.status] = (a[s.status]||0)+1; return a; }, { total:0, active:0, provisional:0, cancelled:0, expired:0, pending:0 });
       return json(res, { customers, counts });
