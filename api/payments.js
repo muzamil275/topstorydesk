@@ -42,6 +42,6 @@ module.exports = async (req, res) => {
     } catch (error) {
       return json(res, { error: error.message || 'Payment submission failed. Please try again.' }, 500);
     }
-  } catch (e) { return json(res, { error: e.message || 'Payment submission failed. Please try again.' }, 500); }
+  } catch (e) { const status = e?.statusCode === 413 ? 413 : e?.statusCode === 400 ? 400 : 500; return json(res, { error: e.message || 'Payment submission failed. Please try again.' }, status); }
 };
 module.exports.config = { api: { bodyParser: false } };
