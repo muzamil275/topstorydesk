@@ -80,7 +80,7 @@ async function getTagId(slug) {
 
 async function getTagIdsForSearch(query) {
   const words = String(query || '').normalize('NFKC').toLocaleLowerCase()
-    .match(/[\\p{L}\\p{N}]+/gu) || [];
+    .match(/[\p{L}\p{N}]+/gu) || [];
   const slugs = [...new Set([tagSlug(query), ...words.map(tagSlug)]
     .filter(slug => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)))].slice(0, 12);
   if (!slugs.length) return [];
@@ -92,7 +92,7 @@ async function getTagIdsForSearch(query) {
     'news_tags?or=(' + filters.join(',') + ')&select=id&limit=20'
   );
   return [...new Set((Array.isArray(rows) ? rows : [])
-    .map(row => String(row.id)).filter(id => /^\\d+$/.test(id)))];
+    .map(row => String(row.id)).filter(id => /^\d+$/.test(id)))];
 }
 
 async function fetchPublishedStoriesForTagIds(tagIds) {
@@ -170,7 +170,7 @@ async function searchStories(req, res) {
 
 const RELATED_STOP_WORDS = new Set([
   'the','and','for','with','from','that','this','was','are','has','have','will','into','after','before','about','their','they','them','said','also','over','under','than','then','when','where','which','while','what','who','how','why',
-  'پاکستان','کے','کی','کا','میں','اور','ہے','نے','کو','سے','پر','ایک','یہ','وہ','تھا','تھی','ہیں','ہیں','اس','ان','ہم','آپ'
+  'پاکستان','کے','کی','کا','میں','اور','ہے','نے','کو','سے','پر','ایک','یہ','وہ','تھا','تھی','ہیں','اس','ان','ہم','آپ'
 ]);
 
 function extractStoryKeywords(story) {
