@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
-const newsletter = require('../api/newsletter');
+const newsletter = require('../lib/newsletter');
 
 function responseHarness() {
   return {
