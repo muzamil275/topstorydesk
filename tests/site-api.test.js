@@ -251,3 +251,44 @@ test('Popular News rejects a malformed successful database payload instead of re
     assert.match(JSON.parse(res.body).error, /popular news is temporarily unavailable/i);
   } finally { global.fetch = original; }
 }));
+
+
+test('user Premium cancellation calls the secured ownership-checking RPC', async () => withEnv(async () => {
+  const handler = require('../api/subscription'), original = global.fetch, requests = [];
+  const expiry = '2027-01-15T00:00:00.000Z';
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    requests.push({ url: value, method: init.method || 'GET', authorization: new Headers(init.headers || {}).get('Authorization') });
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'customer-id', email: 'customer@example.test' });
+    if (value.includes('/rest/v1/subscriptions?')) return ok([{ id: 9, plan: 'premium', status: 'active', access_ends_at: expiry }]);
+    if (value.endsWith('/rest/v1/rpc/cancel_own_subscription')) return ok([{ status: 'cancelled', access_ends_at: expiry }]);
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'POST', query: {}, headers: { authorization: 'Bearer customer-token' } }, res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.status, 'cancelled');
+    assert.equal(data.access_ends_at, expiry);
+    assert.ok(requests.some(item => item.url.endsWith('/rest/v1/rpc/cancel_own_subscription') && item.method === 'POST' && item.authorization === 'Bearer customer-token'));
+    assert.equal(requests.some(item => item.url.includes('/rest/v1/subscriptions?id=eq.') && item.method === 'PATCH'), false);
+  } finally { global.fetch = original; }
+}));
+
+test('user Premium cancellation does not report success when the cancellation RPC returns no row', async () => withEnv(async () => {
+  const handler = require('../api/subscription'), original = global.fetch;
+  global.fetch = async (url) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'customer-id', email: 'customer@example.test' });
+    if (value.includes('/rest/v1/subscriptions?')) return ok([{ id: 9, plan: 'premium', status: 'active', access_ends_at: '2027-01-15T00:00:00.000Z' }]);
+    if (value.endsWith('/rest/v1/rpc/cancel_own_subscription')) return ok([]);
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'POST', query: {}, headers: { authorization: 'Bearer customer-token' } }, res);
+    assert.equal(res.statusCode, 409);
+    assert.match(JSON.parse(res.body).error, /could not be cancelled/i);
+  } finally { global.fetch = original; }
+}));
