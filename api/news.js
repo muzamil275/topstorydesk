@@ -193,6 +193,7 @@ module.exports = async (req, res) => {
     }
     if (!hasExplicitDate && latestCompleteDate) queryDate = latestCompleteDate;
     if (hasExplicitDate && targetDate < today && targetDate !== latestCompleteDate) {
+      res.setHeader('Cache-Control', 'private, no-store');
       const user = await requireUser(req, res);
       if (!user) return;
       if (!isOwner(user)) {
@@ -210,7 +211,6 @@ module.exports = async (req, res) => {
           && subscription.access_ends_at && new Date(subscription.access_ends_at).getTime() > Date.now());
         if (!active) return json(res, { error: 'Premium access is required.' }, 403);
       }
-      res.setHeader('Cache-Control', 'private, no-store');
     }
     let { response: r, data } = await fetchEditionPosts(queryDate);
     if (!r.ok) return json(res, { error: 'News is temporarily unavailable.' }, 503);
