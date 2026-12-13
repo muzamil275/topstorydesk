@@ -219,3 +219,35 @@ test('owner Premium dashboard uses the deployed schema without a nonexistent pro
     assert.equal(requests.some(url => url.includes('/profiles?')), false);
   } finally { global.fetch = original; }
 }));
+
+
+test('normal news requests fail closed when available archive dates cannot be loaded', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const latest = shiftDate(karachiDate(), -1);
+  global.fetch = async url => {
+    const value = String(url);
+    if (value.includes('/rpc/get_latest_complete_news_date')) return ok([{ published_on: latest }]);
+    if (value.includes('/rpc/get_available_news_dates')) return new Response('database unavailable', { status: 503 });
+    throw new Error('News posts should not be queried after archive date lookup fails');
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ lang: 'en' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /available news dates are temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('Popular News rejects a malformed successful database payload instead of returning an empty feed', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  global.fetch = async url => {
+    if (String(url).includes('/rest/v1/popular_news?')) return ok({ message: 'unexpected object response' });
+    throw new Error('Unexpected request ' + url);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ popular: '1', window: '24h' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /popular news is temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
