@@ -170,7 +170,7 @@ async function relatedStories(req, res) {
       );
       const keywords = Array.isArray(sourceRows) && sourceRows.length ? extractStoryKeywords(sourceRows[0]) : [];
       if (keywords.length) {
-        const query = keywords.slice(0, 5).map(word => '"' + word + '"').join(' OR ');
+        const query = keywords.slice(0, 4).map(word => '"' + word.slice(0, 20) + '"').join(' OR ');
         const keywordRows = await dbRequest('rpc/search_news_posts', {
           method: 'POST',
           body: JSON.stringify({ p_query: query, p_limit: 20 })
@@ -280,11 +280,18 @@ async function saveTags(req, res) {
     const existingIds = (Array.isArray(existing) ? existing : []).map(row => String(row.tag_id));
     let desiredIds = [];
     if (tags.length) {
-      const rows = tags.map(label => ({
-        slug: tagSlug(label),
-        label_en: label,
-        label_ur: /[\u0600-\u06ff]/i.test(label) ? label : null
-      }));
+      const rowsBySlug = new Map();
+      for (const label of tags) {
+        const slug = tagSlug(label);
+        if (!rowsBySlug.has(slug)) {
+          rowsBySlug.set(slug, {
+            slug,
+            label_en: label,
+            label_ur: /[\u0600-\u06ff]/i.test(label) ? label : null
+          });
+        }
+      }
+      const rows = [...rowsBySlug.values()];
       const saved = await dbRequest('news_tags?on_conflict=slug', {
         method: 'POST',
         authHeader,
