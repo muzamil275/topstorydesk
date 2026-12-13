@@ -1,4 +1,4 @@
-const { json, cors, requireUser, isOwner, supabaseFetch, dbJson, getEnv } = require('../../lib/api');
+const { json, cors, requireUser, isOwner, supabaseFetch, dbJson, getEnv, addCalendarMonths } = require('../../lib/api');
 module.exports = async (req, res) => {
   cors(req, res); if (req.method === 'OPTIONS') return res.status(204).end();
   const authHeader = req.headers.authorization || '';
@@ -30,8 +30,7 @@ module.exports = async (req, res) => {
       if (currentSub && ['active','provisional','cancelled'].includes(currentSub.status) && currentSub.access_ends_at && new Date(currentSub.access_ends_at).getTime() > now.getTime()) {
         return json(res,{error:'This user already has unexpired Premium access.'},409);
       }
-      const ends=new Date(now);
-      ends.setMonth(ends.getMonth()+months);
+      const ends=addCalendarMonths(now, months);
       const body={plan:'premium',status:'active',access_ends_at:ends.toISOString(),updated_at:now.toISOString()};
       const sub = currentSub
         ? await supabaseFetch(`subscriptions?id=eq.${encodeURIComponent(currentSub.id)}`,{method:'PATCH',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})
@@ -48,7 +47,7 @@ module.exports = async (req, res) => {
 
     }
     if(req.method==='GET'){
-      const found=await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=proof_path&limit=1`,{authHeader}); const payment=found.ok?(await dbJson(found))[0]:null; if(!payment?.proof_path)return json(res,{error:'Proof not found.'},404); const env=getEnv(); const path=String(payment.proof_path).split('/').map(encodeURIComponent).join('/'); const file=await fetch(`${env.SUPABASE_URL}/storage/v1/object/payment-proofs/${path}`,{headers:{apikey:env.SUPABASE_KEY,Authorization:authHeader}}); if(!file.ok)return json(res,{error:'Proof file not found.'},404); res.statusCode=200; res.setHeader('Content-Type',file.headers.get('content-type')||'application/octet-stream'); res.setHeader('Content-Disposition','inline'); return res.end(Buffer.from(await file.arrayBuffer()));
+      const found=await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=proof_path&limit=1`,{authHeader}); const payment=found.ok?(await dbJson(found))[0]:null; if(!payment?.proof_path)return json(res,{error:'Proof not found.'},404); const env=getEnv(); const path=String(payment.proof_path).split('/').map(encodeURIComponent).join('/'); const file=await fetch(`${env.SUPABASE_URL}/storage/v1/object/payment-proofs/${path}`,{headers:{apikey:env.SUPABASE_KEY,Authorization:authHeader}}); if(!file.ok)return json(res,{error:'Proof file not found.'},404); const contentType=String(file.headers.get('content-type')||'').toLowerCase(); if(!['image/jpeg','image/png','application/pdf'].includes(contentType))return json(res,{error:'Unsupported proof file type.'},415); res.statusCode=200; res.setHeader('Cache-Control','private, no-store'); res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Content-Type',contentType); res.setHeader('Content-Disposition',contentType==='application/pdf'?'attachment':'inline'); return res.end(Buffer.from(await file.arrayBuffer()));
     }
     return json(res,{error:'Method not allowed.'},405);
   } catch(e){ return json(res,{error:e.message||'Payment request failed.'},500); }
