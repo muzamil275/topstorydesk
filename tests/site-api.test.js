@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
-const { addCalendarMonths, parseRequestBody, karachiDate } = require('../lib/api');
+const { addCalendarMonths, parseRequestBody, karachiDate, safeUrl } = require('../lib/api');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
 
 function responseHarness() {
@@ -102,3 +102,10 @@ test('latest complete edition remains publicly readable', async () => withEnv(as
     assert.equal(JSON.parse(res.body).posts[0].id, 102);
   } finally { global.fetch = original; }
 }));
+
+test('external URL validation rejects non-HTTPS and credential-bearing URLs', () => {
+  assert.equal(safeUrl('https://dawn.com/news'), 'https://dawn.com/news');
+  assert.equal(safeUrl('http://dawn.com/news'), null);
+  assert.equal(safeUrl('https://trusted.example@evil.example/news'), null);
+  assert.equal(safeUrl('https://user:password@dawn.com/news'), null);
+});
