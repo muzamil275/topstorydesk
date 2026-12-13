@@ -109,3 +109,25 @@ test('external URL validation rejects non-HTTPS and credential-bearing URLs', ()
   assert.equal(safeUrl('https://trusted.example@evil.example/news'), null);
   assert.equal(safeUrl('https://user:password@dawn.com/news'), null);
 });
+
+test('owner Premium dashboard uses the deployed schema without a nonexistent profiles table', async () => withEnv(async () => {
+  const handler = require('../api/admin/subscriptions'), original = global.fetch, requests = [];
+  global.fetch = async url => {
+    const value = String(url);
+    requests.push(value);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/rest/v1/subscriptions?select=id,user_id')) {
+      return ok([{ id: 7, user_id: 'customer-id', plan: 'premium', status: 'active', access_ends_at: '2027-01-01T00:00:00Z', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: {}, headers: { authorization: 'Bearer owner-token', 'x-real-ip': 'owner-test' } }, res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.customers[0].display_name, 'Premium user');
+    assert.equal(data.counts.active, 1);
+    assert.equal(requests.some(url => url.includes('/profiles?')), false);
+  } finally { global.fetch = original; }
+}));
