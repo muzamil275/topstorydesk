@@ -64,6 +64,6 @@ test('public publisher and image links are restricted to HTTPS in every card ren
 
 test('Premium manager escapes apostrophes and never labels an absent subscription active', () => {
   const manager = read('premium-management-v2.js');
-  assert.match(manager, /"'"\s*:\s*'&#39;'/);
+  assert.ok(manager.includes(`"'":'&#39;'`));
   assert.match(manager, /Premium access is not active\./);
 });
