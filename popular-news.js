@@ -5,7 +5,7 @@ const grid=document.getElementById("popularNewsGrid"),status=document.getElement
 const state={window:"24h",lang:document.documentElement.lang||"en"};
 let requestSequence=0;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'?url.href:''}catch{return''}};
+const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return''}};
 function applyLabels() {
  const ur = state.lang === "ur";
  root.querySelector(".popular-news-kicker").textContent = ur ? "گوگل سرچ ٹرینڈز" : "SEARCH TRENDS";
