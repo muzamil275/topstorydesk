@@ -12,12 +12,19 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "topstorydesk\\.vercel\\.app"
-        }
-      ],
+      "has": [{ "type": "host", "value": "topstorydesk\\.vercel\\.app" }],
+      "destination": "https://topstorydesk.tech/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "paknewsdesk\\.vercel\\.app" }],
+      "destination": "https://topstorydesk.tech/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "punjabi-news-workspace\\.vercel\\.app" }],
       "destination": "https://topstorydesk.tech/:path*",
       "permanent": true
     }
