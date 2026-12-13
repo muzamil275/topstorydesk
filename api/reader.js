@@ -295,11 +295,12 @@ async function recordView(req, res) {
 }
 
 function tagSlug(value) {
-  const ascii = value.normalize('NFKD').toLowerCase()
+  const normalized = value.normalize('NFKC').trim().toLowerCase();
+  const ascii = normalized.normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return (ascii || 'tag-' + crypto.createHash('sha256').update(value.toLowerCase()).digest('hex').slice(0, 16)).slice(0, 80);
+  return (ascii || 'tag-' + crypto.createHash('sha256').update(normalized).digest('hex').slice(0, 16)).slice(0, 80);
 }
 
 async function saveTags(req, res) {
