@@ -19,12 +19,12 @@
   const safeImageUrl = value => {
     const url = String(value || '');
     if (/^\/api\/news-image(?:\?|$)/.test(url)) return url;
-    try { return new URL(url).protocol === 'https:' ? url : ''; } catch { return ''; }
+    try { const parsed = new URL(url); return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : ''; } catch { return ''; }
   };
   const safeSourceUrl = value => {
     try {
       const url = new URL(String(value || ''));
-      return url.protocol === 'https:' ? url.href : '';
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
     } catch { return ''; }
   };
   const formatDate = value => value ? new Date(`${value}T12:00:00`).toLocaleDateString(
