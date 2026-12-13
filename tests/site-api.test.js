@@ -386,3 +386,28 @@ test('owner news list rejects malformed successful database payloads', async () 
     assert.equal(res.statusCode, 503);
   } finally { global.fetch = original; }
 }));
+
+test('24-hour Popular News does not present an older weekly snapshot as current', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const staleDate = shiftDate(karachiDate(), -2);
+  global.fetch = async url => {
+    if (String(url).includes('/rest/v1/popular_news?')) return ok([{
+      trend_date: staleDate, country: 'Pakistan', google_query: 'stale trend',
+      category: 'Pakistan', title_en: 'Old trend', title_ur: 'پرانا رجحان',
+      excerpt_en: 'Old summary', excerpt_ur: 'پرانا خلاصہ',
+      source_name: 'Dawn', source_url: 'https://dawn.com/story',
+      image_url: null, daily_rank: 1, created_at: staleDate + 'T08:00:00Z',
+      updated_at: staleDate + 'T08:00:00Z', approx_traffic: '10K'
+    }]);
+    throw new Error('Unexpected request ' + url);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ popular: '1', window: '24h' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(data.stories, []);
+    assert.equal(data.date, null);
+    assert.equal(data.updated_at, null);
+  } finally { global.fetch = original; }
+}));

@@ -118,7 +118,7 @@ async function servePopularNews(req, res) {
   if (!['24h', '7d'].includes(window)) return json(res, { error: 'Use window=24h or window=7d.' }, 400);
   try {
     const today = karachiDate(), start = popularShiftDate(today, -6);
-    const response = await supabaseFetch('popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) +
+    const response = await supabaseFetch('popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) + '&trend_date=lte.' + encodeURIComponent(today) +
       '&select=trend_date,country,google_query,approx_traffic,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,image_url,daily_rank,created_at,updated_at&order=trend_date.desc,daily_rank.asc&limit=100');
     const rows = await dbJson(response);
     if (!response.ok || !Array.isArray(rows)) {
@@ -127,13 +127,18 @@ async function servePopularNews(req, res) {
     const records = rows;
     if (!records.length) return json(res, { window, stories: [], updated_at: null, date: null });
     const latest = records[0].trend_date;
+    const currentRecords = records.filter(row => row.trend_date === today);
+    if (window === '24h' && !currentRecords.length) {
+      return json(res, { window, stories: [], updated_at: null, date: null, range_start: today, range_end: today });
+    }
+    const relevantRecords = window === '24h' ? currentRecords : records;
     const stories = window === '24h'
-      ? records.filter(row => row.trend_date === latest).sort((a, b) => Number(a.daily_rank) - Number(b.daily_rank))
+      ? currentRecords.sort((a, b) => Number(a.daily_rank) - Number(b.daily_rank))
         .slice(0, 5).map(row => ({ ...row, countries: [row.country], trend_count: 1 }))
       : aggregatePopularNews(records);
-    const timestamp = records.reduce((max, row) => Math.max(max, Date.parse(row.updated_at || row.created_at || '') || 0), 0);
-    return json(res, { window, stories, date: latest, updated_at: timestamp ? new Date(timestamp).toISOString() : null,
-      range_start: window === '7d' ? start : latest, range_end: latest });
+    const timestamp = relevantRecords.reduce((max, row) => Math.max(max, Date.parse(row.updated_at || row.created_at || '') || 0), 0);
+    return json(res, { window, stories, date: window === '24h' ? today : latest, updated_at: timestamp ? new Date(timestamp).toISOString() : null,
+      range_start: window === '7d' ? start : today, range_end: window === '7d' ? latest : today });
   } catch (error) {
     return json(res, { error: error.message || 'Popular news request failed.' }, 500);
   }

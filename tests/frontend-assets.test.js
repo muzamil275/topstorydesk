@@ -97,3 +97,17 @@ test('empty reader searches are validated in the UI before making an API request
   assert.match(reader, /if \(!query && !tag\)/);
   assert.match(reader, /Enter a search term or choose a topic/);
 });
+
+test('Premium access state uses the subscription object returned by /api/me', () => {
+  const app = read('app.js');
+  assert.match(app, /active:Boolean\(d\.user\?\.isOwner\|\|d\.subscription\?\.active\)/);
+  assert.doesNotMatch(app, /d\.sub\?\.active/);
+});
+
+test('sitemap last-modified dates are never in the future', () => {
+  const sitemap = read('sitemap.xml');
+  const today = new Date().toISOString().slice(0, 10);
+  const dates = [...sitemap.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(match => match[1]);
+  assert.ok(dates.length > 0, 'sitemap should contain last-modified dates');
+  for (const date of dates) assert.ok(date <= today, 'future sitemap date: ' + date);
+});
