@@ -1,0 +1,280 @@
+const crypto = require('crypto');
+const { json, cors, supabaseFetch, dbJson, requireUser, isOwner } = require('../lib/api');
+const {
+  normalizeTags, searchTerm, uniqueRelatedStories, validMostReadPeriod,
+  validStoryId, isObviousBot
+} = require('../lib/reader-features');
+const { clientIp, rateLimit } = require('../lib/rate-limit');
+
+const COOKIE_NAME = 'topstorydesk_reader';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+const STORY_FIELDS = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
+
+async function dbRequest(path, init = {}) {
+  const response = await supabaseFetch(path, init);
+  const data = await dbJson(response);
+  if (!response.ok) {
+    const error = new Error(data?.message || data?.hint || 'Reader data is temporarily unavailable.');
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+function mapStory(row) {
+  const { post_id: postId, relevance: _relevance, relevance_score: _score, ...rest } = row || {};
+  return { ...rest, id: row?.id ?? postId };
+}
+
+async function attachTags(stories, authHeader) {
+  if (!stories.length) return stories;
+  const ids = [...new Set(stories.map(story => String(story.id)).filter(validStoryId))];
+  if (!ids.length) return stories.map(story => ({ ...story, tags: [] }));
+  const rows = await dbRequest(
+    'news_post_tags?post_id=in.(' + ids.join(',') + ')&select=post_id,news_tags(slug,label_en,label_ur)',
+    authHeader ? { authHeader } : {}
+  );
+  const byPost = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const nested = row.news_tags;
+    const tag = Array.isArray(nested) ? nested[0] : nested;
+    if (!tag?.slug) continue;
+    const key = String(row.post_id);
+    if (!byPost.has(key)) byPost.set(key, []);
+    byPost.get(key).push({ slug: tag.slug, label_en: tag.label_en, label_ur: tag.label_ur || null });
+  }
+  return stories.map(story => ({ ...story, tags: byPost.get(String(story.id)) || [] }));
+}
+
+async function enrichStories(rows, authHeader) {
+  const mapped = (Array.isArray(rows) ? rows : []).map(mapStory)
+    .filter(story => validStoryId(String(story.id || '')));
+  if (!mapped.length) return [];
+  const ids = [...new Set(mapped.map(story => String(story.id)))];
+  const fullRows = await dbRequest(
+    'news_posts?id=in.(' + ids.join(',') + ')&is_published=eq.true&select=' + STORY_FIELDS,
+    authHeader ? { authHeader } : {}
+  );
+  const fullById = new Map((Array.isArray(fullRows) ? fullRows : []).map(story => [String(story.id), story]));
+  const merged = mapped.map(story => ({ ...(fullById.get(String(story.id)) || {}), ...story }));
+  return attachTags(merged, authHeader);
+}
+
+function getTagSlug(req) {
+  if (req.query?.tag === undefined || req.query?.tag === '') return '';
+  if (typeof req.query.tag !== 'string') return null;
+  const tag = req.query.tag.trim();
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag) && tag.length <= 80 ? tag : null;
+}
+
+async function getTagId(slug) {
+  const rows = await dbRequest('news_tags?slug=eq.' + encodeURIComponent(slug) + '&select=id&limit=1');
+  return Array.isArray(rows) && rows.length ? String(rows[0].id) : null;
+}
+
+async function getPostIdsForTag(tagId) {
+  const rows = await dbRequest('news_post_tags?tag_id=eq.' + encodeURIComponent(tagId) + '&select=post_id&limit=500');
+  return [...new Set((Array.isArray(rows) ? rows : []).map(row => String(row.post_id)).filter(validStoryId))];
+}
+
+async function searchStories(req, res) {
+  const limit = rateLimit('reader-search:' + clientIp(req), 40, 60_000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, { error: 'Too many searches. Please try again in a minute.' }, 429);
+  }
+  const query = searchTerm(typeof req.query?.q === 'string' ? req.query.q : '');
+  const tag = getTagSlug(req);
+  if (req.query?.q && !query) return json(res, { error: 'Search must be 100 characters or fewer.' }, 400);
+  if (tag === null) return json(res, { error: 'Choose a valid topic tag.' }, 400);
+  if (!query && !tag) return json(res, { error: 'Enter a search term or choose a topic.' }, 400);
+
+  try {
+    let stories = [];
+    if (query) {
+      const rows = await dbRequest('rpc/search_news_posts', {
+        method: 'POST',
+        body: JSON.stringify({ p_query: query, p_limit: 50 })
+      });
+      stories = (Array.isArray(rows) ? rows : []).map(mapStory);
+    }
+    if (tag) {
+      const tagId = await getTagId(tag);
+      if (!tagId) stories = [];
+      else {
+        const taggedIds = new Set(await getPostIdsForTag(tagId));
+        if (query) stories = stories.filter(story => taggedIds.has(String(story.id)));
+        else if (taggedIds.size) {
+          const ids = [...taggedIds].slice(0, 50);
+          const rows = await dbRequest(
+            'news_posts?id=in.(' + ids.join(',') + ')&is_published=eq.true&select=' + STORY_FIELDS + '&order=published_on.desc,daily_rank.asc&limit=50'
+          );
+          stories = Array.isArray(rows) ? rows : [];
+        }
+      }
+    }
+    const results = await enrichStories(stories.slice(0, 50));
+    res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
+    return json(res, { query, tag, stories: results });
+  } catch {
+    return json(res, { error: 'Search is temporarily unavailable.' }, 503);
+  }
+}
+
+async function relatedStories(req, res) {
+  const storyId = String(req.query?.id || '');
+  if (!validStoryId(storyId)) return json(res, { error: 'A valid story ID is required.' }, 400);
+  const limit = rateLimit('reader-related:' + clientIp(req), 60, 60_000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, { error: 'Too many requests. Please try again in a minute.' }, 429);
+  }
+  try {
+    const rows = await dbRequest('rpc/get_related_news_posts', {
+      method: 'POST',
+      body: JSON.stringify({ p_post_id: storyId, p_limit: 4 })
+    });
+    const ranked = (Array.isArray(rows) ? rows : []).map(row => ({
+      ...row, id: row.post_id, relevance_score: row.relevance
+    }));
+    const unique = uniqueRelatedStories(ranked, storyId, 4);
+    const stories = await enrichStories(unique);
+    return json(res, { stories });
+  } catch {
+    return json(res, { error: 'Related stories are temporarily unavailable.' }, 503);
+  }
+}
+
+async function mostRead(req, res) {
+  const period = validMostReadPeriod(String(req.query?.period || '24h'));
+  if (!period) return json(res, { error: 'Use period=24h, 7d, or all.' }, 400);
+  const limit = rateLimit('most-read:' + clientIp(req), 60, 60_000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, { error: 'Too many requests. Please try again in a minute.' }, 429);
+  }
+  try {
+    const rows = await dbRequest('rpc/get_most_read_news', {
+      method: 'POST',
+      body: JSON.stringify({ p_period: period, p_limit: 5 })
+    });
+    const stories = await enrichStories(Array.isArray(rows) ? rows : []);
+    res.setHeader('Cache-Control', 'public, max-age=20, s-maxage=45, stale-while-revalidate=120');
+    return json(res, { period, stories });
+  } catch {
+    return json(res, { error: 'Most Read is temporarily unavailable.' }, 503);
+  }
+}
+
+function cookieValue(req) {
+  const cookies = String(req.headers.cookie || '').split(';');
+  const item = cookies.find(value => value.trim().startsWith(COOKIE_NAME + '='));
+  const value = item?.trim().slice(COOKIE_NAME.length + 1);
+  return value && /^[A-Za-z0-9_-]{40,60}$/.test(value) ? value : null;
+}
+
+async function recordView(req, res) {
+  if (isObviousBot(req.headers['user-agent'])) return json(res, { recorded: false }, 202);
+  const storyId = String(req.body?.storyId || '');
+  if (!validStoryId(storyId)) return json(res, { error: 'A valid story ID is required.' }, 400);
+  const limit = rateLimit('reader-view:' + clientIp(req), 30, 60_000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, { error: 'Too many view requests.' }, 429);
+  }
+  let visitorId = cookieValue(req);
+  if (!visitorId) {
+    visitorId = crypto.randomBytes(32).toString('base64url');
+    res.setHeader('Set-Cookie', COOKIE_NAME + '=' + visitorId + '; Max-Age=' + COOKIE_MAX_AGE + '; Path=/api/reader; HttpOnly; Secure; SameSite=Lax');
+  }
+  try {
+    const visitorHash = crypto.createHash('sha256').update(visitorId).digest('hex');
+    const recorded = await dbRequest('rpc/record_news_post_view', {
+      method: 'POST',
+      body: JSON.stringify({ p_post_id: storyId, p_visitor_hash: visitorHash })
+    });
+    return json(res, { recorded: recorded === true });
+  } catch {
+    return json(res, { error: 'View collection is temporarily unavailable.' }, 503);
+  }
+}
+
+function tagSlug(value) {
+  const ascii = value.normalize('NFKD').toLowerCase()
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return (ascii || 'tag-' + crypto.createHash('sha256').update(value.toLowerCase()).digest('hex').slice(0, 16)).slice(0, 80);
+}
+
+async function saveTags(req, res) {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  if (!isOwner(user)) return json(res, { error: 'Owner access required.' }, 403);
+  const storyId = String(req.query?.id || '');
+  const tags = normalizeTags(req.body?.tags);
+  if (!validStoryId(storyId) || !tags) {
+    return json(res, { error: 'Provide a valid story ID and up to 10 valid tags.' }, 422);
+  }
+  const authHeader = req.headers.authorization;
+  try {
+    const published = await dbRequest(
+      'news_posts?id=eq.' + storyId + '&is_published=eq.true&select=id&limit=1',
+      { authHeader }
+    );
+    if (!Array.isArray(published) || !published.length) {
+      return json(res, { error: 'Published story not found.' }, 404);
+    }
+    const existing = await dbRequest(
+      'news_post_tags?post_id=eq.' + storyId + '&select=tag_id',
+      { authHeader }
+    );
+    const existingIds = (Array.isArray(existing) ? existing : []).map(row => String(row.tag_id));
+    let desiredIds = [];
+    if (tags.length) {
+      const rows = tags.map(label => ({
+        slug: tagSlug(label),
+        label_en: label,
+        label_ur: /[\u0600-\u06ff]/i.test(label) ? label : null
+      }));
+      const saved = await dbRequest('news_tags?on_conflict=slug', {
+        method: 'POST',
+        authHeader,
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(rows)
+      });
+      desiredIds = [...new Set((Array.isArray(saved) ? saved : []).map(row => String(row.id)))];
+      if (desiredIds.length !== rows.length) throw new Error('Topic tags could not be saved.');
+      const relations = desiredIds.map(tagId => ({ post_id: Number(storyId), tag_id: Number(tagId) }));
+      await dbRequest('news_post_tags', {
+        method: 'POST',
+        authHeader,
+        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify(relations)
+      });
+    }
+    const staleIds = existingIds.filter(id => !desiredIds.includes(id));
+    if (staleIds.length) {
+      await dbRequest(
+        'news_post_tags?post_id=eq.' + storyId + '&tag_id=in.(' + staleIds.join(',') + ')',
+        { method: 'DELETE', authHeader }
+      );
+    }
+    const updated = await attachTags([{ id: storyId }], authHeader);
+    return json(res, { ok: true, tags: updated[0]?.tags || [] });
+  } catch {
+    return json(res, { error: 'Story tags could not be updated.' }, 503);
+  }
+}
+
+module.exports = async (req, res) => {
+  cors(req, res);
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  const action = String(req.query?.action || '');
+  if (action === 'search' && req.method === 'GET') return searchStories(req, res);
+  if (action === 'related' && req.method === 'GET') return relatedStories(req, res);
+  if (action === 'most-read' && req.method === 'GET') return mostRead(req, res);
+  if (action === 'view' && req.method === 'POST') return recordView(req, res);
+  if (action === 'tags' && req.method === 'PUT') return saveTags(req, res);
+  return json(res, { error: 'Reader endpoint not found.' }, 404);
+};

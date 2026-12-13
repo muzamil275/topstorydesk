@@ -59,7 +59,7 @@ function normalizeImages(posts) {
     return {
       ...story,
       image_url: isHttpsImage && !isGeneratedImage ? storedImage : null,
-      tags: Array.isArray(relatedTags) ? relatedTags.map(tag => tag.tag).filter(Boolean) : []
+      tags: Array.isArray(relatedTags) ? relatedTags.map(row => Array.isArray(row.news_tags) ? row.news_tags[0] : row.news_tags).filter(tag => tag?.slug).map(tag => ({ slug: tag.slug, label_en: tag.label_en, label_ur: tag.label_ur || null })) : []
     };
   });
 }
@@ -67,7 +67,7 @@ function normalizeImages(posts) {
 async function fetchEditionPosts(date) {
   const fields = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
   const query = select => `news_posts?published_on=eq.${encodeURIComponent(date)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`;
-  let response = await supabaseFetch(query(`${fields},news_post_tags(tag)`));
+  let response = await supabaseFetch(query(`${fields},news_post_tags(news_tags(slug,label_en,label_ur))`));
   let data = await dbJson(response);
   const error = `${data?.message || ''} ${data?.details || ''}`;
   if (!response.ok && /news_post_tags/i.test(error)) {

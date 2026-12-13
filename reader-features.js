@@ -13,6 +13,8 @@
   }[char]));
   const titleOf = story => language() === 'ur' ? story.title_ur : story.title_en;
   const excerptOf = story => language() === 'ur' ? story.excerpt_ur : story.excerpt_en;
+  const tagSlug = tag => typeof tag === 'string' ? tag : String(tag?.slug || '');
+  const tagText = tag => typeof tag === 'string' ? tag : (language() === 'ur' ? tag?.label_ur || tag?.label_en || tag?.slug : tag?.label_en || tag?.label_ur || tag?.slug);
   const safeImageUrl = value => {
     const url = String(value || '');
     if (/^\/api\/news-image(?:\?|$)/.test(url)) return url;
@@ -140,7 +142,7 @@
     grid.setAttribute('aria-busy', 'true');
     status.textContent = word('Loading readership…', 'قارئین کے اعداد و شمار لوڈ ہو رہے ہیں…');
     try {
-      const response = await fetch(`${api}/most-read?period=${encodeURIComponent(state.period)}`, { cache: 'no-store' });
+      const response = await fetch(`${api}/reader?action=most-read&period=${encodeURIComponent(state.period)}`, { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Most Read is temporarily unavailable.');
       renderMostRead(data);
@@ -195,7 +197,7 @@
     if (query) params.set('q', query);
     if (tag) params.set('tag', tag);
     try {
-      const response = await fetch(`${api}/search?${params}`, { cache: 'no-store' });
+      const response = await fetch(`${api}/reader?action=search&${params}`, { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Search is temporarily unavailable.');
       status.textContent = '';
@@ -247,10 +249,10 @@
       <div class="reader-story-meta"><span>${esc(story.category)}</span><time>${esc(date)}</time></div>
       <h2 id="readerStoryTitle">${esc(titleOf(story))}</h2>
       <p class="reader-story-excerpt">${esc(excerptOf(story))}</p>
-      ${tags.length ? `<div class="reader-story-tags" aria-label="${esc(word('Topics', 'موضوعات'))}">${tags.map(tag => `<button type="button" data-reader-tag="${esc(tag)}">${esc(tag)}</button>`).join('')}</div>` : ''}
+      ${tags.length ? `<div class="reader-story-tags" aria-label="${esc(word('Topics', 'موضوعات'))}">${tags.map(tag => `<button type="button" data-reader-tag="${esc(tagSlug(tag))}">${esc(tagText(tag))}</button>`).join('')}</div>` : ''}
       ${safeSourceUrl(story.source_url) ? `<a class="reader-story-source" href="${esc(safeSourceUrl(story.source_url))}" target="_blank" rel="noopener noreferrer">${esc(story.source_name || word('Read source', 'اصل خبر پڑھیں'))} ↗</a>` : ''}
       ${window.__PNW_PREMIUM_ACCESS?.owner ? `<details class="reader-tag-editor"><summary>${esc(word('Manage story tags', 'خبر کے ٹیگز تبدیل کریں'))}</summary>
-        <form><label>${esc(word('Comma-separated topic tags', 'کاما سے الگ موضوعاتی ٹیگز'))}<input name="tags" maxlength="420" value="${esc(tags.join(', '))}"></label>
+        <form><label>${esc(word('Comma-separated topic tags', 'کاما سے الگ موضوعاتی ٹیگز'))}<input name="tags" maxlength="420" value="${esc(tags.map(tag => typeof tag === 'string' ? tag : (tag.label_en || tag.label_ur || tag.slug)).join(', '))}"></label>
         <button class="secondary" type="submit">${esc(word('Save tags', 'ٹیگز محفوظ کریں'))}</button><span role="status"></span></form></details>` : ''}
       <section class="reader-related" aria-labelledby="readerRelatedHeading"><h3 id="readerRelatedHeading">${esc(word('Related stories', 'متعلقہ خبریں'))}</h3>
         <div class="reader-related-content"><p>${esc(word('Finding related stories…', 'متعلقہ خبریں تلاش ہو رہی ہیں…'))}</p></div></section>
@@ -267,7 +269,7 @@
       const newTags = String(new FormData(editor).get('tags') || '').split(',').map(tag => tag.trim()).filter(Boolean);
       const token = localStorage.getItem('pnw_token') || '';
       try {
-        const response = await fetch(`${api}/admin/news-tags?id=${encodeURIComponent(story.id)}`, {
+        const response = await fetch(`${api}/reader?action=tags&id=${encodeURIComponent(story.id)}`, {
           method: 'PUT',
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
           body: JSON.stringify({ tags: newTags })
@@ -280,13 +282,13 @@
         message.textContent = word('Could not save tags.', 'ٹیگز محفوظ نہیں ہو سکے۔');
       }
     });
-    fetch(`${api}/reader-view`, {
+    fetch(`${api}/reader?action=view`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ storyId: story.id })
     }).catch(() => {});
     try {
-      const response = await fetch(`${api}/related?id=${encodeURIComponent(story.id)}`, { cache: 'no-store' });
+      const response = await fetch(`${api}/reader?action=related&id=${encodeURIComponent(story.id)}`, { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Could not load related stories.');
       const content = modal.querySelector('.reader-related-content');

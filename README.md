@@ -34,4 +34,4 @@ Separate reading mode for active Premium subscribers and the owner. Access is ch
 
 Public browser configuration lives in `config.js`. Server-only environment variables belong in the Vercel project environment and must not be committed to Git.
 
-Apply `database/reader-features.sql` before enabling reader discovery. Configure `SUPABASE_SERVICE_ROLE_KEY` only as a server-side Vercel environment variable; it is required for anonymous view collection and owner tag management and must never be exposed to the browser. Existing stories are left untagged until an owner adds topics.
+The additive reader schema is already applied to the active TopStoryDesk Supabase project through migrations `20261213095639` and `20261213095706`. The reader API now targets those exact deployed tables and RPCs. It uses a first-party HttpOnly reader cookie and SHA-256 visitor hash, and does not require a service-role key. Owner-only topic management uses the signed-in owner session and existing Supabase RLS policies. Existing stories remain untagged until the owner assigns topics. No additional Supabase migration is run as part of this code fix.
