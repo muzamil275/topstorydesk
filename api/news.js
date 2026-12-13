@@ -1,4 +1,4 @@
-const { json, cors, supabaseFetch, dbJson, karachiDate, requireUser, isOwner } = require('../lib/api');
+const { json, cors, supabaseFetch, dbJson, karachiDate } = require('../lib/api');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
 
 const LIVE_IMAGES = {
@@ -171,46 +171,19 @@ module.exports = async (req, res) => {
       return json(res, {posts:[],date:today,requestedDate:today,isLatestAvailable:false,availableDates,language:req.query?.lang==='ur'?'ur':'en'});
     }
     let queryDate = targetDate;
-    // The latest complete edition remains public. Older editions require an
-    // authenticated Premium account; enforce this at the API, not only in UI.
-    const needsLatestDate = !hasExplicitDate || targetDate < today;
-    const latestDatePromise = needsLatestDate
+    const latestDatePromise = !hasExplicitDate
       ? supabaseFetch('rpc/get_latest_complete_news_date')
       : Promise.resolve(null);
     const datesPromise = includeDates
       ? supabaseFetch('rpc/get_available_news_dates')
       : Promise.resolve(null);
     const [latestDateResponse, datesResponse] = await Promise.all([latestDatePromise, datesPromise]);
-    let latestCompleteDate = null;
     if (latestDateResponse) {
       const latestDateRows = await dbJson(latestDateResponse);
-      if (latestDateResponse.ok && Array.isArray(latestDateRows)) {
-        latestCompleteDate = latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1) || null;
-      }
-      if (hasExplicitDate && targetDate < today && !latestDateResponse.ok) {
-        return json(res, { error: 'Historical edition access could not be verified. Please try again.' }, 503);
-      }
-    }
-    if (!hasExplicitDate && latestCompleteDate) queryDate = latestCompleteDate;
-    if (hasExplicitDate && targetDate < today && targetDate !== latestCompleteDate) {
-      res.setHeader('Cache-Control', 'private, no-store');
-      const user = await requireUser(req, res);
-      if (!user) return;
-      if (!isOwner(user)) {
-        const authHeader = req.headers.authorization || '';
-        const subscriptionResponse = await supabaseFetch(
-          `subscriptions?user_id=eq.${encodeURIComponent(user.id)}&select=status,access_ends_at&limit=1`,
-          { authHeader }
-        );
-        if (!subscriptionResponse.ok) {
-          return json(res, { error: 'Premium access could not be verified. Please try again.' }, 503);
-        }
-        const subscriptions = await dbJson(subscriptionResponse);
-        const subscription = Array.isArray(subscriptions) ? subscriptions[0] : null;
-        const active = Boolean(subscription && ['active', 'provisional', 'cancelled'].includes(subscription.status)
-          && subscription.access_ends_at && new Date(subscription.access_ends_at).getTime() > Date.now());
-        if (!active) return json(res, { error: 'Premium access is required.' }, 403);
-      }
+      const latestCompleteDate = latestDateResponse.ok && Array.isArray(latestDateRows)
+        ? latestDateRows.map(row => row?.published_on).filter(Boolean).sort().at(-1)
+        : null;
+      if (latestCompleteDate) queryDate = latestCompleteDate;
     }
     let { response: r, data } = await fetchEditionPosts(queryDate);
     if (!r.ok) return json(res, { error: 'News is temporarily unavailable.' }, 503);
