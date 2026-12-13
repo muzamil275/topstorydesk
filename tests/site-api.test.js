@@ -292,3 +292,42 @@ test('user Premium cancellation does not report success when the cancellation RP
     assert.match(JSON.parse(res.body).error, /could not be cancelled/i);
   } finally { global.fetch = original; }
 }));
+
+
+test('generated news image reports database outages as temporary service errors', async () => withEnv(async () => {
+  const handler = require('../api/news-image'), original = global.fetch;
+  global.fetch = async () => new Response('database unavailable', { status: 503 });
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: { id: '123' }, headers: {} }, res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
+
+test('generated news image still reports a genuinely missing story as 404', async () => withEnv(async () => {
+  const handler = require('../api/news-image'), original = global.fetch;
+  global.fetch = async () => ok([]);
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: { id: '123' }, headers: {} }, res);
+    assert.equal(res.statusCode, 404);
+  } finally { global.fetch = original; }
+}));
+
+test('owner payment proof distinguishes missing files from storage outages', async () => withEnv(async () => {
+  const handler = require('../api/admin/payment'), original = global.fetch;
+  global.fetch = async (url) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/rest/v1/payments?id=eq.55')) return ok([{ proof_path: 'customer-id/proof.pdf' }]);
+    if (value.includes('/storage/v1/object/payment-proofs/')) return new Response('storage unavailable', { status: 503 });
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({ method: 'GET', query: { id: '55' }, headers: { authorization: 'Bearer owner-token' } }, res);
+    assert.equal(res.statusCode, 503);
+    assert.match(JSON.parse(res.body).error, /storage is temporarily unavailable/i);
+  } finally { global.fetch = original; }
+}));
