@@ -4,8 +4,9 @@
   const root = document.getElementById('modalRoot');
   const api = '/api';
   const stories = new Map();
-  const storiesByTitle = new Map();
   const state = { period: '24h', tag: '' };
+  let searchRequestSeq = 0;
+  let mostReadRequestSeq = 0;
   const language = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
   const word = (en, ur) => language() === 'ur' ? ur : en;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -87,8 +88,8 @@
     section.querySelector('[data-most-read-kicker]').textContent = word('TOPSTORYDESK READERS', 'ٹاپ اسٹوری ڈیسک کے قارئین');
     section.querySelector('#mostReadHeading').textContent = word('Most Read', 'سب سے زیادہ پڑھی گئیں');
     section.querySelector('[data-most-read-subtitle]').textContent = word(
-      'Ranked by verified TopStoryDesk readership, separate from search trends.',
-      'ٹاپ اسٹوری ڈیسک کے قارئین کی بنیاد پر، سرچ ٹرینڈز سے الگ۔'
+      'Based on recorded TopStoryDesk article views, separate from search trends.',
+      'ٹاپ اسٹوری ڈیسک پر ریکارڈ کیے گئے خبروں کے ویوز، سرچ ٹرینڈز سے الگ۔'
     );
     section.querySelector('[data-most-read-period="24h"]').textContent = word('24 hours', '24 گھنٹے');
     section.querySelector('[data-most-read-period="7d"]').textContent = word('7 days', '7 دن');
@@ -137,6 +138,7 @@
     const section = document.getElementById('mostReadSection');
     if (!section) return;
     updateMostReadLabels();
+    const requestId = ++mostReadRequestSeq;
     const grid = section.querySelector('.most-read-grid');
     const status = section.querySelector('.most-read-status');
     grid.setAttribute('aria-busy', 'true');
@@ -145,13 +147,15 @@
       const response = await fetch(`${api}/reader?action=most-read&period=${encodeURIComponent(state.period)}`, { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Most Read is temporarily unavailable.');
+      if (requestId !== mostReadRequestSeq || !section.isConnected) return;
       renderMostRead(data);
       status.textContent = '';
     } catch (error) {
+      if (requestId !== mostReadRequestSeq || !section.isConnected) return;
       grid.innerHTML = `<div class="most-read-empty" role="alert">${esc(word('Most Read is temporarily unavailable.', 'سب سے زیادہ پڑھی گئی خبریں عارضی طور پر دستیاب نہیں۔'))}</div>`;
       status.textContent = '';
     } finally {
-      grid.setAttribute('aria-busy', 'false');
+      if (requestId === mostReadRequestSeq && section.isConnected) grid.setAttribute('aria-busy', 'false');
     }
   }
 
@@ -189,6 +193,7 @@
   }
 
   async function runSearch(modal, query, tag = '') {
+    const requestId = ++searchRequestSeq;
     const results = modal.querySelector('.reader-search-results');
     const status = modal.querySelector('.reader-search-status');
     results.innerHTML = '';
@@ -200,9 +205,11 @@
       const response = await fetch(`${api}/reader?action=search&${params}`, { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Search is temporarily unavailable.');
+      if (requestId !== searchRequestSeq || !modal.isConnected) return;
       status.textContent = '';
       renderResults(modal, data.stories || []);
     } catch (error) {
+      if (requestId !== searchRequestSeq || !modal.isConnected) return;
       status.textContent = '';
       results.innerHTML = `<p class="reader-search-error" role="alert">${esc(word('Search failed. Please try again.', 'تلاش ناکام رہی، دوبارہ کوشش کریں۔'))}</p>`;
     }
@@ -304,16 +311,13 @@
     if (story) openStory(story);
   }
 
-  function storyKey(title) {
-    return String(title || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
-  }
-
   function attachRenderedCards() {
-    const cards = document.querySelectorAll('#newsGrid .news-card');
+    const cards = document.querySelectorAll('#newsGrid .news-card[data-news-post-id]');
     cards.forEach(card => {
-      const story = storiesByTitle.get(storyKey(card.querySelector('h3')?.textContent));
+      const id = String(card.dataset.newsPostId || '');
+      const story = stories.get(id);
       if (!story) return;
-      card.dataset.readerStory = String(story.id);
+      card.dataset.readerStory = id;
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', `${word('Read story: ', 'خبر پڑھیں: ')}${titleOf(story)}`);
@@ -326,8 +330,6 @@
     posts.forEach(story => {
       if (!story?.id) return;
       stories.set(String(story.id), story);
-      storiesByTitle.set(storyKey(story.title_en), story);
-      storiesByTitle.set(storyKey(story.title_ur), story);
     });
     attachRenderedCards();
   }
