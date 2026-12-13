@@ -5,6 +5,7 @@ const {
   validStoryId, isObviousBot
 } = require('../lib/reader-features');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
+const newsletterHandler = require('../lib/newsletter');
 
 const COOKIE_NAME = 'topstorydesk_reader';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
@@ -388,7 +389,8 @@ module.exports = async (req, res) => {
     related: { method: 'GET', handler: relatedStories },
     'most-read': { method: 'GET', handler: mostRead },
     view: { method: 'POST', handler: recordView },
-    tags: { method: 'PUT', handler: saveTags }
+    tags: { method: 'PUT', handler: saveTags },
+    newsletter: { method: 'POST', handler: newsletterHandler }
   };
   const route = routes[action];
   if (!route) return json(res, { error: 'Reader endpoint not found.' }, 404);
