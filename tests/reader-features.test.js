@@ -41,6 +41,7 @@ test('bilingual search calls deployed RPC and returns source details plus tag la
       assert.deepEqual(JSON.parse(init.body), { p_query: 'پاکستان کی خبر', p_limit: 50 });
       return ok([{ post_id: 8, title_ur: 'پاکستان کی خبر', relevance: 0.8 }]);
     }
+    if (String(url).includes('/news_tags?or=')) return ok([]);
     if (String(url).includes('/news_posts?')) return ok([{ id: 8, title_en: 'Pakistan story', title_ur: 'پاکستان کی خبر', source_name: 'Dawn', source_url: 'https://dawn.com/story', published_on: '2026-12-13' }]);
     if (String(url).includes('/news_post_tags?')) return ok([{ post_id: 8, news_tags: { slug: 'pakistan', label_en: 'Pakistan', label_ur: 'پاکستان' } }]);
     throw new Error('Unexpected request ' + url);
@@ -62,8 +63,9 @@ test('topic search filters against the existing tag relation', async () => withE
   global.fetch = async url => {
     const value = String(url);
     if (value.includes('/rpc/search_news_posts')) return ok([{ post_id: 8 }, { post_id: 9 }]);
+    if (value.includes('/news_tags?or=')) return ok([]);
     if (value.includes('/news_tags?slug=')) return ok([{ id: 4 }]);
-    if (value.includes('/news_post_tags?tag_id=')) return ok([{ post_id: 9 }]);
+    if (value.includes('/news_post_tags?post_id=in.(8,9)&tag_id=')) return ok([{ post_id: 9 }]);
     if (value.includes('/news_posts?')) return ok([{ id: 9, title_en: 'Cricket story', published_on: '2026-12-13' }]);
     if (value.includes('/news_post_tags?post_id=')) return ok([]);
     throw new Error('Unexpected request ' + value);
@@ -134,3 +136,117 @@ test('obvious bots never reach the view RPC', async () => {
     assert.deepEqual(JSON.parse(res.body), { recorded: false });
   } finally { global.fetch = original; }
 });
+
+
+test('free-text search also finds stories through topic tags', async () => withEnv(async () => {
+  const handler = require('../api/reader'), original = global.fetch;
+  const requests = [];
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    requests.push(value);
+    if (value.includes('/rpc/search_news_posts')) return ok([]);
+    if (value.includes('/news_tags?or=')) {
+      assert.equal((value.match(/slug\.eq\./g) || []).length, 3);
+      return ok([{ id: '4' }]);
+    }
+    if (value.includes('news_post_tags!inner(tag_id)')) {
+      assert.match(value, /news_post_tags\.tag_id=in\.\(4\)/);
+      return ok([{ id: '22', title_en: 'Pakistan cricket update', title_ur: 'پاکستان کرکٹ اپ ڈیٹ', category: 'Sports', published_on: '2026-12-13', news_post_tags: [{ tag_id: '4' }] }]);
+    }
+    if (value.includes('/news_posts?id=in.(22)')) {
+      return ok([{ id: '22', title_en: 'Pakistan cricket update', title_ur: 'پاکستان کرکٹ اپ ڈیٹ', category: 'Sports', published_on: '2026-12-13' }]);
+    }
+    if (value.includes('/news_post_tags?post_id=in.(22)')) {
+      return ok([{ post_id: '22', news_tags: { slug: 'cricket', label_en: 'Cricket', label_ur: 'کرکٹ' } }]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request('GET', { action: 'search', q: 'پاکستان کرکٹ' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(data.stories.map(story => String(story.id)), ['22']);
+    assert.equal(data.stories[0].tags[0].slug, 'cricket');
+  } finally { global.fetch = original; }
+}));
+
+test('tag-only discovery queries all matching published stories without a fixed 500-link cutoff', async () => withEnv(async () => {
+  const handler = require('../api/reader'), original = global.fetch;
+  let relationQuery = '';
+  global.fetch = async (url) => {
+    const value = String(url);
+    if (value.includes('/news_tags?slug=')) return ok([{ id: '4' }]);
+    if (value.includes('news_post_tags!inner(tag_id)')) {
+      relationQuery = value;
+      return ok([{ id: '15', title_en: 'Cricket', category: 'Sports', published_on: '2026-12-13' }]);
+    }
+    if (value.includes('/news_posts?id=in.(15)')) return ok([{ id: '15', title_en: 'Cricket', category: 'Sports', published_on: '2026-12-13' }]);
+    if (value.includes('/news_post_tags?post_id=in.(15)')) return ok([]);
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request('GET', { action: 'search', tag: 'cricket' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(JSON.parse(res.body).stories.map(story => String(story.id)), ['15']);
+    assert.match(relationQuery, /news_post_tags!inner/);
+    assert.match(relationQuery, /limit=50/);
+    assert.doesNotMatch(relationQuery, /limit=500/);
+  } finally { global.fetch = original; }
+}));
+
+test('owner tag saving preserves bigint IDs without JavaScript Number coercion', async () => withEnv(async () => {
+  const handler = require('../api/reader'), original = global.fetch;
+  const postId = '9223372036854775807', tagId = '9007199254740993';
+  let insertedRelations = null;
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.includes('/news_posts?id=eq.' + postId)) return ok([{ id: postId }]);
+    if (value.includes('/news_post_tags?post_id=eq.' + postId)) return ok([]);
+    if (value.includes('/news_tags?on_conflict=slug')) {
+      const input = JSON.parse(init.body);
+      return ok(input.map(row => ({ id: tagId, ...row })));
+    }
+    if (value.endsWith('/news_post_tags') && init.method === 'POST') {
+      insertedRelations = JSON.parse(init.body);
+      return new Response(null, { status: 204 });
+    }
+    if (value.includes('/news_post_tags?post_id=in.(' + postId + ')')) {
+      return ok([{ post_id: postId, news_tags: { slug: 'mathematics', label_en: 'Mathematics' } }]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request('PUT', { action: 'tags', id: postId }, { tags: ['Mathematics'] }, { authorization: 'Bearer owner-token' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(insertedRelations, [{ post_id: postId, tag_id: tagId }]);
+    assert.deepEqual(JSON.parse(res.body).tags.map(tag => tag.slug), ['mathematics']);
+  } finally { global.fetch = original; }
+}));
+
+test('known reader actions return 405 for the wrong HTTP method', async () => {
+  const handler = require('../api/reader');
+  const res = responseHarness();
+  await handler(request('POST', { action: 'search' }), res);
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.headers.allow, 'GET, OPTIONS');
+}));
+
+test('empty reader search returns a real empty result set', async () => withEnv(async () => {
+  const handler = require('../api/reader'), original = global.fetch;
+  global.fetch = async (url) => {
+    const value = String(url);
+    if (value.includes('/rpc/search_news_posts')) return ok([]);
+    if (value.includes('/news_tags?or=')) return ok([]);
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request('GET', { action: 'search', q: 'nonexistentterm' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(JSON.parse(res.body).stories, []);
+  } finally { global.fetch = original; }
+}));
