@@ -18,18 +18,8 @@ jobs:
       - name: Report Node.js version
         run: node --version
 
-      - name: Check JavaScript syntax
-        run: |
-          node --check api/reader.js
-          node --check api/news.js
-          node --check app.js
-          node --check lib/api.js
-          node --check lib/rate-limit.js
-          node --check lib/reader-features.js
-          node --check reader-features.js
-          node --check workspace-fixes.js
-          node --check sw.js
-          node --check tests/reader-features.test.js
+      - name: Check syntax of every tracked JavaScript source file
+        run: find . -type d -name node_modules -prune -o -type f -name '*.js' -print0 | xargs -0 -n1 node --check
 
-      - name: Run reader feature regression tests
-        run: node --test tests/reader-features.test.js
+      - name: Run all API and reader regression tests
+        run: node --test tests/*.test.js
