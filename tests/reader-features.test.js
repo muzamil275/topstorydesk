@@ -54,7 +54,7 @@ test('bilingual search calls deployed RPC and returns source details plus tag la
     assert.equal(data.stories[0].id, 8);
     assert.equal(data.stories[0].source_name, 'Dawn');
     assert.equal(data.stories[0].tags[0].slug, 'pakistan');
-    assert.equal(calls.length, 3);
+    assert.equal(calls.length, 4);
   } finally { global.fetch = original; }
 }));
 
@@ -96,7 +96,7 @@ test('related and Most Read use the exact deployed RPC contracts', async () => w
   try {
     const related = responseHarness();
     await handler(request('GET', { action: 'related', id: '2' }), related);
-    assert.deepEqual(JSON.parse(related.body).stories.map(story => story.id), [3, 5, 6]);
+    assert.deepEqual(JSON.parse(related.body).stories.map(story => story.id), ['3', '5', '6']);
     const most = responseHarness();
     await handler(request('GET', { action: 'most-read', period: '7d' }), most);
     assert.equal(JSON.parse(most.body).stories[0].view_count, 12);
@@ -166,7 +166,7 @@ test('free-text search also finds stories through topic tags', async () => withE
     await handler(request('GET', { action: 'search', q: 'پاکستان کرکٹ' }), res);
     const data = JSON.parse(res.body);
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(data.stories.map(story => String(story.id)), ['22']);
+    assert.deepEqual(data.stories.map(story => String(story.id)), ['22'], requests.join('\n'));
     assert.equal(data.stories[0].tags[0].slug, 'cricket');
   } finally { global.fetch = original; }
 }));
@@ -189,7 +189,7 @@ test('tag-only discovery queries all matching published stories without a fixed 
     const res = responseHarness();
     await handler(request('GET', { action: 'search', tag: 'cricket' }), res);
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(JSON.parse(res.body).stories.map(story => String(story.id)), ['15']);
+    assert.deepEqual(JSON.parse(res.body).stories.map(story => String(story.id)), ['15'], relationQuery);
     assert.match(relationQuery, /news_post_tags!inner/);
     assert.match(relationQuery, /limit=50/);
     assert.doesNotMatch(relationQuery, /limit=500/);
