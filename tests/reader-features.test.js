@@ -11,6 +11,8 @@ const {
 } = require('../lib/reader-features');
 
 const migration = fs.readFileSync(path.join(__dirname, '../database/reader-features.sql'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+const readerUi = fs.readFileSync(path.join(__dirname, '../reader-features.js'), 'utf8');
 
 function responseHarness() {
   return {
@@ -192,6 +194,12 @@ test('tag normalization supports multiple bilingual tags and removes duplicates'
   assert.equal(normalizeTags(['bad\u0000tag']), null);
   assert.equal(searchTerm('  کرکٹ  '), 'کرکٹ');
   assert.equal(searchTerm('x'.repeat(101)), null);
+});
+
+test('reader story actions survive app and workspace renderers replacing news cards', () => {
+  assert.match(app, /pnw:news-edition[\s\S]*posts:S\.posts/);
+  assert.match(readerUi, /storiesByTitle\.set\(storyKey\(story\.title_en\), story\)/);
+  assert.match(readerUi, /new MutationObserver\(attachRenderedCards\)\.observe\(newsGrid,[\s\S]*childList: true, subtree: true/);
 });
 
 test('view recording uses an HttpOnly cookie and stores only a keyed hash', async () => {

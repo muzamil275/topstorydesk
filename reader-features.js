@@ -4,6 +4,7 @@
   const root = document.getElementById('modalRoot');
   const api = '/api';
   const stories = new Map();
+  const storiesByTitle = new Map();
   const state = { period: '24h', tag: '' };
   const language = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
   const word = (en, ur) => language() === 'ur' ? ur : en;
@@ -301,20 +302,32 @@
     if (story) openStory(story);
   }
 
-  function attachEditionStories(event) {
-    const posts = event.detail?.posts;
+  function storyKey(title) {
+    return String(title || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+  }
+
+  function attachRenderedCards() {
     const cards = document.querySelectorAll('#newsGrid .news-card');
-    if (!Array.isArray(posts)) return;
-    posts.forEach((story, index) => {
-      if (!story?.id) return;
-      stories.set(String(story.id), story);
-      const card = cards[index];
-      if (!card) return;
+    cards.forEach(card => {
+      const story = storiesByTitle.get(storyKey(card.querySelector('h3')?.textContent));
+      if (!story) return;
       card.dataset.readerStory = String(story.id);
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', `${word('Read story: ', 'خبر پڑھیں: ')}${titleOf(story)}`);
     });
+  }
+
+  function attachEditionStories(event) {
+    const posts = event.detail?.posts;
+    if (!Array.isArray(posts)) return;
+    posts.forEach(story => {
+      if (!story?.id) return;
+      stories.set(String(story.id), story);
+      storiesByTitle.set(storyKey(story.title_en), story);
+      storiesByTitle.set(storyKey(story.title_ur), story);
+    });
+    attachRenderedCards();
   }
 
   document.addEventListener('click', event => {
@@ -332,6 +345,10 @@
     openStoryFromId(card.dataset.readerStory);
   });
   window.addEventListener('pnw:news-edition', attachEditionStories);
+  const newsGrid = document.getElementById('newsGrid');
+  if (newsGrid) new MutationObserver(attachRenderedCards).observe(newsGrid, {
+    childList: true, subtree: true
+  });
   new MutationObserver(updateLanguageLabels).observe(document.documentElement, {
     attributes: true, attributeFilter: ['lang']
   });
