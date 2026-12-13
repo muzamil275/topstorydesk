@@ -14,7 +14,9 @@ module.exports = async (req, res) => {
       const rows = await dbJson(found);
       const sub = rows[0] || null;
       const paymentsFound = await supabaseFetch(`payments?user_id=eq.${encodeURIComponent(user.id)}&select=id,method,transaction_id,amount,status,created_at,reviewed_at&order=created_at.desc&limit=20`, { authHeader });
-      const payments = paymentsFound.ok ? await dbJson(paymentsFound) : [];
+      if (!paymentsFound.ok) return json(res, { error:'Could not load payment history. Please retry.' }, 503);
+      const payments = await dbJson(paymentsFound);
+      if (!Array.isArray(payments)) return json(res, { error:'Could not load payment history. Please retry.' }, 503);
       if (isOwner(user)) return json(res, { owner:true, subscription:{plan:'premium',status:'active',access_ends_at:null,active:true,owner:true}, payments:Array.isArray(payments)?payments:[] });
       const active = Boolean(sub && ['active','provisional','cancelled'].includes(sub.status) && sub.access_ends_at && new Date(sub.access_ends_at).getTime() > Date.now());
       return json(res, { owner:false, subscription:sub ? {...sub,active}:null, payments:Array.isArray(payments)?payments:[] });
