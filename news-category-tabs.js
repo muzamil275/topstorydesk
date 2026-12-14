@@ -23,7 +23,7 @@ const grids=[
 const selected={basic:'latest',premium:'latest'};
 const pages={basic:1,premium:1};
 const selectedDates={basic:'',premium:''};
-const MIN_CATEGORY_DATE='2026-09-04';
+const MIN_CATEGORY_DATE='2026-09-01';
 const karachiToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const validCategoryDate=value=>{const p=String(value||'').split('-').map(Number);if(p.length!==3)return false;const d=new Date(Date.UTC(p[0],p[1]-1,p[2]));return d.getUTCFullYear()===p[0]&&d.getUTCMonth()===p[1]-1&&d.getUTCDate()===p[2];};
 let initialized=false,requestSeq=0;
@@ -78,7 +78,7 @@ function syncNavigation(){
   const isPremium=el.id==='pnwPremiumDateSearch';
   const item=isPremium?grids[1]:grids[0];
   const section=sectionFor(item);
-  const visible=activeGrid().id===item.id&&(section==='latest'||(isPremium&&section==='archive'));
+  const visible=activeGrid().id==='basic'&&section==='latest'&&!isPremium;
   el.style.setProperty('display',visible?'':'none','important');
  });
  document.body.dataset.newsSection=sectionFor(activeGrid());
@@ -185,7 +185,7 @@ function makeCategoryDateControls(item){
  const searchLabel=ur()?'تلاش':'Search';const clearLabel=ur()?'تاریخ ہٹائیں':'Clear date';
  wrap.innerHTML='<label>'+dateLabel+'<input type="date" min="'+MIN_CATEGORY_DATE+'" max="'+karachiToday()+'"></label><button type="button" class="secondary" data-category-date-search>'+searchLabel+'</button><button type="button" class="text-button" data-category-date-clear>'+clearLabel+'</button>';
  grid.parentNode.insertBefore(wrap,grid);const input=wrap.querySelector('input');
- wrap.querySelector('[data-category-date-search]').addEventListener('click',()=>{const date=input.value;if(!date)return;if(!validCategoryDate(date)||date<MIN_CATEGORY_DATE||date>karachiToday()){input.setCustomValidity(ur()?'4 ستمبر 2026 سے آج تک کی درست تاریخ منتخب کریں۔':'Choose a valid date from 4 September 2026 through today.');input.reportValidity();return;}input.setCustomValidity('');selectedDates[item.id]=date;pages[item.id]=1;loadSection(item,1);});
+ wrap.querySelector('[data-category-date-search]').addEventListener('click',()=>{const date=input.value;if(!date)return;if(!validCategoryDate(date)||date<MIN_CATEGORY_DATE||date>karachiToday()){input.setCustomValidity(ur()?'4 ستمبر 2026 سے آج تک کی درست تاریخ منتخب کریں۔':'Choose a valid date from 1 September 2026 through today.');input.reportValidity();return;}input.setCustomValidity('');selectedDates[item.id]=date;pages[item.id]=1;loadSection(item,1);});
  wrap.querySelector('[data-category-date-clear]').addEventListener('click',()=>{input.value='';selectedDates[item.id]='';pages[item.id]=1;loadSection(item,1);});
 }
 function init(){
