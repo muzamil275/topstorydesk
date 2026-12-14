@@ -203,7 +203,7 @@ function storyEscape(value) {
 }
 async function serveStory(req, res) {
   const id = String(req.query?.story || '');
-  if (!/^\\d{1,19}$/.test(id) || BigInt(id) < 1n || BigInt(id) > 9223372036854775807n) {
+  if (!/^[0-9]{1,19}$/.test(id) || BigInt(id) < 1n || BigInt(id) > 9223372036854775807n) {
     res.statusCode = 404;
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     return res.end('Story not found.');
@@ -219,8 +219,8 @@ async function serveStory(req, res) {
     const description = String((lang === 'ur' ? post.excerpt_ur : post.excerpt_en) || post.excerpt_en || title);
     const site = 'https://topstorydesk.tech';
     const canonical = site + (lang === 'ur' ? '/ur/story/' : '/story/') + id;
-    const image = /^https:\\/\\//i.test(String(post.image_url || '')) ? String(post.image_url) : site + '/api/news-image?id=' + id;
-    const sourceUrl = /^https?:\\/\\//i.test(String(post.source_url || '')) ? String(post.source_url) : '';
+    const image = String(post.image_url || '').startsWith('https://') ? String(post.image_url) : site + '/api/news-image?id=' + id;
+    const sourceUrl = String(post.source_url || '').startsWith('https://') ? String(post.source_url) : '';
     const published = post.published_on || post.updated_at || new Date().toISOString();
     const schema = JSON.stringify({ '@context':'https://schema.org', '@type':'NewsArticle', headline:title, description, image:[image], datePublished:published, dateModified:post.updated_at || published, articleSection:post.category || 'News', inLanguage:lang === 'ur' ? 'ur-PK' : 'en-PK', author:{ '@type':'Organization', name:'TopStoryDesk Editorial Desk' }, publisher:{ '@type':'Organization', name:'TopStoryDesk', url:site + '/' }, mainEntityOfPage:{ '@type':'WebPage', '@id':canonical } }).replace(/</g, '\\u003c');
     const source = sourceUrl ? '<p><a href="' + storyEscape(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + storyEscape(post.source_name || 'Read original source') + '</a></p>' : '';
