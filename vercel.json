@@ -110,11 +110,11 @@
   "rewrites": [
     {
       "source": "/ur/story/:id",
-      "destination": "/api/story?id=:id&lang=ur"
+      "destination": "/api/news?story=:id&lang=ur"
     },
     {
       "source": "/story/:id",
-      "destination": "/api/story?id=:id&lang=en"
+      "destination": "/api/news?story=:id&lang=en"
     }
   ]
 }
