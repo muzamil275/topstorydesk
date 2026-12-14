@@ -12,19 +12,34 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "topstorydesk\\.vercel\\.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "topstorydesk\\.vercel\\.app"
+        }
+      ],
       "destination": "https://topstorydesk.tech/:path*",
       "permanent": true
     },
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "paknewsdesk\\.vercel\\.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "paknewsdesk\\.vercel\\.app"
+        }
+      ],
       "destination": "https://topstorydesk.tech/:path*",
       "permanent": true
     },
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "punjabi-news-workspace\\.vercel\\.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "punjabi-news-workspace\\.vercel\\.app"
+        }
+      ],
       "destination": "https://topstorydesk.tech/:path*",
       "permanent": true
     }
@@ -33,30 +48,73 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
       ]
     },
     {
       "source": "/api/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store" },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
       ]
     },
     {
       "source": "/(styles.css|enhancements.css|app.js|config.js|manifest.webmanifest|favicon.svg)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/(robots.txt|sitemap.xml)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
     },
     {
       "source": "/sw.js",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/ur/story/:id",
+      "destination": "/api/news?story=:id&lang=ur"
+    },
+    {
+      "source": "/story/:id",
+      "destination": "/api/news?story=:id&lang=en"
     }
   ]
 }
