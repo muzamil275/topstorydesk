@@ -59,7 +59,7 @@ function normalizeImages(posts) {
     const { news_post_tags: relatedTags, ...story } = post;
     return {
       ...story,
-      image_url: isGeneratedImage ? storedImage : isHttpsImage ? storedImage : null,
+      image_url: isGeneratedImage ? storedImage : isHttpsImage ? storedImage : (/^\\d+$/.test(String(post.id || '')) ? `/api/news-image?id=${encodeURIComponent(post.id)}` : null),
       tags: Array.isArray(relatedTags) ? relatedTags.map(row => Array.isArray(row.news_tags) ? row.news_tags[0] : row.news_tags).filter(tag => tag?.slug).map(tag => ({ slug: tag.slug, label_en: tag.label_en, label_ur: tag.label_ur || null })) : []
     };
   });
@@ -144,6 +144,60 @@ async function servePopularNews(req, res) {
   }
 }
 
+async function serveNewsSection(req, res) {
+  const section = String(req.query?.section || '').toLowerCase();
+  const allowed = new Set(['latest','pakistan','world','business','economy','technology','sports','explainers','factcheck','archive']);
+  if (!allowed.has(section)) return json(res, { error: 'Unknown news section.' }, 400);
+  const isArchive = section === 'archive';
+  const isLatest = section === 'latest';
+  const requestedPage = Number.parseInt(String(req.query?.page || '1'), 10);
+  if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 10000) return json(res, { error: 'Page must be a positive integer.' }, 400);
+
+  let editionDate = String(req.query?.date || '').trim();
+  if (!isArchive && editionDate) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(editionDate);
+    if (!match) return json(res, { error: 'Invalid date. Use YYYY-MM-DD.' }, 400);
+    const y = Number(match[1]), m = Number(match[2]), d = Number(match[3]);
+    const parsed = new Date(Date.UTC(y, m - 1, d));
+    if (parsed.getUTCFullYear() !== y || parsed.getUTCMonth() !== m - 1 || parsed.getUTCDate() !== d || editionDate > karachiDate()) return json(res, { error: 'Invalid or future edition date.' }, 400);
+  }
+
+  // Latest is the five-story daily lead edition. Category tabs are independent feeds
+  // made only from category-only records (daily_rank > 5), across available dates.
+  if (isLatest && !editionDate) {
+    const latestResponse = await supabaseFetch('news_latest?select=published_on&order=daily_rank.asc&limit=1');
+    const latestRows = await dbJson(latestResponse);
+    if (!latestResponse.ok) return json(res, { error: 'Latest edition is temporarily unavailable.' }, 503);
+    editionDate = Array.isArray(latestRows) ? String(latestRows[0]?.published_on || '') : '';
+  }
+
+  const page = requestedPage;
+  const pageSize = isLatest ? 5 : 10;
+  const view = 'news_' + section;
+  const order = 'published_on.desc,daily_rank.asc,id.desc';
+  const select = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
+  const limit = pageSize + 1;
+  const offset = (page - 1) * pageSize;
+  let editionFilter = '';
+  if (!isArchive && editionDate) editionFilter += '&published_on=eq.' + encodeURIComponent(editionDate);
+  if (isLatest) editionFilter += '&daily_rank=gte.1&daily_rank=lte.5';
+  else if (!isArchive) editionFilter += '&daily_rank=gt.5';
+
+  const response = await supabaseFetch(view + '?select=' + select + editionFilter + '&order=' + order + '&limit=' + limit + '&offset=' + offset, { headers: { Prefer: 'count=exact' } });
+  const rows = await dbJson(response);
+  if (!response.ok || !Array.isArray(rows)) return json(res, { error: 'This news section is temporarily unavailable.' }, 503);
+  const contentRange = response.headers.get('content-range') || '';
+  const totalMatch = /\/(\d+)$/.exec(contentRange);
+  const totalRows = totalMatch ? Number(totalMatch[1]) : null;
+  const totalPages = totalRows === null ? 1 : Math.max(1, Math.ceil(totalRows / pageSize));
+  const posts = normalizeImages(rows.slice(0, pageSize));
+  return json(res, {
+    section, page, pageSize, posts, totalPages,
+    hasMore: page < totalPages, hasPrevious: page > 1,
+    totalReturned: posts.length, date: editionDate || posts[0]?.published_on || null
+  });
+}
+
 module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -153,6 +207,7 @@ module.exports = async (req, res) => {
   if (!ipLimit.allowed) { res.setHeader('Retry-After', String(ipLimit.retryAfter)); return json(res, { error:'Too many news requests. Please try again in a minute.' }, 429); }
   if (req.query?.lang && !['en','ur'].includes(String(req.query.lang))) return json(res, { error:'Unsupported language. Use lang=en or lang=ur.' }, 400);
   if (String(req.query?.popular || '') === '1') return servePopularNews(req, res);
+  if (req.query?.section) return serveNewsSection(req, res);
   try {
     const today = karachiDate();
     const hasExplicitDate = Boolean(req.query?.date);
