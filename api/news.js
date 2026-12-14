@@ -198,6 +198,45 @@ async function serveNewsSection(req, res) {
   });
 }
 
+function storyEscape(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[char]));
+}
+async function serveStory(req, res) {
+  const id = String(req.query?.story || '');
+  if (!/^\\d{1,19}$/.test(id) || BigInt(id) < 1n || BigInt(id) > 9223372036854775807n) {
+    res.statusCode = 404;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.end('Story not found.');
+  }
+  const lang = req.query?.lang === 'ur' ? 'ur' : 'en';
+  try {
+    const response = await supabaseFetch('news_posts?id=eq.' + encodeURIComponent(id) + '&is_published=eq.true&select=id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,updated_at&limit=1');
+    const rows = await dbJson(response);
+    if (!response.ok) { res.statusCode = 503; return res.end('News is temporarily unavailable.'); }
+    const post = Array.isArray(rows) ? rows[0] : null;
+    if (!post) { res.statusCode = 404; return res.end('Story not found.'); }
+    const title = String((lang === 'ur' ? post.title_ur : post.title_en) || post.title_en || 'TopStoryDesk News');
+    const description = String((lang === 'ur' ? post.excerpt_ur : post.excerpt_en) || post.excerpt_en || title);
+    const site = 'https://topstorydesk.tech';
+    const canonical = site + (lang === 'ur' ? '/ur/story/' : '/story/') + id;
+    const image = /^https:\\/\\//i.test(String(post.image_url || '')) ? String(post.image_url) : site + '/api/news-image?id=' + id;
+    const sourceUrl = /^https?:\\/\\//i.test(String(post.source_url || '')) ? String(post.source_url) : '';
+    const published = post.published_on || post.updated_at || new Date().toISOString();
+    const schema = JSON.stringify({ '@context':'https://schema.org', '@type':'NewsArticle', headline:title, description, image:[image], datePublished:published, dateModified:post.updated_at || published, articleSection:post.category || 'News', inLanguage:lang === 'ur' ? 'ur-PK' : 'en-PK', author:{ '@type':'Organization', name:'TopStoryDesk Editorial Desk' }, publisher:{ '@type':'Organization', name:'TopStoryDesk', url:site + '/' }, mainEntityOfPage:{ '@type':'WebPage', '@id':canonical } }).replace(/</g, '\\u003c');
+    const source = sourceUrl ? '<p><a href="' + storyEscape(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + storyEscape(post.source_name || 'Read original source') + '</a></p>' : '';
+    const rtl = lang === 'ur';
+    const html = '<!doctype html><html lang="' + (rtl ? 'ur-PK' : 'en-PK') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + storyEscape(title) + ' | TopStoryDesk</title><meta name="description" content="' + storyEscape(description.slice(0,300)) + '"><link rel="canonical" href="' + storyEscape(canonical) + '"><meta property="og:type" content="article"><meta property="og:title" content="' + storyEscape(title) + '"><meta property="og:description" content="' + storyEscape(description.slice(0,300)) + '"><meta property="og:image" content="' + storyEscape(image) + '"><script type="application/ld+json">' + schema + '</script><style>*{box-sizing:border-box}body{margin:0;padding:30px 18px;background:#f7f7f5;color:#171717;font:17px/1.75 Georgia,"Times New Roman",serif}main{max-width:820px;margin:auto}.brand{font:700 18px Arial,sans-serif;color:inherit;text-decoration:none}article{margin-top:36px}h1{font:600 clamp(2rem,6vw,3.7rem)/1.15 Georgia,serif}img{display:block;width:100%;height:auto;max-height:560px;object-fit:cover;border-radius:14px}.excerpt{font-size:1.2rem}a{color:#81570c}</style></head><body><main><a class="brand" href="' + site + '/">TOPSTORYDESK</a><article><p>' + storyEscape(post.category || 'News') + ' · ' + storyEscape(published) + '</p><h1>' + storyEscape(title) + '</h1><img src="' + storyEscape(image) + '" alt="' + storyEscape(title) + '"><p class="excerpt">' + storyEscape(description) + '</p>' + source + '</article><p><a href="' + site + '/">' + (rtl ? 'مزید خبریں' : 'More news') + '</a></p></main></body></html>';
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
+    return res.end(html);
+  } catch {
+    res.statusCode = 503;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.end('News is temporarily unavailable.');
+  }
+}
+
 module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -207,6 +246,7 @@ module.exports = async (req, res) => {
   if (!ipLimit.allowed) { res.setHeader('Retry-After', String(ipLimit.retryAfter)); return json(res, { error:'Too many news requests. Please try again in a minute.' }, 429); }
   if (req.query?.lang && !['en','ur'].includes(String(req.query.lang))) return json(res, { error:'Unsupported language. Use lang=en or lang=ur.' }, 400);
   if (String(req.query?.popular || '') === '1') return servePopularNews(req, res);
+  if (req.query?.story) return serveStory(req, res);
   if (req.query?.section) return serveNewsSection(req, res);
   try {
     const today = karachiDate();
