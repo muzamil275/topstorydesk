@@ -78,3 +78,45 @@ html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header #accountButton
  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card p{font-size:.94rem!important;line-height:2!important}
  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{min-height:44px;padding:6px 12px 10px!important}
 }
+
+
+/* Keep every Basic and Premium category tab on one shared size system. */
+.news-category-tabs{align-items:stretch;gap:7px}
+.news-category-tabs button,
+body[data-mode="premium"] .premium-mode .news-category-tabs button,
+html[lang="ur"] .news-category-tabs button,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
+  box-sizing:border-box;
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  height:44px;
+  min-height:44px;
+  padding:6px 14px!important;
+  margin:0;
+  font-family:inherit;
+  font-size:.8rem!important;
+  font-weight:700;
+  line-height:1.35!important;
+  letter-spacing:0!important;
+  white-space:nowrap;
+  vertical-align:middle;
+}
+html[lang="ur"] .news-category-tabs button,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
+  font-family:"Noto Nastaliq Urdu",serif!important;
+  font-size:.78rem!important;
+  line-height:1.55!important;
+  padding:5px 13px 7px!important;
+}
+@media(max-width:520px){
+  .news-category-tabs button,
+  body[data-mode="premium"] .premium-mode .news-category-tabs button,
+  html[lang="ur"] .news-category-tabs button,
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
+    height:44px;
+    min-height:44px;
+    padding:6px 12px!important;
+  }
+}
