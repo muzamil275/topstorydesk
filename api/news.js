@@ -59,7 +59,7 @@ function normalizeImages(posts) {
     const { news_post_tags: relatedTags, ...story } = post;
     return {
       ...story,
-      image_url: isGeneratedImage ? storedImage : isHttpsImage ? storedImage : (/^\\d+$/.test(String(post.id || '')) ? `/api/news-image?id=${encodeURIComponent(post.id)}` : null),
+      image_url: isGeneratedImage ? storedImage : isHttpsImage ? storedImage : (/^\d+$/.test(String(post.id || '')) ? `/api/news-image?id=${encodeURIComponent(post.id)}` : null),
       tags: Array.isArray(relatedTags) ? relatedTags.map(row => Array.isArray(row.news_tags) ? row.news_tags[0] : row.news_tags).filter(tag => tag?.slug).map(tag => ({ slug: tag.slug, label_en: tag.label_en, label_ur: tag.label_ur || null })) : []
     };
   });
