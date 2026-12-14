@@ -1,5 +1,5 @@
 .news-category-tabs{display:flex;align-items:center;gap:7px;max-width:100%;margin:0 0 12px;padding:5px 1px 9px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;white-space:nowrap}
-.news-category-tabs button{flex:0 0 auto;min-height:38px;padding:8px 14px;border:1px solid #dfd5c8;border-radius:999px;background:#fffaf2;color:#65513a;font:700 .8rem/1.1 inherit;cursor:pointer}
+.news-category-tabs button{flex:0 0 auto;min-height:38px;padding:8px 14px;border:1px solid #dfd5c8;border-radius:999px;background:#fffaf2;color:#65513a;font:inherit;font-size:.8rem;font-weight:700;line-height:1.1;cursor:pointer}
 .news-category-tabs button[aria-pressed=true]{background:#6f273e;border-color:#6f273e;color:#fff}
 .news-category-tabs button:focus-visible{outline:2px solid #b78335;outline-offset:2px}
 .section-news-pager{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin:16px 0 22px}
