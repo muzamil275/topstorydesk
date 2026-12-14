@@ -415,8 +415,7 @@ test('24-hour Popular News does not present an older weekly snapshot as current'
 
 test('category section API returns a paginated published feed with generated image fallback', async () => withEnv(async () => {
   const handler = require('../api/news'), original = global.fetch;
-  const posts = Array.from({ length: 10 }, (_, index) => story(500 + index, '2026-12-13').constructor
-    ? ({ ...story(500 + index, '2026-12-13'), section: 'pakistan', daily_rank: 6 + index, image_url: null }) : null);
+  const posts = Array.from({ length: 10 }, (_, index) => ({ ...story(500 + index, '2026-12-13'), section: 'pakistan', daily_rank: 6 + index, image_url: null }));
   let requestedUrl = '';
   global.fetch = async url => {
     requestedUrl = String(url);
@@ -431,9 +430,9 @@ test('category section API returns a paginated published feed with generated ima
     assert.equal(data.posts.length, 10);
     assert.equal(data.totalPages, 3);
     assert.equal(data.posts[0].image_url, '/api/news-image?id=500');
-    assert.match(requestedUrl, '/rest/v1/news_pakistan?');
-    assert.match(requestedUrl, 'daily_rank=gt.5');
-    assert.match(requestedUrl, 'limit=11&offset=0');
+    assert.ok(requestedUrl.includes('/rest/v1/news_pakistan?'));
+    assert.ok(requestedUrl.includes('daily_rank=gt.5'));
+    assert.ok(requestedUrl.includes('limit=11&offset=0'));
   } finally { global.fetch = original; }
 }));
 
@@ -452,9 +451,9 @@ test('news archive section uses the full historical view and numbered pagination
     assert.equal(data.section, 'archive');
     assert.equal(data.page, 2);
     assert.equal(data.totalPages, 52);
-    assert.match(requestedUrl, '/rest/v1/news_archive?');
-    assert.match(requestedUrl, 'limit=11&offset=10');
-    assert.doesNotMatch(requestedUrl, 'daily_rank=gt.5');
+    assert.ok(requestedUrl.includes('/rest/v1/news_archive?'));
+    assert.ok(requestedUrl.includes('limit=11&offset=10'));
+    assert.ok(!requestedUrl.includes('daily_rank=gt.5'));
   } finally { global.fetch = original; }
 }));
 
