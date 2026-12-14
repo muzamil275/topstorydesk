@@ -17,3 +17,64 @@ html[dir=rtl] .category-date-search{direction:rtl}
 .news-card h3 a{color:inherit;text-decoration:none}
 .news-card h3 a:hover{text-decoration:underline}
 @media(max-width:520px){.category-date-search{display:grid;grid-template-columns:1fr 1fr}.category-date-search label{grid-column:1/-1}.category-date-search button{width:100%}}
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap');
+html[lang="ur"] body,
+html[lang="ur"] button,
+html[lang="ur"] input,
+html[lang="ur"] select,
+html[lang="ur"] textarea,
+html[lang="ur"] .news-card,
+html[lang="ur"] .popular-news-card,
+html[lang="ur"] .premium-strip,
+html[lang="ur"] .premium-hero{font-family:"Noto Nastaliq Urdu",serif!important}
+html[lang="ur"] body{line-height:1.65}
+html[lang="ur"] .hero h1{font-size:clamp(2rem,5vw,3.7rem)!important;line-height:1.65!important;letter-spacing:0!important}
+html[lang="ur"] .hero-copy,html[lang="ur"] .editorial-intro{line-height:1.75!important}
+html[lang="ur"] .news-card h3{line-height:1.8!important}
+html[lang="ur"] .news-card>p,html[lang="ur"] .premium-mode p{line-height:1.75!important}
+html[lang="ur"] .news-pager{line-height:1.7!important}
+html[lang="ur"] .popular-news-card p{line-height:1.7!important}
+html[lang="ur"] .news-category-tabs{direction:rtl}
+html[lang="ur"] .news-category-tabs button{font-family:"Noto Nastaliq Urdu",serif!important;line-height:1.8!important;padding:2px 12px 5px!important}
+html[lang="ur"] body .basic-mode .news-card h3,
+html[lang="ur"] body .premium-mode .news-card h3,
+html[lang="ur"] body[data-mode="premium"] .premium-mode .premium-card h3{font-family:"Noto Nastaliq Urdu",serif!important;font-size:1.02rem!important;line-height:1.95!important;letter-spacing:0!important}
+html[lang="ur"] body .basic-mode .news-card>p,
+html[lang="ur"] body .premium-mode .news-card>p,
+html[lang="ur"] body[data-mode="premium"] .premium-mode .premium-card>p{font-family:"Noto Nastaliq Urdu",serif!important;font-size:.92rem!important;line-height:1.9!important}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card{direction:rtl;text-align:right}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero h2{font-family:"Noto Nastaliq Urdu",serif!important;font-size:clamp(2rem,4.4vw,4.2rem)!important;line-height:1.8!important;letter-spacing:0!important;text-align:right!important;overflow-wrap:anywhere;padding-block:.12em .2em}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero .muted,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card p{font-family:"Noto Nastaliq Urdu",serif!important;line-height:1.95!important;text-align:right!important;overflow-wrap:anywhere}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-toolbar,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-grid,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .card-top{direction:rtl}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-toolbar{justify-content:flex-start!important;line-height:1.9!important}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-toolbar span,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .category,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card h3,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card h3 a,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .card-meta,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .premium-tag{font-family:"Noto Nastaliq Urdu",serif!important;line-height:1.95!important;letter-spacing:0!important}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card h3,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card h3 a{font-size:1.12rem!important;line-height:2.05!important;text-align:right!important;overflow-wrap:anywhere;padding-block:.1em .18em}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card .card-meta{direction:rtl;justify-content:flex-start;text-align:right;padding-block:12px 2px}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium{direction:rtl!important;flex-direction:row;justify-content:flex-start!important;text-align:right!important}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{font-family:"Noto Nastaliq Urdu",serif!important;font-size:.82rem!important;line-height:1.9!important;letter-spacing:0!important;min-height:42px;padding:5px 13px 9px!important}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header .header-tools,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header .mode-switch{direction:rtl}
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header .mode-pill,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header #languageToggle,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header #accountButton{font-family:"Noto Nastaliq Urdu",serif!important;line-height:1.8!important;letter-spacing:0!important}
+@media(max-width:760px){
+ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero h2{font-size:clamp(1.8rem,7vw,2.65rem)!important;line-height:1.9!important;padding-block:.16em .24em}
+ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-hero .muted{font-size:.94rem!important;line-height:1.95!important}
+ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-toolbar{justify-content:flex-start!important;gap:8px!important}
+ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card{padding:20px 17px 24px!important}
+ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card h3{font-size:1.08rem!important;line-height:2.1!important;margin-block:12px 10px!important}
+ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode .premium-card p{font-size:.94rem!important;line-height:2!important}
+ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{min-height:44px;padding:6px 12px 10px!important}
+}
