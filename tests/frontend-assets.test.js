@@ -111,3 +111,13 @@ test('sitemap last-modified dates are never in the future', () => {
   assert.ok(dates.length > 0, 'sitemap should contain last-modified dates');
   for (const date of dates) assert.ok(date <= today, 'future sitemap date: ' + date);
 });
+
+
+test('Basic and Premium category tabs share consistent dimensions in English and Urdu', () => {
+  const css = read('news-category-tabs.css');
+  assert.match(css, /height:\s*44px/);
+  assert.match(css, /min-height:\s*44px/);
+  assert.match(css, /box-sizing:\s*border-box/);
+  assert.match(css, /#newsCategoryTabsPremium button/);
+  assert.match(css, /html\[lang="ur"\].*news-category-tabs button/);
+});
