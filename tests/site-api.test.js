@@ -411,3 +411,90 @@ test('24-hour Popular News does not present an older weekly snapshot as current'
     assert.equal(data.updated_at, null);
   } finally { global.fetch = original; }
 }));
+
+
+test('category section API returns a paginated published feed with generated image fallback', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const posts = Array.from({ length: 10 }, (_, index) => story(500 + index, '2026-12-13').constructor
+    ? ({ ...story(500 + index, '2026-12-13'), section: 'pakistan', daily_rank: 6 + index, image_url: null }) : null);
+  let requestedUrl = '';
+  global.fetch = async url => {
+    requestedUrl = String(url);
+    return new Response(JSON.stringify(posts), { status: 200, headers: { 'content-range': '0-9/21' } });
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ section: 'pakistan', page: '1', lang: 'en' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.section, 'pakistan');
+    assert.equal(data.posts.length, 10);
+    assert.equal(data.totalPages, 3);
+    assert.equal(data.posts[0].image_url, '/api/news-image?id=500');
+    assert.match(requestedUrl, '/rest/v1/news_pakistan?');
+    assert.match(requestedUrl, 'daily_rank=gt.5');
+    assert.match(requestedUrl, 'limit=11&offset=0');
+  } finally { global.fetch = original; }
+}));
+
+test('news archive section uses the full historical view and numbered pagination', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  let requestedUrl = '';
+  global.fetch = async url => {
+    requestedUrl = String(url);
+    return new Response(JSON.stringify([story(700, '2026-09-01')]), { status: 200, headers: { 'content-range': '10-19/520' } });
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ section: 'archive', page: '2', lang: 'ur' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.section, 'archive');
+    assert.equal(data.page, 2);
+    assert.equal(data.totalPages, 52);
+    assert.match(requestedUrl, '/rest/v1/news_archive?');
+    assert.match(requestedUrl, 'limit=11&offset=10');
+    assert.doesNotMatch(requestedUrl, 'daily_rank=gt.5');
+  } finally { global.fetch = original; }
+}));
+
+test('latest category endpoint reads the five-story latest view', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const latest = Array.from({ length: 5 }, (_, index) => ({ ...story(800 + index, '2026-12-13'), section: 'pakistan', daily_rank: index + 1 }));
+  const requests = [];
+  global.fetch = async url => {
+    const value = String(url);
+    requests.push(value);
+    if (value.includes('/rest/v1/news_latest?select=published_on')) return ok([{ published_on: '2026-12-13' }]);
+    if (value.includes('/rest/v1/news_latest?select=id')) return new Response(JSON.stringify(latest), { status: 200, headers: { 'content-range': '0-4/5' } });
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ section: 'latest', lang: 'en' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.posts.length, 5);
+    assert.equal(data.totalPages, 1);
+    assert.ok(requests.some(value => value.includes('daily_rank=gte.1&daily_rank=lte.5')));
+  } finally { global.fetch = original; }
+}));
+
+test('story route returns bilingual HTML metadata from the existing news function', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  global.fetch = async url => {
+    if (String(url).includes('/rest/v1/news_posts?id=eq.902')) {
+      return ok([{ id: 902, category: 'Pakistan', title_en: 'Story title', title_ur: 'خبر کا عنوان', excerpt_en: 'Summary', excerpt_ur: 'خلاصہ', source_name: 'Dawn', source_url: 'https://dawn.com/story', published_on: '2026-12-13' }]);
+    }
+    throw new Error('Unexpected request ' + url);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ story: '902', lang: 'ur' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.match(res.headers['content-type'], /text\/html/i);
+    assert.match(res.body, /lang="ur-PK" dir="rtl"/);
+    assert.match(res.body, /خبر کا عنوان/);
+    assert.match(res.body, /https:\/\/dawn.com\/story/);
+  } finally { global.fetch = original; }
+}));
