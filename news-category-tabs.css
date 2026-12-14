@@ -120,3 +120,15 @@ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryT
     padding:6px 12px!important;
   }
 }
+
+/* Equalize tab widths as well as heights across Basic/Premium and both languages. */
+.news-category-tabs button,
+body[data-mode="premium"] .premium-mode .news-category-tabs button,
+html[lang="ur"] .news-category-tabs button,
+html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
+  width:112px;
+  min-width:112px;
+  max-width:112px;
+  padding-left:8px!important;
+  padding-right:8px!important;
+}
