@@ -1,0 +1,19 @@
+.news-category-tabs{display:flex;align-items:center;gap:7px;max-width:100%;margin:0 0 12px;padding:5px 1px 9px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;white-space:nowrap}
+.news-category-tabs button{flex:0 0 auto;min-height:38px;padding:8px 14px;border:1px solid #dfd5c8;border-radius:999px;background:#fffaf2;color:#65513a;font:700 .8rem/1.1 inherit;cursor:pointer}
+.news-category-tabs button[aria-pressed=true]{background:#6f273e;border-color:#6f273e;color:#fff}
+.news-category-tabs button:focus-visible{outline:2px solid #b78335;outline-offset:2px}
+.section-news-pager{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin:16px 0 22px}
+.section-news-pager[hidden]{display:none!important}
+.section-news-pager .news-page{min-width:40px;min-height:38px;padding:7px 11px;border:1px solid var(--line,#ddd);border-radius:9px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
+.section-news-pager .news-page.active{background:#6f273e;border-color:#6f273e;color:#fff;font-weight:800}
+.section-news-pager .news-page:disabled{opacity:.4;cursor:not-allowed}
+.category-date-search{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(127,120,109,.2);border-radius:12px}
+.category-date-search label{display:flex;flex:1 1 180px;flex-direction:column;gap:5px;font-size:.78rem;font-weight:700}
+.category-date-search input{height:40px;min-width:0;width:100%;padding:0 10px;border:1px solid rgba(127,120,109,.28);border-radius:9px;background:transparent;color:inherit;font:inherit}
+.category-date-search button{min-height:40px}
+.news-category-empty{grid-column:1/-1;margin:12px 0;padding:16px;border:1px dashed var(--line,#ddd);border-radius:12px;color:var(--muted,#777);line-height:1.45}
+html[dir=rtl] .news-category-tabs{direction:rtl}
+html[dir=rtl] .category-date-search{direction:rtl}
+.news-card h3 a{color:inherit;text-decoration:none}
+.news-card h3 a:hover{text-decoration:underline}
+@media(max-width:520px){.category-date-search{display:grid;grid-template-columns:1fr 1fr}.category-date-search label{grid-column:1/-1}.category-date-search button{width:100%}}
