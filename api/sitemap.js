@@ -75,6 +75,7 @@ module.exports = async (req, res) => {
     const body = isNews ? newsXml(await recentStories()) : generalXml(await publishedStories());
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('X-Robots-Tag', 'index, follow');
     res.setHeader('Cache-Control', isNews
       ? 'public, max-age=180, s-maxage=600, stale-while-revalidate=1800'
       : 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600');

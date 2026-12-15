@@ -123,6 +123,7 @@ test('robots and Vercel route both XML sitemaps to generated endpoints', () => {
   assert.ok(robots.includes('https://topstorydesk.tech/news-sitemap.xml'));
   assert.ok(config.includes('/api/sitemap'));
   assert.ok(config.includes('/api/sitemap?type=news'));
+  assert.match(read('api/sitemap.js'), /setHeader\('X-Robots-Tag', 'index, follow'\)/);
 });
 
 
