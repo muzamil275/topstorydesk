@@ -2,6 +2,8 @@
 const M={
 "DAILY NEWS, WITHOUT THE NOISE":"روزانہ کی خبریں، غیر ضروری شور کے بغیر",
 "Five stories worth your time.":"پانچ اہم خبریں جو آپ کے وقت کے قابل ہیں۔",
+"Top 5 Pakistan news today.":"آج پاکستان کی 5 اہم خبریں۔",
+"Your daily briefing of the five most important Pakistan headlines in English and Urdu.":"پاکستان کی پانچ اہم ترین خبروں کا روزانہ خلاصہ، انگریزی اور اردو میں۔",
 "A focused Punjabi, English, and Urdu daily brief.":"پنجابی، انگریزی اور اردو میں روزانہ کی اہم خبروں کا مختصر خلاصہ۔",
 "Go Premium":"پریمیم حاصل کریں",
 "First verified payment: 2 months for the price of 1":"پہلی تصدیق شدہ ادائیگی پر ایک کی قیمت میں دو ماہ",

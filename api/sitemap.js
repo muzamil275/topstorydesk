@@ -1,0 +1,87 @@
+'use strict';
+const { supabaseFetch, dbJson, karachiDate } = require('../lib/api');
+const SITE = 'https://topstorydesk.tech';
+const PAGE_SIZE = 1000;
+const STATIC_PATHS = ['/', '/about', '/authors.html', '/editorial-policy.html', '/data.html', '/newsletter.html', '/privacy.html'];
+function xml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
+}
+function storyUrl(id, language) {
+  return SITE + (language === 'ur' ? '/ur/story/' : '/story/') + encodeURIComponent(String(id));
+}
+async function publishedStories() {
+  const all = [];
+  for (let offset = 0; offset < 50000; offset += PAGE_SIZE) {
+    const query = 'news_posts?is_published=eq.true&select=id,published_on&order=published_on.desc,id.desc&limit=' + PAGE_SIZE + '&offset=' + offset;
+    const response = await supabaseFetch(query);
+    const rows = await dbJson(response);
+    if (!response.ok || !Array.isArray(rows)) throw new Error('Published news could not be loaded.');
+    all.push(...rows);
+    if (rows.length < PAGE_SIZE) return all;
+  }
+  throw new Error('The sitemap exceeded the supported URL count.');
+}
+async function recentStories() {
+  const today = karachiDate();
+  const yesterday = new Date(today + 'T00:00:00Z');
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const start = yesterday.toISOString().slice(0, 10);
+  const query = 'news_posts?is_published=eq.true&published_on=gte.' + start +
+    '&published_on=lte.' + today + '&select=id,published_on,title_en,title_ur&order=published_on.desc,id.desc&limit=1000';
+  const response = await supabaseFetch(query);
+  const rows = await dbJson(response);
+  if (!response.ok || !Array.isArray(rows)) throw new Error('Recent news could not be loaded.');
+  return rows;
+}
+function generalXml(stories) {
+  const entries = STATIC_PATHS.map(path => '<url><loc>' + xml(SITE + path) + '</loc></url>');
+  for (const post of stories) {
+    const en = storyUrl(post.id, 'en'), ur = storyUrl(post.id, 'ur');
+    const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(String(post.published_on || '')) ? '<lastmod>' + xml(post.published_on) + '</lastmod>' : '';
+    entries.push('<url><loc>' + xml(en) + '</loc>' + lastmod +
+      '<xhtml:link rel="alternate" hreflang="en-PK" href="' + xml(en) + '"/>' +
+      '<xhtml:link rel="alternate" hreflang="ur-PK" href="' + xml(ur) + '"/>' +
+      '<xhtml:link rel="alternate" hreflang="x-default" href="' + xml(en) + '"/></url>');
+    entries.push('<url><loc>' + xml(ur) + '</loc>' + lastmod +
+      '<xhtml:link rel="alternate" hreflang="en-PK" href="' + xml(en) + '"/>' +
+      '<xhtml:link rel="alternate" hreflang="ur-PK" href="' + xml(ur) + '"/>' +
+      '<xhtml:link rel="alternate" hreflang="x-default" href="' + xml(en) + '"/></url>');
+  }
+  return '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + entries.join('') + '</urlset>';
+}
+function newsXml(stories) {
+  const entries = [];
+  for (const post of stories) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(post.published_on || ''))) continue;
+    for (const language of ['en', 'ur']) {
+      const title = language === 'ur' ? post.title_ur : post.title_en;
+      const url = storyUrl(post.id, language);
+      entries.push('<url><loc>' + xml(url) + '</loc><news:news><news:publication><news:name>TopStoryDesk</news:name><news:language>' +
+        language + '</news:language></news:publication><news:publication_date>' + xml(post.published_on) +
+        '</news:publication_date><news:title>' + xml(title) + '</news:title></news:news></url>');
+    }
+  }
+  return '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">' + entries.join('') + '</urlset>';
+}
+module.exports = async (req, res) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.statusCode = 405; res.setHeader('Allow', 'GET, HEAD');
+    return res.end('Method not allowed.');
+  }
+  const isNews = String(req.query?.type || '') === 'news';
+  try {
+    const body = isNews ? newsXml(await recentStories()) : generalXml(await publishedStories());
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', isNews
+      ? 'public, max-age=180, s-maxage=600, stale-while-revalidate=1800'
+      : 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600');
+    return res.end(req.method === 'HEAD' ? undefined : body);
+  } catch {
+    res.statusCode = 503; res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end(isNews ? 'News sitemap temporarily unavailable.' : 'Sitemap temporarily unavailable.');
+  }
+};

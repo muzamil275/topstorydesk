@@ -7,8 +7,9 @@ as $function$
 declare
   v_today date := (now() at time zone 'Asia/Karachi')::date;
 begin
-  if p_secret is null or md5(p_secret) is distinct from (
-    select secret_hash from private.popular_news_auth where id = true
+  if p_secret is null or not exists (
+    select 1 from private.popular_news_auth where id = true
+      and md5(p_secret) in (secret_hash, vercel_secret_hash)
   ) then
     raise exception 'Unauthorized';
   end if;
@@ -33,7 +34,7 @@ begin
   if (select count(distinct x.source_url) from jsonb_to_recordset(p_rows) as x(source_url text)) <> 5 then
     raise exception 'Source URLs must be unique';
   end if;
-  delete from public.news_posts where published_on = v_today;
+  delete from public.news_posts where published_on = v_today and daily_rank between 1 and 5;
   insert into public.news_posts (
     id, category, title_en, title_ur, excerpt_en, excerpt_ur, image_url,
     source_name, source_url, published_on, daily_rank, is_published, created_at, updated_at

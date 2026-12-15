@@ -35,10 +35,10 @@ test('every precached service-worker asset exists in the repository', () => {
 test('Vercel serverless function count remains within Hobby plan limit', () => {
   const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(full) : entry.isFile() && entry.name.endsWith('.js') ? [full] : [];
+    return entry.isDirectory() ? walk(full) : entry.isFile() && /\.(?:js|mjs)$/.test(entry.name) ? [full] : [];
   });
   const count = walk(path.join(root, 'api')).length;
-  assert.equal(count, 10);
+  assert.equal(count, 12);
   assert.ok(count <= 12);
 });
 
@@ -104,12 +104,25 @@ test('Premium access state uses the subscription object returned by /api/me', ()
   assert.doesNotMatch(app, /d\.sub\?\.active/);
 });
 
-test('sitemap last-modified dates are never in the future', () => {
-  const sitemap = read('sitemap.xml');
-  const today = new Date().toISOString().slice(0, 10);
-  const dates = [...sitemap.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(match => match[1]);
-  assert.ok(dates.length > 0, 'sitemap should contain last-modified dates');
-  for (const date of dates) assert.ok(date <= today, 'future sitemap date: ' + date);
+test('dynamic sitemap endpoints include published English and Urdu story URLs', () => {
+  const sitemap = read('api/sitemap.js');
+  assert.ok(sitemap.includes('news_posts'));
+  assert.ok(sitemap.includes('/story/'));
+  assert.ok(sitemap.includes('/ur/story/'));
+  assert.ok(sitemap.includes('hreflang'));
+  const news = sitemap;
+  assert.ok(news.includes('news:publication'));
+  assert.ok(news.includes('news:title'));
+  assert.ok(news.includes('published_on'));
+});
+
+test('robots and Vercel route both XML sitemaps to generated endpoints', () => {
+  const robots = read('robots.txt');
+  const config = read('vercel.json');
+  assert.ok(robots.includes('https://topstorydesk.tech/sitemap.xml'));
+  assert.ok(robots.includes('https://topstorydesk.tech/news-sitemap.xml'));
+  assert.ok(config.includes('/api/sitemap'));
+  assert.ok(config.includes('/api/sitemap?type=news'));
 });
 
 
@@ -123,4 +136,38 @@ test('Basic and Premium category tabs share consistent dimensions in English and
   assert.match(css, /box-sizing:\s*border-box/);
   assert.match(css, /#newsCategoryTabsPremium button/);
   assert.match(css, /html\[lang="ur"\].*news-category-tabs button/);
+});
+
+
+test('homepage uses natural top-five Pakistan news search wording', () => {
+  const html = read('index.html');
+  assert.ok(html.includes('<title>Top 5 Pakistan News Today'));
+  assert.ok(html.includes('Top 5 Pakistan news today.'));
+  assert.ok(html.includes('top 5 Pakistan news headlines in English and Urdu'));
+});
+
+
+test('daily newsroom automation route and server-only configuration are present', () => {
+  const cron = read('api/daily-news-cron.mjs');
+  const env = read('.env.example');
+  assert.match(cron, /env\('CRON_SECRET'\)/);
+  assert.match(cron, /env\('GEMINI_API_KEY'\)/);
+  assert.match(cron, /env\('DAILY_NEWS_PUBLISH_SECRET'\)/);
+  for (const key of ['GEMINI_API_KEY', 'CRON_SECRET', 'DAILY_NEWS_PUBLISH_SECRET']) assert.match(env, new RegExp('^' + key + '=', 'm'));
+});
+
+test('date search includes the first day in the published archive', () => {
+  assert.match(read('date-search.js'), /MIN_EDITION_DATE = '2026-09-01'/);
+});
+
+test('service worker precaches the category tab assets used by the homepage', () => {
+  const sw = read('sw.js');
+  assert.ok(sw.includes('/news-category-tabs.css?v=20261214-restore1'));
+  assert.ok(sw.includes('/news-category-tabs.js?v=20261214-restore1'));
+});
+
+test('daily Top 5 publishing leaves category-ranked stories untouched', () => {
+  const sql = read('database/publish-daily-news.sql');
+  assert.match(sql, /daily_rank between 1 and 5/i);
+  assert.match(sql, /vercel_secret_hash/);
 });

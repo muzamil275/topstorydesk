@@ -132,7 +132,7 @@
     }).format(new Date());
   }
 
-  const MIN_EDITION_DATE = '2026-09-04';
+  const MIN_EDITION_DATE = '2026-09-01';
 
   function makeControls(id, premium = false) {
     if (q(id)) return;

@@ -11,3 +11,4 @@ Allow: /
 Disallow: /api/
 
 Sitemap: https://topstorydesk.tech/sitemap.xml
+Sitemap: https://topstorydesk.tech/news-sitemap.xml

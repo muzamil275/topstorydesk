@@ -109,6 +109,14 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/news-sitemap.xml",
+      "destination": "/api/sitemap?type=news"
+    },
+    {
       "source": "/ur/story/:id",
       "destination": "/api/news?story=:id&lang=ur"
     },
