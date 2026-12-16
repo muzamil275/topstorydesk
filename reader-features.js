@@ -9,6 +9,13 @@
   let mostReadRequestSeq = 0;
   const language = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
   const word = (en, ur) => language() === 'ur' ? ur : en;
+  const categoryUrdu = {
+    Pakistan: 'پاکستان', World: 'دنیا', Business: 'کاروبار', Economy: 'معیشت',
+    Technology: 'ٹیکنالوجی', Sports: 'کھیل', Explainers: 'وضاحتی خبریں',
+    'Fact Check': 'حقائق کی جانچ', 'National Security': 'قومی سلامتی',
+    National: 'قومی امور', International: 'بین الاقوامی'
+  };
+  const categoryText = value => language() === 'ur' ? (categoryUrdu[value] || value || '') : (value || '');
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
@@ -127,7 +134,7 @@
       stories.set(String(story.id), story);
       return `<button class="most-read-card" type="button" data-reader-story="${esc(story.id)}">
         ${safeImageUrl(story.image_url) ? `<img src="${esc(safeImageUrl(story.image_url))}" alt="" loading="lazy" decoding="async">` : ''}
-        <span class="most-read-card-copy"><span class="most-read-category">${esc(story.category)}</span>
+        <span class="most-read-card-copy"><span class="most-read-category">${esc(categoryText(story.category))}</span>
           <strong>${esc(titleOf(story))}</strong><span>${esc(formatDate(story.published_on))}</span></span>
         <span class="most-read-count">${esc(story.view_count)} ${esc(word('reads', 'مطالعے'))}</span>
       </button>`;
@@ -316,7 +323,7 @@
   }
 
   function attachRenderedCards() {
-    const cards = document.querySelectorAll('#newsGrid .news-card[data-news-post-id]');
+    const cards = document.querySelectorAll('#newsGrid .news-card[data-news-post-id], #premiumGrid .news-card[data-news-post-id]');
     cards.forEach(card => {
       const id = String(card.dataset.newsPostId || '');
       const story = stories.get(id);
@@ -353,6 +360,13 @@
     openStoryFromId(card.dataset.readerStory);
   });
   window.addEventListener('pnw:news-edition', attachEditionStories);
+  window.addEventListener('pnw:news-rendered', attachEditionStories);
+  window.addEventListener('pnw:premium-news-rendered', attachEditionStories);
+  document.addEventListener('pnw:language-changed', () => {
+    updateLanguageLabels();
+    if (root?.querySelector('.reader-modal')) closeModal();
+    loadMostRead();
+  });
   const newsGrid = document.getElementById('newsGrid');
   if (newsGrid) new MutationObserver(attachRenderedCards).observe(newsGrid, {
     childList: true, subtree: true

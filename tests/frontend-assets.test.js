@@ -172,3 +172,32 @@ test('daily Top 5 publishing leaves category-ranked stories untouched', () => {
   assert.match(sql, /daily_rank between 1 and 5/i);
   assert.match(sql, /vercel_secret_hash/);
 });
+
+
+test('bilingual dynamic sections keep their own language renderers and refresh on switching', () => {
+  const translator = read('urdu-ui.js');
+  const reader = read('reader-features.js');
+  const popular = read('popular-news.js');
+  assert.match(translator, /function isManagedSection/);
+  assert.match(translator, /#mostReadSection,#popularNewsSection,.reader-modal/);
+  assert.match(reader, /pnw:language-changed/);
+  assert.match(reader, /pnw:news-rendered/);
+  assert.match(reader, /pnw:premium-news-rendered/);
+  assert.match(reader, /#premiumGrid \.news-card/);
+  assert.match(popular, /window:"7d"/);
+  assert.match(popular, /categoryLabel/);
+});
+
+test('language and trend asset revisions are precached together', () => {
+  const html = read('index.html');
+  const sw = read('sw.js');
+  for (const asset of [
+    'urdu-ui.js?v=20261216-languagefix',
+    'workspace-fixes.js?v=20261216-languagefix',
+    'popular-news.js?v=20261216-trends'
+  ]) {
+    assert.ok(html.includes(asset));
+    assert.ok(sw.includes('/' + asset));
+  }
+  assert.ok(sw.includes('pnw-static-v36'));
+});

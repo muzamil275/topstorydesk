@@ -83,9 +83,16 @@ const M={
 };
 const textStates=new WeakMap(),attrStates=new WeakMap();
 const attrs=['placeholder','aria-label','title'];
+function isManagedSection(el){return !!(el&&el.closest&&el.closest('#mostReadSection,#popularNewsSection,.reader-modal'));}
+function isLocaleManaged(el){
+ if(!el||!el.closest)return false;
+ if(isManagedSection(el))return true;
+ const card=el.closest('.news-card');
+ return !!card&&!el.closest('.category');
+}
 function updateText(node,ur){
  const el=node.parentElement;
- if(!el||el.closest('script,style,noscript,textarea,input,select,option,code,pre'))return;
+ if(!el||isLocaleManaged(el)||el.closest('script,style,noscript,textarea,input,select,option,code,pre'))return;
  const current=node.nodeValue;
  let state=textStates.get(node);
  if(!state){state={source:current,rendered:null};textStates.set(node,state)}
@@ -97,6 +104,7 @@ function updateText(node,ur){
  state.rendered=next;
 }
 function updateAttr(el,name,ur){
+ if(isLocaleManaged(el))return;
  let values=attrStates.get(el);if(!values){values={};attrStates.set(el,values)}
  const current=el.getAttribute(name);if(current===null)return;
  let state=values[name];
@@ -110,6 +118,7 @@ function scan(root,ur){
  if(!root)return;
  if(root.nodeType===Node.TEXT_NODE){updateText(root,ur);return}
  if(root.nodeType!==Node.ELEMENT_NODE&&root!==document)return;
+ if(root.nodeType===Node.ELEMENT_NODE&&isManagedSection(root))return;
  if(root.nodeType===Node.ELEMENT_NODE)attrs.forEach(a=>updateAttr(root,a,ur));
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  let node;while((node=walker.nextNode()))updateText(node,ur);
