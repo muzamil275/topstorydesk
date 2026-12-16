@@ -132,3 +132,45 @@ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryT
   padding-left:8px!important;
   padding-right:8px!important;
 }
+
+
+/* Mobile: show complete category tabs in a compact, wrapping 3-column layout. */
+@media(max-width:600px){
+  .news-category-tabs{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:stretch;
+    justify-content:stretch;
+    width:100%;
+    max-width:100%;
+    box-sizing:border-box;
+    overflow-x:visible;
+    overflow-y:visible;
+    white-space:normal;
+    gap:7px;
+    padding:5px 0 9px;
+  }
+  .news-category-tabs button,
+  body[data-mode="premium"] .premium-mode .news-category-tabs button,
+  html[lang="ur"] .news-category-tabs button,
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
+    flex:1 1 calc(33.333% - 7px);
+    width:auto;
+    min-width:0;
+    max-width:none;
+    height:auto;
+    min-height:48px;
+    padding:7px 6px!important;
+    white-space:normal;
+    text-align:center;
+    overflow-wrap:anywhere;
+    word-break:normal;
+  }
+  html[lang="ur"] .news-category-tabs button,
+  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
+    min-height:54px;
+    padding:6px 5px!important;
+    font-size:.74rem!important;
+    line-height:1.8!important;
+  }
+}
