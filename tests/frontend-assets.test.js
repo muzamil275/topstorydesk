@@ -127,16 +127,13 @@ test('robots and Vercel route both XML sitemaps to generated endpoints', () => {
 });
 
 
-test('Basic and Premium category tabs share consistent dimensions in English and Urdu', () => {
+test('Basic and Premium category tabs use complete responsive mobile cells in English and Urdu', () => {
   const css = read('news-category-tabs.css');
-  assert.match(css, /height:\s*44px/);
-  assert.match(css, /min-height:\s*44px/);
-  assert.match(css, /width:\s*112px/);
-  assert.match(css, /min-width:\s*112px/);
-  assert.match(css, /max-width:\s*112px/);
-  assert.match(css, /box-sizing:\s*border-box/);
-  assert.match(css, /#newsCategoryTabsPremium button/);
-  assert.match(css, /html\[lang="ur"\].*news-category-tabs button/);
+  assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+  assert.match(css, /#newsCategoryTabsBasic\.news-category-tabs > button/);
+  assert.match(css, /#newsCategoryTabsPremium\.news-category-tabs > button/);
+  assert.match(css, /min-width:0!important/);
+  assert.match(css, /html\[lang="ur"\].*news-category-tabs/);
 });
 
 
@@ -163,7 +160,7 @@ test('date search includes the first day in the published archive', () => {
 
 test('service worker precaches the category tab assets used by the homepage', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes('/news-category-tabs.css?v=20261216-gridfix1'));
+  assert.ok(sw.includes('/news-category-tabs.css?v=20261216-gridfix2'));
   assert.ok(sw.includes('/news-category-tabs.js?v=20261214-restore1'));
 });
 
@@ -193,13 +190,14 @@ test('language and trend asset revisions are precached together', () => {
   const sw = read('sw.js');
   for (const asset of [
     'urdu-ui.js?v=20261216-languagefix',
-    'workspace-fixes.js?v=20261216-languagefix',
-    'popular-news.js?v=20261216-trends'
+    'workspace-fixes.js?v=20261216-language-session',
+    'popular-news.js?v=20261216-trends',
+    'app.js?v=20261216-language-session'
   ]) {
     assert.ok(html.includes(asset));
     assert.ok(sw.includes('/' + asset));
   }
-  assert.ok(sw.includes('pnw-static-v37'));
+  assert.ok(sw.includes('pnw-static-v38'));
 });
 
 
