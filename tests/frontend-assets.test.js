@@ -175,7 +175,7 @@ test('bilingual dynamic sections keep their own language renderers and refresh o
   const translator = read('urdu-ui.js');
   const reader = read('reader-features.js');
   const popular = read('popular-news.js');
-  assert.match(translator, /function isManagedSection/);
+  assert.match(translator, /function isManagedSection/);\n  assert.match(translator, /const reverseM=Object\.create\(null\)/);\n  assert.match(translator, /reverseM\[trimmed\]/);
   assert.match(translator, /#mostReadSection,#popularNewsSection,.reader-modal/);
   assert.match(reader, /pnw:language-changed/);
   assert.match(reader, /pnw:news-rendered/);
@@ -189,15 +189,15 @@ test('language and trend asset revisions are precached together', () => {
   const html = read('index.html');
   const sw = read('sw.js');
   for (const asset of [
-    'urdu-ui.js?v=20261216-languagefix',
+    'urdu-ui.js?v=20261216-language-bidirectional',
     'workspace-fixes.js?v=20261216-language-session',
     'popular-news.js?v=20261216-trends',
-    'app.js?v=20261216-language-session'
+    'app.js?v=20261216-language-bidirectional'
   ]) {
     assert.ok(html.includes(asset));
     assert.ok(sw.includes('/' + asset));
   }
-  assert.ok(sw.includes('pnw-static-v40'));
+  assert.ok(sw.includes('pnw-static-v41'));
 });
 
 
@@ -234,7 +234,7 @@ test('mobile category navigation uses full-width equal grid cells in Basic and P
 test('language preference is scoped to the current browser session', () => {
  const app=read('app.js'), workspace=read('workspace-fixes.js');
  assert.match(app,/lang:sessionStorage\.getItem\(K\.lang\)\|\|'en'/);
- assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);
+ assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);\n assert.match(app,/localStorage\.removeItem\(K\.lang\)/);
  assert.match(workspace,/lang=\(\)=>sessionStorage\.getItem\('pnw_language'\)\|\|'en'/);
 });
 
