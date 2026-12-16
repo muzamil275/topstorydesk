@@ -174,3 +174,64 @@ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryT
     line-height:1.8!important;
   }
 }
+
+
+/* Dec 16 mobile repair: use a real three-column grid so every category label has its own full-width cell. */
+@media (max-width:600px){
+  nav.news-category-tabs,
+  #newsCategoryTabsBasic,
+  #newsCategoryTabsPremium{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    grid-auto-flow:row;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    gap:8px!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+    white-space:normal!important;
+    direction:inherit;
+  }
+  nav.news-category-tabs button,
+  #newsCategoryTabsBasic button,
+  #newsCategoryTabsPremium button{
+    display:flex!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    min-height:48px!important;
+    height:auto!important;
+    margin:0!important;
+    padding:8px 5px!important;
+    flex:none!important;
+    align-items:center!important;
+    justify-content:center!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    text-align:center!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+    line-height:1.35!important;
+  }
+  html[lang="ur"] nav.news-category-tabs button,
+  html[lang="ur"] #newsCategoryTabsBasic button,
+  html[lang="ur"] #newsCategoryTabsPremium button{
+    min-height:54px!important;
+    padding:6px 4px 8px!important;
+    font-size:.76rem!important;
+    line-height:1.75!important;
+    font-family:"Noto Nastaliq Urdu",serif!important;
+  }
+}
+@media(max-width:350px){
+  nav.news-category-tabs,
+  #newsCategoryTabsBasic,
+  #newsCategoryTabsPremium{gap:6px!important}
+  nav.news-category-tabs button,
+  #newsCategoryTabsBasic button,
+  #newsCategoryTabsPremium button{padding-inline:3px!important;font-size:.72rem!important}
+}
