@@ -2,13 +2,13 @@
 (() => {
   const c=window.PNW_CONFIG||{},q=s=>document.querySelector(s);
   const K={lang:'pnw_language',mode:'pnw_mode',token:'pnw_token',refresh:'pnw_refresh_token',email:'pnw_saved_email',remember:'pnw_remember_login'};
-  const S={lang:localStorage.getItem(K.lang)||'en',mode:'basic',token:localStorage.getItem(K.token)||'',refresh:localStorage.getItem(K.refresh)||'',user:null,sub:null,pendingPayment:false};
+  const S={lang:sessionStorage.getItem(K.lang)||'en',mode:'basic',token:localStorage.getItem(K.token)||'',refresh:localStorage.getItem(K.refresh)||'',user:null,sub:null,pendingPayment:false};
   const esc=v=>String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
   async function refreshSession(){if(!S.refresh)return false;try{const r=await fetch(`${c.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:c.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)return false;S.token=d.access_token;S.refresh=d.refresh_token||S.refresh;localStorage.setItem(K.token,S.token);localStorage.setItem(K.refresh,S.refresh);return true}catch{return false}}
   async function api(path,opt={},retry=true){const h=new Headers(opt.headers||{});if(S.token)h.set('Authorization',`Bearer ${S.token}`);const r=await fetch(`${c.API_URL||'/api'}${path}`,{...opt,headers:h});if(r.status===401&&retry&&S.refresh&&await refreshSession())return api(path,opt,false);const d=await r.json().catch(()=>({}));if(!r.ok){const error=Error(d.error||'Request failed.');error.status=r.status;throw error}return d}
   function toast(t,kind=''){const e=q('#toast');e.textContent=t;e.className=`toast ${kind}`;e.classList.remove('hidden');clearTimeout(window.__t);window.__t=setTimeout(()=>e.classList.add('hidden'),4200)}
   function setMode(m){S.mode=m;localStorage.setItem(K.mode,m);document.body.dataset.mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));q('#basicMode').classList.toggle('hidden',m!=='basic');q('#premiumMode').classList.toggle('hidden',m!=='premium');q('.premium-strip')?.classList.toggle('hidden',m!=='basic');render()}
-  function setLang(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ur'?'rtl':'ltr';q('#languageToggle').textContent=S.lang==='en'?'اردو':'English';localStorage.setItem(K.lang,S.lang);render()}
+  function setLang(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ur'?'rtl':'ltr';q('#languageToggle').textContent=S.lang==='en'?'اردو':'English';sessionStorage.setItem(K.lang,S.lang);localStorage.setItem(K.lang,S.lang);render()}
   function render(){const ok=!!(S.user&&(S.user.isOwner||S.sub?.active));q('#premiumState').textContent=ok?'Premium access is active.':'Premium mode is separate from Basic mode and requires active access.'}
   function passwordScore(v){return [v.length>=12,/[a-z]/.test(v),/[A-Z]/.test(v),/\d/.test(v),/[^\da-zA-Z]/.test(v)].filter(Boolean).length}
   const strongPassword=v=>passwordScore(v)===5;
