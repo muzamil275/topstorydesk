@@ -160,7 +160,7 @@ test('date search includes the first day in the published archive', () => {
 
 test('service worker precaches the category tab assets used by the homepage', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes('/news-category-tabs.css?v=20261216-gridfix2'));
+  assert.ok(sw.includes('/news-category-tabs.css?v=20261216-finalfix1'));
   assert.ok(sw.includes('/news-category-tabs.js?v=20261216-allviews'));
 });
 
