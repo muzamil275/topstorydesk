@@ -231,3 +231,18 @@ test('mobile category navigation uses full-width equal grid cells in Basic and P
   assert.match(css, /width:\s*100%!important/);
   assert.match(css, /min-width:\s*0!important/);
 });
+
+
+test('language preference is scoped to the current browser session', () => {
+ const app=read('app.js'), workspace=read('workspace-fixes.js');
+ assert.match(app,/lang:sessionStorage\.getItem\(K\.lang\)\|\|'en'/);
+ assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);
+ assert.match(workspace,/lang=\(\)=>sessionStorage\.getItem\('pnw_language'\)\|\|'en'/);
+});
+
+test('mobile category tabs use two full-width columns', () => {
+ const css=read('news-category-tabs.css');
+ assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+ assert.match(css,/#newsCategoryTabsBasic\.news-category-tabs > button/);
+ assert.match(css,/#newsCategoryTabsPremium\.news-category-tabs > button/);
+});
