@@ -378,9 +378,16 @@
     loadMostRead();
   });
   const newsGrid = document.getElementById('newsGrid');
+  const premiumGrid = document.getElementById('premiumGrid');
   if (newsGrid) new MutationObserver(attachRenderedCards).observe(newsGrid, {
     childList: true, subtree: true
   });
+  if (premiumGrid) new MutationObserver(attachRenderedCards).observe(premiumGrid, {
+    childList: true, subtree: true
+  });
+  if (Array.isArray(window.__PNW_PREMIUM_POSTS)) {
+    attachEditionStories({ detail: { posts: window.__PNW_PREMIUM_POSTS } });
+  }
   new MutationObserver(updateLanguageLabels).observe(document.documentElement, {
     attributes: true, attributeFilter: ['lang']
   });

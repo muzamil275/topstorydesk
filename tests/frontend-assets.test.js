@@ -210,3 +210,14 @@ test('category and Premium news cards carry IDs into readership tracking', () =>
   assert.match(reader, /function recordView\(storyId\)/);
   assert.match(reader, /if \(event\.target\.closest\('a'\)\) \{\s*recordView\(card\.dataset\.readerStory\)/);
 });
+
+
+test('Premium edition cards participate in Most Read tracking even when loaded before the reader module', () => {
+  const premium = read('premium-mobile-fixes.js');
+  const reader = read('reader-features.js');
+  assert.match(premium, /data-news-post-id=/);
+  assert.match(premium, /window\.__PNW_PREMIUM_POSTS = cards/);
+  assert.match(premium, /pnw:premium-news-rendered/);
+  assert.match(reader, /window\.__PNW_PREMIUM_POSTS/);
+  assert.match(reader, /premiumGrid\) new MutationObserver/);
+});
