@@ -180,7 +180,7 @@ function loadActive(){
 function placeCategoryNav(item){
  const grid=q(item.grid),nav=q('#'+item.nav),date=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));
  if(!grid||!nav)return;
- if(date&&date.parentNode===grid.parentNode)date.insertAdjacentElement('afterend',nav);
+ if(date&&date.parentNode===grid.parentNode)date.insertAdjacentElement('beforebegin',nav);
  else grid.parentNode.insertBefore(nav,grid);
 }
 function makeCategoryDateControls(item){
@@ -191,7 +191,7 @@ function makeCategoryDateControls(item){
  const searchLabel=ur()?'تلاش':'Search';const clearLabel=ur()?'تاریخ ہٹائیں':'Clear date';
  wrap.innerHTML='<label>'+dateLabel+'<input type="date" min="'+MIN_CATEGORY_DATE+'" max="'+karachiToday()+'"></label><button type="button" class="secondary" data-category-date-search>'+searchLabel+'</button><button type="button" class="text-button" data-category-date-clear>'+clearLabel+'</button>';
  grid.parentNode.insertBefore(wrap,grid);const input=wrap.querySelector('input');
- wrap.querySelector('[data-category-date-search]').addEventListener('click',()=>{const date=input.value;if(!date)return;if(!validCategoryDate(date)||date<MIN_CATEGORY_DATE||date>karachiToday()){input.setCustomValidity(ur()?'4 ستمبر 2026 سے آج تک کی درست تاریخ منتخب کریں۔':'Choose a valid date from 1 September 2026 through today.');input.reportValidity();return;}input.setCustomValidity('');selectedDates[item.id]=date;pages[item.id]=1;loadSection(item,1);});
+ wrap.querySelector('[data-category-date-search]').addEventListener('click',()=>{const date=input.value;if(!date){input.setCustomValidity(ur()?'براہِ کرم تاریخ منتخب کریں۔':'Please choose a date first.');input.reportValidity();return;}if(!validCategoryDate(date)||date<MIN_CATEGORY_DATE||date>karachiToday()){input.setCustomValidity(ur()?'4 ستمبر 2026 سے آج تک کی درست تاریخ منتخب کریں۔':'Choose a valid date from 1 September 2026 through today.');input.reportValidity();return;}input.setCustomValidity('');selectedDates[item.id]=date;pages[item.id]=1;loadSection(item,1);});
  wrap.querySelector('[data-category-date-clear]').addEventListener('click',()=>{input.value='';selectedDates[item.id]='';pages[item.id]=1;loadSection(item,1);});
 }
 function init(){
