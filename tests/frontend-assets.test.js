@@ -163,7 +163,7 @@ test('date search includes the first day in the published archive', () => {
 
 test('service worker precaches the category tab assets used by the homepage', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes('/news-category-tabs.css?v=20261214-restore1'));
+  assert.ok(sw.includes('/news-category-tabs.css?v=20261216-gridfix1'));
   assert.ok(sw.includes('/news-category-tabs.js?v=20261214-restore1'));
 });
 
@@ -199,7 +199,7 @@ test('language and trend asset revisions are precached together', () => {
     assert.ok(html.includes(asset));
     assert.ok(sw.includes('/' + asset));
   }
-  assert.ok(sw.includes('pnw-static-v36'));
+  assert.ok(sw.includes('pnw-static-v37'));
 });
 
 
@@ -220,4 +220,14 @@ test('Premium edition cards participate in Most Read tracking even when loaded b
   assert.match(premium, /pnw:premium-news-rendered/);
   assert.match(reader, /window\.__PNW_PREMIUM_POSTS/);
   assert.match(reader, /premiumGrid\) new MutationObserver/);
+});
+
+
+test('mobile category navigation uses full-width equal grid cells in Basic and Premium modes', () => {
+  const css = read('news-category-tabs.css');
+  assert.match(css, /grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)!important/);
+  assert.match(css, /#newsCategoryTabsBasic button/);
+  assert.match(css, /#newsCategoryTabsPremium button/);
+  assert.match(css, /width:\s*100%!important/);
+  assert.match(css, /min-width:\s*0!important/);
 });
