@@ -161,7 +161,7 @@ test('date search includes the first day in the published archive', () => {
 test('service worker precaches the category tab assets used by the homepage', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes('/news-category-tabs.css?v=20261216-gridfix2'));
-  assert.ok(sw.includes('/news-category-tabs.js?v=20261214-restore1'));
+  assert.ok(sw.includes('/news-category-tabs.js?v=20261216-visible-tabs'));
 });
 
 test('daily Top 5 publishing leaves category-ranked stories untouched', () => {
@@ -197,7 +197,7 @@ test('language and trend asset revisions are precached together', () => {
     assert.ok(html.includes(asset));
     assert.ok(sw.includes('/' + asset));
   }
-  assert.ok(sw.includes('pnw-static-v38'));
+  assert.ok(sw.includes('pnw-static-v39'));
 });
 
 
@@ -243,4 +243,11 @@ test('mobile category tabs use two full-width columns', () => {
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
  assert.match(css,/#newsCategoryTabsBasic\.news-category-tabs > button/);
  assert.match(css,/#newsCategoryTabsPremium\.news-category-tabs > button/);
+});
+
+test('category navigation remains visible below its date filter and is the scroll target', () => {
+ const tabs=read('news-category-tabs.js');
+ assert.match(tabs,/function placeCategoryNav\(item\)/);
+ assert.match(tabs,/date\.insertAdjacentElement\('afterend',nav\)/);
+ assert.match(tabs,/const target=q\('#'\+item\.nav\)/);
 });
