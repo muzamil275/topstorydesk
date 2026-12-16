@@ -164,11 +164,15 @@
     if (premium) window.addEventListener('pnw:premium-access-ready', loadAvailableDates);
 
     const searchDate = date => {
-      if (!date) return;
+      if (!date) {
+        input.setCustomValidity(lang() === 'ur' ? 'براہِ کرم پہلے تاریخ منتخب کریں۔' : 'Please choose a date first.');
+        input.reportValidity();
+        return;
+      }
       if (!validCalendarDate(date) || date < minDate || date > maxDate) {
         input.setCustomValidity(lang() === 'ur'
           ? 'صرف 4 ستمبر 2026 سے آج تک کی تاریخ منتخب کریں۔'
-          : 'Please select a date from 4 September 2026 through today.');
+          : 'Please select a date from 1 September 2026 through today.');
         input.reportValidity();
         return;
       }
@@ -182,7 +186,12 @@
     customButton.addEventListener('click', () => searchDate(input.value));
     availableButton.addEventListener('click', () => {
       const date = select.value;
-      if (!date) return;
+      if (!date) {
+        select.setCustomValidity(lang() === 'ur' ? 'براہِ کرم پہلے دستیاب ایڈیشن منتخب کریں۔' : 'Please select an available edition first.');
+        select.reportValidity();
+        return;
+      }
+      select.setCustomValidity('');
       searchDate(date);
     });
   }
