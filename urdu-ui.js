@@ -69,6 +69,15 @@ const M={
 "National Security":"قومی سلامتی",
 "National":"قومی امور",
 "Economy":"معیشت",
+"Pakistan":"پاکستان",
+"World":"دنیا",
+"Business":"کاروبار",
+"Technology":"ٹیکنالوجی",
+"Sports":"کھیل",
+"Explainers":"وضاحتی مضامین",
+"Fact Check":"حقائق کی جانچ",
+"News Archive":"خبروں کا ریکارڈ",
+"Latest News":"تازہ خبریں",
 "Energy":"توانائی",
 "Dawn":"ڈان",
 "Today":"آج",
@@ -81,6 +90,7 @@ const M={
 "Switch language":"زبان تبدیل کریں",
 "Close sign in window":"سائن اِن کی کھڑکی بند کریں"
 };
+const reverseM=Object.create(null);Object.entries(M).forEach(([en,ur])=>{if(!(ur in reverseM))reverseM[ur]=en});
 const textStates=new WeakMap(),attrStates=new WeakMap();
 const attrs=['placeholder','aria-label','title'];
 function isManagedSection(el){return !!(el&&el.closest&&el.closest('#mostReadSection,#popularNewsSection,.reader-modal'));}
@@ -97,7 +107,7 @@ function updateText(node,ur){
  let state=textStates.get(node);
  if(!state){state={source:current,rendered:null};textStates.set(node,state)}
  else if(state.rendered!==null&&current!==state.rendered)state.source=current;
- const trimmed=state.source.trim(),translated=ur?(M[trimmed]||trimmed):trimmed;
+ const trimmed=state.source.trim(),translated=ur?(M[trimmed]||trimmed):(reverseM[trimmed]||trimmed);
  const leading=(state.source.match(/^\s*/)||[''])[0],trailing=(state.source.match(/\s*$/)||[''])[0];
  const next=leading+translated+trailing;
  if(current!==next)node.nodeValue=next;
@@ -110,7 +120,7 @@ function updateAttr(el,name,ur){
  let state=values[name];
  if(!state){state={source:current,rendered:null};values[name]=state}
  else if(state.rendered!==null&&current!==state.rendered)state.source=current;
- const next=ur?(M[state.source]||state.source):state.source;
+ const next=ur?(M[state.source]||state.source):(reverseM[state.source]||state.source);
  if(current!==next)el.setAttribute(name,next);
  state.rendered=next;
 }
