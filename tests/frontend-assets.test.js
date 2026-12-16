@@ -161,7 +161,7 @@ test('date search includes the first day in the published archive', () => {
 test('service worker precaches the category tab assets used by the homepage', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes('/news-category-tabs.css?v=20261216-gridfix2'));
-  assert.ok(sw.includes('/news-category-tabs.js?v=20261216-visible-tabs'));
+  assert.ok(sw.includes('/news-category-tabs.js?v=20261216-allviews'));
 });
 
 test('daily Top 5 publishing leaves category-ranked stories untouched', () => {
@@ -197,7 +197,7 @@ test('language and trend asset revisions are precached together', () => {
     assert.ok(html.includes(asset));
     assert.ok(sw.includes('/' + asset));
   }
-  assert.ok(sw.includes('pnw-static-v39'));
+  assert.ok(sw.includes('pnw-static-v40'));
 });
 
 
@@ -248,6 +248,12 @@ test('mobile category tabs use two full-width columns', () => {
 test('category navigation remains visible below its date filter and is the scroll target', () => {
  const tabs=read('news-category-tabs.js');
  assert.match(tabs,/function placeCategoryNav\(item\)/);
- assert.match(tabs,/date\.insertAdjacentElement\('afterend',nav\)/);
+ assert.match(tabs,/date\.insertAdjacentElement\('beforebegin',nav\)/);
  assert.match(tabs,/const target=q\('#'\+item\.nav\)/);
+});
+
+test('category date search explains when a date has not been selected', () => {
+ const tabs=read('news-category-tabs.js');
+ assert.match(tabs,/Please choose a date first/);
+ assert.match(tabs,/براہِ کرم تاریخ منتخب کریں/);
 });
