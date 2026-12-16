@@ -175,7 +175,9 @@ test('bilingual dynamic sections keep their own language renderers and refresh o
   const translator = read('urdu-ui.js');
   const reader = read('reader-features.js');
   const popular = read('popular-news.js');
-  assert.match(translator, /function isManagedSection/);\n  assert.match(translator, /const reverseM=Object\.create\(null\)/);\n  assert.match(translator, /reverseM\[trimmed\]/);
+  assert.match(translator, /function isManagedSection/);
+  assert.match(translator, /const reverseM=Object\.create\(null\)/);
+  assert.match(translator, /reverseM\[trimmed\]/);
   assert.match(translator, /#mostReadSection,#popularNewsSection,.reader-modal/);
   assert.match(reader, /pnw:language-changed/);
   assert.match(reader, /pnw:news-rendered/);
@@ -234,7 +236,8 @@ test('mobile category navigation uses full-width equal grid cells in Basic and P
 test('language preference is scoped to the current browser session', () => {
  const app=read('app.js'), workspace=read('workspace-fixes.js');
  assert.match(app,/lang:sessionStorage\.getItem\(K\.lang\)\|\|'en'/);
- assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);\n assert.match(app,/localStorage\.removeItem\(K\.lang\)/);
+ assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);
+ assert.match(app,/localStorage\.removeItem\(K\.lang\)/);
  assert.match(workspace,/lang=\(\)=>sessionStorage\.getItem\('pnw_language'\)\|\|'en'/);
 });
 
