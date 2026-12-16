@@ -78,7 +78,7 @@ function syncNavigation(){
   const isPremium=el.id==='pnwPremiumDateSearch';
   const item=isPremium?grids[1]:grids[0];
   const section=sectionFor(item);
-  const visible=activeGrid().id==='basic'&&section==='latest'&&!isPremium;
+  const visible=activeGrid().id===item.id&&section==='latest';
   el.style.setProperty('display',visible?'':'none','important');
  });
  document.body.dataset.newsSection=sectionFor(activeGrid());
