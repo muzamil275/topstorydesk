@@ -199,7 +199,7 @@ test('language and trend asset revisions are precached together', () => {
     assert.ok(html.includes(asset));
     assert.ok(sw.includes('/' + asset));
   }
-  assert.ok(sw.includes('pnw-static-v42'));
+  assert.ok(sw.includes('pnw-static-v43'));
 });
 
 
@@ -254,6 +254,14 @@ test('category navigation remains visible below its date filter and is the scrol
  assert.match(tabs,/date\.insertAdjacentElement\('beforebegin',nav\)/);
  assert.match(tabs,/const target=q\('#'\+item\.nav\)/);
  assert.match(tabs,/const visible=activeGrid\(\)\.id===item\.id&&section==='latest'/);
+});
+
+test('date search validates empty inputs and uses the actual archive start date', () => {
+ const date=read('date-search.js');
+ assert.match(date,/Please choose a date first/);
+ assert.match(date,/Please select an available edition first/);
+ assert.match(date,/1 September 2026 through today/);
+ assert.match(read('workspace-fixes.js'),/date-search\.js\?v=20261216-search-validate/);
 });
 
 test('category date search explains when a date has not been selected', () => {
