@@ -257,6 +257,16 @@
     }).join('')}</div>`;
   }
 
+  function recordView(storyId) {
+    if (!validStoryId(String(storyId || ''))) return;
+    fetch(`${api}/reader?action=view`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ storyId: String(storyId) }),
+      keepalive: true
+    }).catch(() => {});
+  }
+
   async function openStory(story) {
     if (!story || !root) return;
     stories.set(String(story.id), story);
@@ -300,11 +310,7 @@
         message.textContent = word('Could not save tags.', 'ٹیگز محفوظ نہیں ہو سکے۔');
       }
     });
-    fetch(`${api}/reader?action=view`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ storyId: story.id })
-    }).catch(() => {});
+    recordView(story.id);
     try {
       const response = await fetch(`${api}/reader?action=related&id=${encodeURIComponent(story.id)}`, { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
@@ -347,7 +353,11 @@
 
   document.addEventListener('click', event => {
     const card = event.target.closest('[data-reader-story]');
-    if (!card || event.target.closest('a')) return;
+    if (!card) return;
+    if (event.target.closest('a')) {
+      recordView(card.dataset.readerStory);
+      return;
+    }
     event.preventDefault();
     openStoryFromId(card.dataset.readerStory);
   });

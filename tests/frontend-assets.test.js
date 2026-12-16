@@ -201,3 +201,12 @@ test('language and trend asset revisions are precached together', () => {
   }
   assert.ok(sw.includes('pnw-static-v36'));
 });
+
+
+test('category and Premium news cards carry IDs into readership tracking', () => {
+  const tabs = read('news-category-tabs.js');
+  const reader = read('reader-features.js');
+  assert.match(tabs, /data-news-post-id=.*esc\(post\.id\)/);
+  assert.match(reader, /function recordView\(storyId\)/);
+  assert.match(reader, /if \(event\.target\.closest\('a'\)\) \{\s*recordView\(card\.dataset\.readerStory\)/);
+});

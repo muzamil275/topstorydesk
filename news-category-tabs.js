@@ -53,7 +53,7 @@ function card(post,item,index){
  const image=post.image_url?'<div class="news-image-wrap"><img src="'+esc(post.image_url)+'" alt="'+esc(title)+'" loading="'+(index<2?'eager':'lazy')+'" decoding="async" onerror="this.parentElement.remove()"></div>':'';
  const date=post.published_on?new Date(post.published_on+'T12:00:00').toLocaleDateString(ur()?'ur-PK':'en-PK',{dateStyle:'medium'}):'';
  const rank=sectionFor(item)==='latest'||sectionFor(item)==='archive'?post.daily_rank:((pages[item.id]-1)*10+index+1);
- return '<article class="news-card workspace-card '+(item.id==='premium'?'premium-card':'')+'">'+image+
+ return '<article class="news-card workspace-card '+(item.id==='premium'?'premium-card':'')+'" data-news-post-id="'+esc(post.id)+'">'+image+
   '<div class="card-top"><span class="rank">'+String(rank||index+1).padStart(2,'0')+'</span><span class="category">'+esc(post.category)+'</span></div>'+
   '<h3><a href="'+(ur()?'/ur/story/':'/story/')+encodeURIComponent(post.id)+'">'+esc(title)+'</a></h3>'+
   '<p>'+esc(excerpt)+'</p><div class="card-meta"><time>'+esc(date)+'</time>'+
