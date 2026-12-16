@@ -235,3 +235,34 @@ html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryT
   #newsCategoryTabsBasic button,
   #newsCategoryTabsPremium button{padding-inline:3px!important;font-size:.72rem!important}
 }
+
+
+/* Dec 16 definitive mobile tabs: two full-width columns, no fixed-width pills. */
+@media screen and (max-width:700px){
+  .news-section nav.news-category-tabs,
+  #newsCategoryTabsBasic.news-category-tabs,
+  #newsCategoryTabsPremium.news-category-tabs{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;
+    align-items:stretch!important;justify-items:stretch!important;justify-content:stretch!important;gap:9px!important;
+    width:100%!important;min-width:0!important;max-width:none!important;margin:0 0 14px!important;
+    padding:5px 0 9px!important;box-sizing:border-box!important;overflow:visible!important;white-space:normal!important;
+  }
+  .news-section nav.news-category-tabs > button,
+  #newsCategoryTabsBasic.news-category-tabs > button,
+  #newsCategoryTabsPremium.news-category-tabs > button{
+    display:flex!important;flex:initial!important;width:100%!important;min-width:0!important;max-width:none!important;
+    height:auto!important;min-height:54px!important;margin:0!important;padding:9px 8px!important;box-sizing:border-box!important;
+    align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;
+    overflow:visible!important;overflow-wrap:break-word!important;word-break:normal!important;line-height:1.45!important;font-size:.82rem!important;
+  }
+  html[lang="ur"] .news-section nav.news-category-tabs > button,
+  html[lang="ur"] #newsCategoryTabsBasic.news-category-tabs > button,
+  html[lang="ur"] #newsCategoryTabsPremium.news-category-tabs > button{
+    min-height:62px!important;padding:7px 6px 10px!important;font-family:"Noto Nastaliq Urdu",serif!important;
+    font-size:.78rem!important;line-height:1.85!important;letter-spacing:0!important;
+  }
+}
+@media screen and (max-width:360px){
+  .news-section nav.news-category-tabs,#newsCategoryTabsBasic.news-category-tabs,#newsCategoryTabsPremium.news-category-tabs{gap:7px!important}
+  .news-section nav.news-category-tabs > button,#newsCategoryTabsBasic.news-category-tabs > button,#newsCategoryTabsPremium.news-category-tabs > button{padding-inline:5px!important;font-size:.76rem!important}
+}
