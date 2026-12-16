@@ -258,7 +258,7 @@
   }
 
   function recordView(storyId) {
-    if (!validStoryId(String(storyId || ''))) return;
+    if (!/^[1-9]\\d{0,18}$/.test(String(storyId || ''))) return;
     fetch(`${api}/reader?action=view`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
