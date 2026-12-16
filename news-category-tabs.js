@@ -101,7 +101,7 @@ function drawPager(item,totalPages){
  host.innerHTML=html;host.hidden=false;
 }
 function scrollToSection(item){
- const target=q(item.id==='premium'?'#premium-heading':'#today-heading')||q(item.grid);
+ const target=q('#'+item.nav)||q(item.id==='premium'?'#premium-heading':'#today-heading')||q(item.grid);
  if(!target)return;
  const header=q('.site-header');
  const top=target.getBoundingClientRect().top+window.scrollY-(header?.getBoundingClientRect().height||0)-12;
@@ -177,6 +177,12 @@ function loadActive(){
  if(section==='latest')loadLatest(item);
  else loadSection(item,pages[item.id]||1);
 }
+function placeCategoryNav(item){
+ const grid=q(item.grid),nav=q('#'+item.nav),date=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));
+ if(!grid||!nav)return;
+ if(date&&date.parentNode===grid.parentNode)date.insertAdjacentElement('afterend',nav);
+ else grid.parentNode.insertBefore(nav,grid);
+}
 function makeCategoryDateControls(item){
  const grid=q(item.grid);if(!grid)return;
  const id='pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium');if(q('#'+id))return;
@@ -211,12 +217,13 @@ function init(){
   });
   drawNav(item);
   makeCategoryDateControls(item);
+  placeCategoryNav(item);
  });
  syncNavigation();
  loadLatest(grids[0]);
  document.addEventListener('pnw:date-search-controls-ready',syncNavigation);
  document.addEventListener('pnw:language-changed',()=>{
-  grids.forEach(item=>{const el=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(el){const v=el.querySelector('input')?.value||selectedDates[item.id];el.remove();makeCategoryDateControls(item);const next=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(next)next.querySelector('input').value=v||'';}});
+  grids.forEach(item=>{const el=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(el){const v=el.querySelector('input')?.value||selectedDates[item.id];el.remove();makeCategoryDateControls(item);const next=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(next)next.querySelector('input').value=v||'';}placeCategoryNav(item);});
   syncNavigation();
   loadActive();
  });
