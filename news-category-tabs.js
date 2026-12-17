@@ -254,6 +254,7 @@ function init(){
   if(mutations.some(m=>m.attributeName==='data-mode'))loadActive();
  });
  observer.observe(document.body,{attributes:true,attributeFilter:['data-mode']});
+ window.addEventListener('online',()=>loadActive());
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
 else init();
