@@ -1,5 +1,6 @@
 const { json, supabaseFetch, dbJson } = require('../lib/api');
 const { validStoryId } = require('../lib/reader-features');
+const { clientIp, rateLimit } = require('../lib/rate-limit');
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
@@ -96,6 +97,11 @@ ${titleSvg}
 }
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return json(res, { error: 'Method not allowed.' }, 405);
+  const limit = rateLimit(`news-image:${clientIp(req)}`, 300, 60 * 1000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, { error: 'Too many image requests. Please retry shortly.' }, 429);
+  }
   const id = String(req.query?.id || '');
   if (!validStoryId(id)) return json(res, { error: 'Invalid story id.' }, 400);
   try {
