@@ -97,9 +97,10 @@ function aggregatePopularNews(rows) {
   for (const row of rows) {
     const key = popularNormalize(row.google_query);
     if (!key) continue;
-    const item = groups.get(key) || { ...row, countries: new Set(), trend_count: 0, rank_score: 0, traffic_score: 0, latest_date: row.trend_date };
+    const item = groups.get(key) || { ...row, countries: new Set(), trend_dates: new Set(), trend_count: 0, rank_score: 0, traffic_score: 0, latest_date: row.trend_date };
     item.countries.add(row.country);
-    item.trend_count += 1;
+    item.trend_dates.add(row.trend_date);
+    item.trend_count = item.trend_dates.size;
     item.rank_score += Math.max(1, 6 - Number(row.daily_rank || 5));
     item.traffic_score += popularTraffic(row.approx_traffic);
     if (row.trend_date > item.latest_date) Object.assign(item, {
@@ -109,7 +110,10 @@ function aggregatePopularNews(rows) {
     });
     groups.set(key, item);
   }
-  return [...groups.values()].map(item => ({ ...item, countries: [...item.countries] }))
+  return [...groups.values()].map(item => {
+    const { trend_dates: _trendDates, ...story } = item;
+    return { ...story, countries: [...item.countries] };
+  })
     .sort((a, b) => b.trend_count - a.trend_count || b.rank_score - a.rank_score || b.traffic_score - a.traffic_score)
     .slice(0, 5);
 }
