@@ -198,7 +198,7 @@ function loadManagementAndOpen() {
   const existing = document.querySelector('script[data-pnw-premium-management]');
   if (existing) return;
   const script = document.createElement('script');
-  script.src = '/premium-management-v2.js?v=20261213-audit2';
+  script.src = '/premium-management-v2.js?v=20261217-payment-review';
   script.dataset.pnwPremiumManagement = 'true';
   script.onload = () => window.PNW_PREMIUM_MANAGE?.();
   script.onerror = () => {
