@@ -31,7 +31,7 @@ function attrUrl(block, name) {
 }
 function https(v, base) {
   if (!String(v || '').trim()) return '';
-  try { const u = new URL(decodeXml(v), base); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; }
+  try { const u = new URL(decodeXml(v), base); return u.protocol === 'https:' && !u.username && !u.password ? u.href : ''; } catch { return ''; }
 }
 function publisher(url, fallback) {
   try {
