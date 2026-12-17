@@ -171,7 +171,7 @@
       }
       if (!validCalendarDate(date) || date < minDate || date > maxDate) {
         input.setCustomValidity(lang() === 'ur'
-          ? 'صرف 4 ستمبر 2026 سے آج تک کی تاریخ منتخب کریں۔'
+          ? 'صرف 1 ستمبر 2026 سے آج تک کی تاریخ منتخب کریں۔'
           : 'Please select a date from 1 September 2026 through today.');
         input.reportValidity();
         return;
@@ -201,6 +201,7 @@
     setupGuardWhenReady();
     makeControls('#pnwDateSearch', false);
     makeControls('#pnwPremiumDateSearch', true);
+    document.dispatchEvent(new CustomEvent('pnw:date-search-controls-ready'));
   }
 
   function init() {
