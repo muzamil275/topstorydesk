@@ -27,6 +27,9 @@
     const grid = q('#newsGrid');
     const requestLang = lang();
     const requestSeq = ++editionRequestSeq;
+    const isCurrentRequest = () => requestSeq === editionRequestSeq && requestLang === lang() &&
+      document.body?.dataset.mode !== 'premium' &&
+      (!document.body?.dataset.newsSection || document.body.dataset.newsSection === 'latest');
     if (!grid || !validCalendarDate(date)) return;
     grid.setAttribute('aria-busy', 'true');
     grid.innerHTML = '<article class="loading-card skeleton-card"><span></span><span></span><span></span></article>';
@@ -36,7 +39,7 @@
       const r = await fetch(`/api/news?lang=${encodeURIComponent(requestLang)}&date=${encodeURIComponent(date)}`, { headers, cache: 'no-store' });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'News request failed.');
-      if (requestSeq !== editionRequestSeq || requestLang !== lang()) return;
+      if (!isCurrentRequest()) return;
       const posts = Array.isArray(d.posts) ? d.posts : [];
       const actualDate = d.date || date;
       const dateEl = q('#newsDate');
@@ -60,13 +63,13 @@
       window.dispatchEvent(new CustomEvent('pnw:news-edition',{detail:{date:actualDate,posts}}));
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     } catch (error) {
-      if (requestSeq !== editionRequestSeq || requestLang !== lang()) return;
+      if (!isCurrentRequest()) return;
       const message = lang() === 'ur'
         ? 'یہ ایڈیشن لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔'
         : 'Couldn’t load this edition. Please try again.';
       grid.innerHTML = `<div class="loading-card error" role="alert"><div><p>${esc(message)}</p></div></div>`;
     } finally {
-      if (requestSeq === editionRequestSeq && requestLang === lang()) grid.setAttribute('aria-busy', 'false');
+      if (isCurrentRequest()) grid.setAttribute('aria-busy', 'false');
     }
   }
 
