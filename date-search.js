@@ -191,6 +191,7 @@
     const availableButton = wrap.querySelector('[data-date-available-search]');
     input.min = MIN_EDITION_DATE;
     input.max = pakistanToday();
+    input.addEventListener('focus', () => { input.max = pakistanToday(); });
     select.dataset.prompt = selectPrompt;
     refreshAvailableDateSelects();
     if (premium) window.addEventListener('pnw:premium-access-ready', refreshAvailableDateSelects);
