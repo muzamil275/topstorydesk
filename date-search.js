@@ -116,12 +116,31 @@
       try {
         const r = await fetch(`/api/news?lang=${encodeURIComponent(lang())}&includeDates=1&datesOnly=1`, { cache: 'no-store' });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) return [];
-        return Array.isArray(d.availableDates) ? d.availableDates : [];
-      } catch { return []; }
+        if (!r.ok || !Array.isArray(d.availableDates)) throw new Error('Available editions could not be loaded.');
+        return d.availableDates;
+      } catch {
+        availableDatesPromise = null;
+        return [];
+      }
     })();
     return availableDatesPromise;
   }
+
+  async function refreshAvailableDateSelects() {
+    const dates = await getDates();
+    document.querySelectorAll('.date-search-controls select').forEach(select => {
+      const prompt = select.dataset.prompt || (lang() === 'ur' ? 'ایڈیشن منتخب کریں' : 'Select an edition');
+      const usableDates = dates.filter(date => validCalendarDate(date) && date >= MIN_EDITION_DATE && date <= pakistanToday());
+      const previousValue = select.value;
+      select.innerHTML = `<option value="">${esc(prompt)}</option>${usableDates.map(date => `<option value="${esc(date)}">${esc(formatDate(date))}</option>`).join('')}`;
+      if (usableDates.includes(previousValue)) select.value = previousValue;
+    });
+  }
+
+  window.addEventListener('online', () => {
+    availableDatesPromise = null;
+    refreshAvailableDateSelects();
+  });
 
   function pakistanToday() {
     return new Intl.DateTimeFormat('en-CA', {
@@ -152,16 +171,11 @@
     const input = wrap.querySelector('input'), select = wrap.querySelector('select');
     const customButton = wrap.querySelector('[data-date-custom-search]');
     const availableButton = wrap.querySelector('[data-date-available-search]');
-    const minDate = MIN_EDITION_DATE;
-    const maxDate = pakistanToday();
-
-    const loadAvailableDates = async () => {
-      const dates = await getDates();
-      const usableDates = dates.filter(d => validCalendarDate(d) && d >= minDate && d <= maxDate);
-      select.innerHTML = `<option value="">${selectPrompt}</option>${usableDates.map(d => `<option value="${esc(d)}">${esc(formatDate(d))}</option>`).join('')}`;
-    };
-    loadAvailableDates();
-    if (premium) window.addEventListener('pnw:premium-access-ready', loadAvailableDates);
+    input.min = MIN_EDITION_DATE;
+    input.max = pakistanToday();
+    select.dataset.prompt = selectPrompt;
+    refreshAvailableDateSelects();
+    if (premium) window.addEventListener('pnw:premium-access-ready', refreshAvailableDateSelects);
 
     const searchDate = date => {
       if (!date) {
@@ -169,7 +183,9 @@
         input.reportValidity();
         return;
       }
-      if (!validCalendarDate(date) || date < minDate || date > maxDate) {
+      const maxDate = pakistanToday();
+      input.max = maxDate;
+      if (!validCalendarDate(date) || date < MIN_EDITION_DATE || date > maxDate) {
         input.setCustomValidity(lang() === 'ur'
           ? 'صرف 1 ستمبر 2026 سے آج تک کی تاریخ منتخب کریں۔'
           : 'Please select a date from 1 September 2026 through today.');
@@ -203,6 +219,22 @@
     makeControls('#pnwPremiumDateSearch', true);
     document.dispatchEvent(new CustomEvent('pnw:date-search-controls-ready'));
   }
+
+  document.addEventListener('pnw:language-changed', () => {
+    ['#pnwDateSearch', '#pnwPremiumDateSearch'].forEach(id => {
+      const existing = q(id);
+      if (!existing) return;
+      const dateValue = existing.querySelector('input')?.value || '';
+      const editionValue = existing.querySelector('select')?.value || '';
+      existing.remove();
+      makeControls(id, id === '#pnwPremiumDateSearch');
+      const replacement = q(id);
+      if (!replacement) return;
+      replacement.querySelector('input').value = dateValue;
+      replacement.querySelector('select').value = editionValue;
+    });
+    document.dispatchEvent(new CustomEvent('pnw:date-search-controls-ready'));
+  });
 
   function init() {
     const run = () => setTimeout(setup, 250);
