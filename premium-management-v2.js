@@ -61,6 +61,8 @@ function confirmOwnerAction(action,id){const cancel=action==='cancel';open(`<but
     if (!preview || !button) return;
     button.disabled = true;
     button.textContent = 'Loading proof…';
+    if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+    delete preview.dataset.objectUrl;
     preview.textContent = '';
     try {
       const response = await fetch('/api/admin/payment?id=' + encodeURIComponent(id), {
@@ -104,7 +106,11 @@ function confirmOwnerAction(action,id){const cancel=action==='cancel';open(`<but
       toast(action === 'approve'
         ? 'Payment approved and Premium access activated.'
         : 'Payment rejected.', 'success');
-      await openOwnerManager();
+      try {
+        await openOwnerManager();
+      } catch {
+        toast('The payment review was saved, but the owner queue could not refresh. Use Refresh to reload it.', 'error');
+      }
     } catch (error) {
       if (status) status.textContent = error.message || 'Payment review failed. Please retry.';
       buttons.forEach(button => { button.disabled = false; });
