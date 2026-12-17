@@ -177,6 +177,7 @@ async function loadLatest(item,dateOverride=''){
 function selectTab(item,id){
  const tabs=item.id==='premium'?premiumTabs:categoryTabs;
  if(!tabs.some(c=>c.id===id))return;
+ if(item.id==='basic')document.dispatchEvent(new Event('pnw:basic-date-search-cancel'));
  selected[item.id]=id;pages[item.id]=1;selectedDates[item.id]='';
  const dateControl=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(dateControl){const input=dateControl.querySelector('input');if(input)input.value='';}
  syncNavigation();
