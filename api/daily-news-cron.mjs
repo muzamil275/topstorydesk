@@ -96,7 +96,7 @@ function datePKT() {
   const v = Object.fromEntries(p.map(x => [x.type, x.value]));
   return v.year + '-' + v.month + '-' + v.day;
 }
-function env(k) { const v = process.env[k]; if (!v) throw new Error('Missing environment variable: ' + k); return v; }
+function env(k) { const v = process.env[k]; if (!v || !v.trim()) throw new Error('Missing environment variable: ' + k); return v.trim(); }
 async function getText(url, ms) {
   const r = await fetch(url, { headers: { 'User-Agent': 'TopStoryDeskNewsroom/1.0 (+https://topstorydesk.tech)', 'Accept': 'application/rss+xml, application/xml, text/xml, text/html;q=0.9' }, signal: AbortSignal.timeout(ms || 8000) });
   if (!r.ok) throw new Error('Source HTTP ' + r.status);
