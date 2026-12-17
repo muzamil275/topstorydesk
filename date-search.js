@@ -27,9 +27,11 @@
   }
 
   let editionRequestSeq = 0;
+  let pendingEditionDate = '';
 
   document.addEventListener('pnw:basic-date-search-cancel', () => {
     editionRequestSeq += 1;
+    pendingEditionDate = '';
   });
 
   async function fetchEdition(date) {
@@ -40,6 +42,7 @@
       document.body?.dataset.mode !== 'premium' &&
       (!document.body?.dataset.newsSection || document.body.dataset.newsSection === 'latest');
     if (!grid || !validCalendarDate(date)) return;
+    pendingEditionDate = date;
     grid.setAttribute('aria-busy', 'true');
     grid.innerHTML = '<article class="loading-card skeleton-card"><span></span><span></span><span></span></article>';
     try {
@@ -49,6 +52,7 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'News request failed.');
       if (!isCurrentRequest()) return;
+      pendingEditionDate = '';
       const posts = Array.isArray(d.posts) ? d.posts : [];
       const actualDate = d.date || date;
       const dateEl = q('#newsDate');
@@ -158,6 +162,10 @@
     availableDatesPromise = null;
     availableDatesLoadedAt = 0;
     refreshAvailableDateSelects();
+    if (pendingEditionDate && document.body?.dataset.mode !== 'premium' &&
+        (!document.body?.dataset.newsSection || document.body.dataset.newsSection === 'latest')) {
+      fetchEdition(pendingEditionDate);
+    }
   });
 
   function pakistanToday() {
