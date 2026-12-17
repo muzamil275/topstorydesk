@@ -236,7 +236,7 @@ test('mobile category navigation uses full-width equal grid cells in Basic and P
 
 test('language preference is scoped to the current browser session', () => {
  const app=read('app.js'), workspace=read('workspace-fixes.js');
- assert.match(app,/lang:sessionStorage\.getItem\(K\.lang\)\|\|'en'/);
+ assert.match(app,/const savedLanguage=sessionStorage\.getItem\(K\.lang\)\|\|'en'/);
  assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);
  assert.match(app,/localStorage\.removeItem\(K\.lang\)/);
  assert.match(workspace,/lang=\(\)=>sessionStorage\.getItem\('pnw_language'\)\|\|'en'/);
