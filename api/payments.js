@@ -9,7 +9,7 @@ function hasMagic(type, data) {
   return false;
 }
 module.exports = async (req, res) => {
-  cors(req, res); if (req.method === 'OPTIONS') return res.status(204).end(); if (req.method !== 'POST') return json(res, { error: 'Method not allowed.' }, 405);
+  cors(req, res); res.setHeader('Cache-Control', 'private, no-store'); if (req.method === 'OPTIONS') return res.status(204).end(); if (req.method !== 'POST') return json(res, { error: 'Method not allowed.' }, 405);
   const authHeader = req.headers.authorization || '';
   try {
     const user = await requireUser(req, res); if (!user) return;
