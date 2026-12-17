@@ -268,7 +268,10 @@ function init(){
   else loadSection(grids[1],1);
  });
  const observer=new MutationObserver((mutations)=>{
-  if(mutations.some(m=>m.attributeName==='data-mode'))loadActive();
+  if(mutations.some(m=>m.attributeName==='data-mode')){
+   document.dispatchEvent(new Event('pnw:basic-date-search-cancel'));
+   loadActive();
+  }
  });
  observer.observe(document.body,{attributes:true,attributeFilter:['data-mode']});
  window.addEventListener('online',()=>loadActive());
