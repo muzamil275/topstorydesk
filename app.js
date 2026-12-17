@@ -5,6 +5,7 @@
   const savedLanguage=localStorage.getItem(K.lang)||sessionStorage.getItem(K.lang)||'en';
   const savedMode=localStorage.getItem(K.mode)||'basic';
   const S={lang:savedLanguage==='ur'?'ur':'en',mode:savedMode==='premium'?'premium':'basic',token:localStorage.getItem(K.token)||'',refresh:localStorage.getItem(K.refresh)||'',user:null,sub:null,pendingPayment:false};
+  window.addEventListener('storage',e=>{if(e.key===K.token&&e.newValue)S.token=e.newValue;if(e.key===K.refresh)S.refresh=e.newValue||'';});
   const esc=v=>String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
   async function refreshSession(){
     if(!S.refresh)return false;
