@@ -1,6 +1,9 @@
 (() => {
   'use strict';
 
+  if (window.__PNW_READER_FEATURES_INITIALIZED) return;
+  window.__PNW_READER_FEATURES_INITIALIZED = true;
+
   const root = document.getElementById('modalRoot');
   const api = '/api';
   const stories = new Map();
