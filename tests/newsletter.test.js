@@ -78,6 +78,7 @@ test('newsletter double opt-in stores only token hashes and confirms after expli
       return new Response('{}', { status: 200 });
     }
     if (String(url).includes('/rest/v1/newsletter_subscribers')) {
+      if (options.method === 'GET') return new Response('[]', { status: 200 });
       if (options.method === 'PATCH') return new Response(JSON.stringify([{ id: 1 }]), { status: 200 });
       return new Response('', { status: 201 });
     }
@@ -87,12 +88,12 @@ test('newsletter double opt-in stores only token hashes and confirms after expli
     const subscribeRes = responseHarness();
     await newsletter(request({ action: 'subscribe', email: ' Reader@Example.com ' }), subscribeRes);
     assert.equal(subscribeRes.statusCode, 202);
-    assert.match(JSON.parse(subscribeRes.body).message, /not subscribed until you confirm/i);
+    assert.match(JSON.parse(subscribeRes.body).message, /if this address can be subscribed/i);
     assert.match(emailHtml, /Confirm subscription/);
     const confirmationUrl = new URL(emailHtml.match(/href="([^"]+)">Confirm subscription/)[1]);
     const token = confirmationUrl.searchParams.get('token');
     assert.ok(token);
-    const savedBody = JSON.parse(requests.find(item => item.url.includes('/rest/v1/newsletter_subscribers')).options.body);
+    const savedBody = JSON.parse(requests.find(item => item.url.includes('/rest/v1/newsletter_subscribers') && item.options.method === 'POST').options.body);
     assert.equal(savedBody.email, 'reader@example.com');
     assert.notEqual(savedBody.confirmation_token_hash, token);
     assert.equal(savedBody.status, 'pending');
