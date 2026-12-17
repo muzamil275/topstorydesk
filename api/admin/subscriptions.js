@@ -50,7 +50,9 @@ module.exports = async (req, res) => {
         body:JSON.stringify({ status:'cancelled', updated_at:now.toISOString() })
       });
       if (!updated.ok) return json(res, { error:'Could not cancel this Premium subscription.' }, 503);
-      return json(res, { ok:true, action:'cancel', subscription:{...sub,status:'cancelled'} });
+      const updatedRows = await dbJson(updated);
+      if (!Array.isArray(updatedRows) || !updatedRows[0]) return json(res, { error:'The subscription changed before cancellation could be confirmed. Please refresh.' }, 409);
+      return json(res, { ok:true, action:'cancel', subscription:updatedRows[0] });
     }
 
     if (!sub.access_ends_at) return json(res, { error:'This subscription has no expiry date to extend.' }, 409);
@@ -61,7 +63,9 @@ module.exports = async (req, res) => {
       body:JSON.stringify({ status:'active', access_ends_at:ends.toISOString(), updated_at:now.toISOString() })
     });
     if (!updated.ok) return json(res, { error:'Could not extend this Premium subscription.' }, 503);
-    return json(res, { ok:true, action:'extend', subscription:{...sub,status:'active',access_ends_at:ends.toISOString()} });
+    const updatedRows = await dbJson(updated);
+    if (!Array.isArray(updatedRows) || !updatedRows[0]) return json(res, { error:'The subscription changed before the extension could be confirmed. Please refresh.' }, 409);
+    return json(res, { ok:true, action:'extend', subscription:updatedRows[0] });
   } catch (e) {
     return json(res, { error:e.message || 'Premium management request failed.' }, 500);
   }
