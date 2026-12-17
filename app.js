@@ -63,8 +63,9 @@
   function subscribe(){if(S.user?.isOwner||S.sub?.active)return setMode('premium');if(!S.token)return auth(true);if(S.pendingPayment||S.sub?.status==='pending')return toast('Your payment is awaiting owner verification.','success');modal(`<h2>Premium mode</h2><p>Introductory offer: 2 months for the price of 1; later payments unlock one month.</p><div class="payment-method"><b>Easypaisa</b>${esc(c.PAYMENT_EASYPAISA||'See owner payment instructions')}</div><div class="payment-method"><b>UBL Bank</b>${esc(c.PAYMENT_UBL||'See owner payment instructions')}</div><form id="paymentForm"><label>Method<select name="method"><option value="easypaisa">Easypaisa</option><option value="ubl">UBL Bank</option></select></label><label>Transaction ID<input name="transactionId" minlength="6" maxlength="80" required autocomplete="off"></label><label>Proof<input name="proof" type="file" accept="image/jpeg,image/png,application/pdf" required></label><button class="primary">Submit for verification</button></form>`);q('#paymentForm').onsubmit=submitPayment}
   async function submitPayment(e){e.preventDefault();const f=new FormData(e.currentTarget),file=f.get('proof');if(!(file instanceof File)||file.size>5242880)return toast('Proof must be JPG, PNG or PDF under 5 MB.','error');try{const d=await api('/payments',{method:'POST',body:f});closeModal();toast(d.message,'success');refresh()}catch(x){toast(x.message,'error')}}
   let accountRefreshInFlight = false;
+  let accountRefreshQueued = false;
   async function refresh(){
-    if(accountRefreshInFlight)return;
+    if(accountRefreshInFlight){accountRefreshQueued=true;return;}
     accountRefreshInFlight=true;
     try{
       if(!S.token){
@@ -99,7 +100,7 @@
           toast('Account details could not be refreshed. Your sign-in has been kept.','error');
         }
       }
-    }finally{accountRefreshInFlight=false;}
+    }finally{accountRefreshInFlight=false;if(accountRefreshQueued){accountRefreshQueued=false;refresh();}}
   }
   function support(){const phone=String(c.OWNER_PHONE||'').replace(/[^\d]/g,''),email=String(c.OWNER_EMAIL||'');modal(`<span class="support-kicker">SUPPORT</span><h2>How can we help?</h2><p>Contact support directly for account, payment, access, or feedback questions.</p><div class="payment-method support-card"><b>WhatsApp</b><a class="support-action" href="https://wa.me/${esc(phone)}?text=${encodeURIComponent('Hello, I need help with TopStoryDesk.')}" target="_blank" rel="noopener noreferrer">Open WhatsApp</a><small>${esc(c.OWNER_PHONE||'')}</small></div><div class="payment-method support-card"><b>Email</b><a class="support-action" href="mailto:${esc(email)}?subject=TopStoryDesk%20Support">Email support</a><small>${esc(email)}</small></div><button class="secondary" type="button" data-action="copy-support">Copy email address</button>`);q('[data-action="copy-support"]').onclick=async()=>{try{await navigator.clipboard.writeText(email);toast('Support email copied.','success')}catch{toast(email)}}}
   function install(){if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}
