@@ -110,8 +110,12 @@
   }
 
   let availableDatesPromise = null;
+  let availableDatesLoadedAt = 0;
+  const AVAILABLE_DATES_CACHE_MS = 60 * 1000;
   function getDates() {
-    if (availableDatesPromise) return availableDatesPromise;
+    if (availableDatesPromise && Date.now() - availableDatesLoadedAt < AVAILABLE_DATES_CACHE_MS) return availableDatesPromise;
+    availableDatesPromise = null;
+    availableDatesLoadedAt = Date.now();
     availableDatesPromise = (async () => {
       try {
         const r = await fetch(`/api/news?lang=${encodeURIComponent(lang())}&includeDates=1&datesOnly=1`, { cache: 'no-store' });
@@ -139,6 +143,7 @@
 
   window.addEventListener('online', () => {
     availableDatesPromise = null;
+    availableDatesLoadedAt = 0;
     refreshAvailableDateSelects();
   });
 
