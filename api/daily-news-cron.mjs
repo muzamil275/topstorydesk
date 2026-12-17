@@ -36,9 +36,9 @@ function https(v, base) {
 function publisher(url, fallback) {
   try {
     const h = new URL(url).hostname.replace(/^www\./, '');
-    if (h.endsWith('dawn.com')) return 'Dawn';
-    if (h.endsWith('bbc.com') || h.endsWith('bbc.co.uk')) return 'BBC News';
-    if (h.endsWith('aljazeera.com')) return 'Al Jazeera';
+    if (h === 'dawn.com' || h.endsWith('.dawn.com')) return 'Dawn';
+    if (h === 'bbc.com' || h.endsWith('.bbc.com') || h === 'bbc.co.uk' || h.endsWith('.bbc.co.uk')) return 'BBC News';
+    if (h === 'aljazeera.com' || h.endsWith('.aljazeera.com')) return 'Al Jazeera';
     return fallback || h;
   } catch { return fallback || 'News source'; }
 }
