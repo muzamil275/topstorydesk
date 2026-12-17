@@ -231,6 +231,7 @@ async function popularNews(date) {
   return { published: 5, countries: rows.map(x => x.country) };
 }
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'private, no-store');
   const secret = env('CRON_SECRET');
   if (!['GET', 'POST'].includes(req.method) || req.headers.authorization !== 'Bearer ' + secret) {
     res.statusCode = 401;
