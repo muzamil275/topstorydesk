@@ -202,6 +202,7 @@ function loadManagementAndOpen() {
   script.dataset.pnwPremiumManagement = 'true';
   script.onload = () => window.PNW_PREMIUM_MANAGE?.();
   script.onerror = () => {
+    script.remove();
     const toast = qs('#toast');
     if (toast) { toast.textContent='Premium management could not be loaded. Please try again.'; toast.className='toast error'; toast.classList.remove('hidden'); }
   };
