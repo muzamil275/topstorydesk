@@ -3,6 +3,7 @@
 
 const qs = s => document.querySelector(s);
 const safeHttps = value => { try { const url = new URL(String(value || '')); return url.protocol === 'https:' && !url.username && !url.password ? url.href : ''; } catch { return ''; } };
+const safeImage = value => { const image = String(value || '').trim(); if (/^\\/api\\/news-image\\?id=[1-9]\\d{0,18}$/.test(image)) return image; return safeHttps(image); };
 function karachiToday() { return new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Karachi', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
 const editionCache = new Map();
 let editionLoadSeq = 0;
@@ -79,7 +80,7 @@ function renderPremiumCards(posts, lang) {
     const safeTitle = String(title ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
     const safeText = String(text ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
     const safeCategory = String(p.category ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
-    const imageUrl = safeHttps(p.image_url);
+    const imageUrl = safeImage(p.image_url);
     const image = imageUrl ? `<img src="${imageUrl.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}" alt="${safeTitle}" loading="${loading}" decoding="async"${priority}>` : '';
     return `<article class="news-card premium-card" data-news-post-id="${String(p.id)}">${image}<div class="card-top"><span class="rank">0${Number(p.daily_rank)||0}</span><span class="category">${safeCategory}</span></div><h3>${safeTitle}</h3><p>${safeText}</p><div class="card-meta"><time>${formatDate(p.published_on || p.updated_at, lang)}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div><span class="premium-tag">Premium mode</span></article>`;
   }).join('');
