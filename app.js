@@ -24,7 +24,7 @@
     if(!S.refresh)return false;
     let response;
     try{
-      response=await fetch(`${c.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:c.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh})});
+      response=await fetch(`${c.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:c.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh}),signal:AbortSignal.timeout(15000)});
     }catch{
       const error=Error('Authentication service is temporarily unavailable. Your session has been kept.');error.status=503;throw error;
     }
