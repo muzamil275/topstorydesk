@@ -13,7 +13,7 @@ const newsTop=()=>qs('#today-heading')||qs('.news-section')||qs('#newsGrid');
 function ensureDateSearch(){
 if(document.querySelector('.date-search-controls'))return;
 if(document.querySelector('script[data-pnw-date-search]'))return;
-const s=document.createElement('script');s.src='/date-search.js?v=20261217-search-aligned2';s.dataset.pnwDateSearch='true';
+const s=document.createElement('script');s.src='/date-search.js?v=20261217-date-race-guard1';s.dataset.pnwDateSearch='true';
 s.onload=()=>{s.dataset.loaded='true';window.__PNW_DATE_SEARCH_RETRY=false;};
 s.onerror=()=>{s.remove();if(!window.__PNW_DATE_SEARCH_RETRY){window.__PNW_DATE_SEARCH_RETRY=true;setTimeout(()=>ensureDateSearch(),1000);}};
 document.head.appendChild(s);
