@@ -395,4 +395,5 @@
   installEntryPoint();
   installMostReadSection();
   loadMostRead();
+  window.addEventListener('online', () => loadMostRead());
 })();
