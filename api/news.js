@@ -54,7 +54,7 @@ function normalizeImages(posts) {
     const storedImage = String(post.image_url || '').trim();
     const generatedMatch = /^\/api\/news-image\?id=(\d{1,19})$/.exec(storedImage);
     const generatedId = generatedMatch ? BigInt(generatedMatch[1]) : 0n;
-    const isGeneratedImage = generatedId > 0n && generatedId <= 9223372036854775807n;
+    const isGeneratedImage = generatedId > 0n && generatedId <= 9223372036854775807n && String(generatedMatch?.[1] || '') === String(post.id || '');
     const safeStoredImage = safeUrl(storedImage);
     const { news_post_tags: relatedTags, ...story } = post;
     return {
