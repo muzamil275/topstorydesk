@@ -364,7 +364,7 @@
   document.addEventListener('keydown', event => {
     if (!['Enter', ' '].includes(event.key)) return;
     if (event.target.closest('a, button, input, select, textarea')) return;
-    const card = event.target.closest('#newsGrid [data-reader-story]');
+    const card = event.target.closest('#newsGrid [data-reader-story], #premiumGrid [data-reader-story]');
     if (!card) return;
     event.preventDefault();
     openStoryFromId(card.dataset.readerStory);
