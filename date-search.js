@@ -164,6 +164,7 @@
     refreshAvailableDateSelects();
     if (pendingEditionDate && document.body?.dataset.mode !== 'premium' &&
         (!document.body?.dataset.newsSection || document.body.dataset.newsSection === 'latest')) {
+      document.dispatchEvent(new CustomEvent('pnw:basic-date-search-start', { detail: { date: pendingEditionDate } }));
       fetchEdition(pendingEditionDate);
     }
   });
