@@ -158,10 +158,15 @@ test('date search includes the first day in the published archive', () => {
   assert.match(read('date-search.js'), /MIN_EDITION_DATE = '2026-09-01'/);
 });
 
-test('service worker precaches the category tab assets used by the homepage', () => {
+test('service worker precaches the current category tab assets used by the homepage', () => {
+  const html = read('index.html');
   const sw = read('sw.js');
-  assert.ok(sw.includes('/news-category-tabs.css?v=20261216-finalfix1'));
-  assert.ok(sw.includes('/news-category-tabs.js?v=20261216-bothmodes'));
+  const css = html.match(/news-category-tabs\.css\?v=[^"']+/)?.[0];
+  const js = html.match(/news-category-tabs\.js\?v=[^"']+/)?.[0];
+  assert.ok(css, 'homepage category stylesheet reference missing');
+  assert.ok(js, 'homepage category script reference missing');
+  assert.ok(sw.includes('/' + css));
+  assert.ok(sw.includes('/' + js));
 });
 
 test('daily Top 5 publishing leaves category-ranked stories untouched', () => {
@@ -187,19 +192,15 @@ test('bilingual dynamic sections keep their own language renderers and refresh o
   assert.match(popular, /categoryLabel/);
 });
 
-test('language and trend asset revisions are precached together', () => {
+test('current language, workspace, trend and app assets are precached together', () => {
   const html = read('index.html');
   const sw = read('sw.js');
-  for (const asset of [
-    'urdu-ui.js?v=20261216-language-bidirectional',
-    'workspace-fixes.js?v=20261216-language-session',
-    'popular-news.js?v=20261216-trends',
-    'app.js?v=20261216-language-bidirectional'
-  ]) {
-    assert.ok(html.includes(asset));
-    assert.ok(sw.includes('/' + asset));
+  for (const name of ['urdu-ui.js', 'workspace-fixes.js', 'popular-news.js', 'app.js']) {
+    const asset = html.match(new RegExp(name.replace('.', '\\.') + '\\?v=[^"]+'))?.[0];
+    assert.ok(asset, 'homepage asset reference missing: ' + name);
+    assert.ok(sw.includes('/' + asset), 'service worker does not precache: ' + asset);
   }
-  assert.ok(sw.includes('pnw-static-v44'));
+  assert.match(sw, /pnw-static-v\d+/);
 });
 
 
@@ -261,7 +262,9 @@ test('date search validates empty inputs and uses the actual archive start date'
  assert.match(date,/Please choose a date first/);
  assert.match(date,/Please select an available edition first/);
  assert.match(date,/1 September 2026 through today/);
- assert.match(read('workspace-fixes.js'),/date-search\.js\?v=20261216-search-validate/);
+ const loader=read('workspace-fixes.js').match(/date-search\.js\?v=[^'"]+/)?.[0];
+ assert.ok(loader);
+ assert.ok(read('sw.js').includes('/'+loader));
 });
 
 test('category date search explains when a date has not been selected', () => {
