@@ -2,7 +2,7 @@
 "use strict";
 const root=document.getElementById("popularNewsSection");if(!root)return;
 const grid=document.getElementById("popularNewsGrid"),status=document.getElementById("popularNewsStatus"),updated=document.getElementById("popularNewsUpdated"),buttons=[...root.querySelectorAll("[data-popular-window]")];
-const state={window:"7d",lang:document.documentElement.lang||"en"};
+const state={window:"24h",lang:document.documentElement.lang||"en"};
 let requestSequence=0;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const categoryUrdu={Pakistan:"پاکستان",World:"دنیا",Business:"کاروبار",Economy:"معیشت",Technology:"ٹیکنالوجی",Sports:"کھیل",Explainers:"وضاحتی خبریں","Fact Check":"حقائق کی جانچ","National Security":"قومی سلامتی",National:"قومی امور",International:"بین الاقوامی"};
