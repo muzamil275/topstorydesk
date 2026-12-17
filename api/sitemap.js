@@ -2,7 +2,7 @@
 const { supabaseFetch, dbJson, karachiDate } = require('../lib/api');
 const SITE = 'https://topstorydesk.tech';
 const PAGE_SIZE = 1000;
-const STATIC_PATHS = ['/', '/about', '/authors.html', '/editorial-policy.html', '/data.html', '/newsletter.html', '/privacy.html'];
+const STATIC_PATHS = ['/', '/about', '/authors.html', '/editorial-policy.html', '/data.html', '/privacy.html'];
 function xml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 }
