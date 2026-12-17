@@ -19,7 +19,7 @@ function decodeXml(v) {
     .replace(/&#(\d+);/g, (_, n) => decodeCodePoint(n))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => decodeCodePoint(n, 16));
 }
-function plain(v) { return decodeXml(v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
+function plain(v) { return decodeXml(String(v || '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); }
 function tag(block, name) {
   const m = String(block).match(new RegExp('<' + name + '\\b[^>]*>([\\s\\S]*?)<\\/' + name + '\\s*>', 'i'));
   return m ? plain(m[1]) : '';
