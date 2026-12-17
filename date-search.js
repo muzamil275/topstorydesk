@@ -199,8 +199,12 @@
       }
       input.setCustomValidity('');
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      if (premium) window.dispatchEvent(new CustomEvent('pnw:premium-date-search', { detail: { date } }));
-      else fetchEdition(date);
+      if (premium) {
+        window.dispatchEvent(new CustomEvent('pnw:premium-date-search', { detail: { date } }));
+      } else {
+        document.dispatchEvent(new CustomEvent('pnw:basic-date-search-start', { detail: { date } }));
+        fetchEdition(date);
+      }
       setTimeout(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }), 350);
     };
 
