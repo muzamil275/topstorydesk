@@ -23,6 +23,10 @@
 
   let editionRequestSeq = 0;
 
+  document.addEventListener('pnw:basic-date-search-cancel', () => {
+    editionRequestSeq += 1;
+  });
+
   async function fetchEdition(date) {
     const grid = q('#newsGrid');
     const requestLang = lang();
