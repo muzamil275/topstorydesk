@@ -1,6 +1,6 @@
 const { json, cors, requireUser, isOwner, supabaseFetch, dbJson, getEnv, addCalendarMonths } = require('../../lib/api');
 module.exports = async (req, res) => {
-  cors(req, res); if (req.method === 'OPTIONS') return res.status(204).end();
+  cors(req, res); res.setHeader('Cache-Control', 'private, no-store'); if (req.method === 'OPTIONS') return res.status(204).end();
   const authHeader = req.headers.authorization || '';
   try {
     const user = await requireUser(req, res); if (!user) return; if (!isOwner(user)) return json(res, { error:'Owner access required.' }, 403);
