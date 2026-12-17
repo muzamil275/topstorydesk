@@ -6,11 +6,18 @@ const FEEDS = [
   ['https://www.aljazeera.com/xml/rss/all.xml', 'Al Jazeera']
 ];
 function decodeXml(v) {
+  const decodeCodePoint = (value, radix = 10) => {
+    const codePoint = parseInt(value, radix);
+    return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff &&
+      !(codePoint >= 0xd800 && codePoint <= 0xdfff)
+      ? String.fromCodePoint(codePoint)
+      : '\uFFFD';
+  };
   return String(v || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'")
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+    .replace(/&#(\d+);/g, (_, n) => decodeCodePoint(n))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => decodeCodePoint(n, 16));
 }
 function plain(v) { return decodeXml(v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
 function tag(block, name) {
