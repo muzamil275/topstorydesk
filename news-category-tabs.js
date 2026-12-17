@@ -75,7 +75,7 @@ function syncNavigation(){
  grids.forEach(item=>{
   drawNav(item);
   const section=sectionFor(item),pager=q('#'+item.pager);
-  if(pager&&(section==='latest'||section==='archive'&&false)){pager.innerHTML='';pager.hidden=true;}
+  if(pager&&section==='latest'){pager.innerHTML='';pager.hidden=true;}
   const categoryDate=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));
   if(categoryDate)categoryDate.style.setProperty('display',activeGrid().id===item.id&&section!=='latest'&&section!=='archive'?'':'none','important');
  });
