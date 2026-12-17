@@ -134,7 +134,10 @@ async function ensurePremiumAccess() {
 }
 
 async function loadPremiumEdition(date) {
-  if (window.__PNW_CATEGORY_TABS_INITIALIZED) return;
+  if (window.__PNW_CATEGORY_TABS_INITIALIZED) {
+    if (window.__PNW_PREMIUM_ACCESS?.active !== true) renderPremiumPreview();
+    return;
+  }
   if (!(await ensurePremiumAccess())) return;
   const lang = document.documentElement.lang === 'ur' ? 'ur' : 'en';
   const grid = qs('#premiumGrid');
@@ -220,6 +223,10 @@ function start() {
   installPremiumInteractionGuard();
   // Preload only after verified Premium access so the mode switch can reuse the ready edition without waiting.
   window.addEventListener('pnw:premium-access-ready', () => {
+    if (window.__PNW_CATEGORY_TABS_INITIALIZED) {
+      if (window.__PNW_PREMIUM_ACCESS?.active !== true) renderPremiumPreview();
+      return;
+    }
     if (window.__PNW_PREMIUM_ACCESS?.active !== true) return;
     const date = localStorage.getItem('pnw_selected_news_date') || karachiToday();
     window.__PNW_PREMIUM_PRELOADING = true;
@@ -232,6 +239,10 @@ function start() {
   }
   const modeObserver = new MutationObserver(() => {
     if (document.body?.dataset.mode !== 'premium') return;
+    if (window.__PNW_CATEGORY_TABS_INITIALIZED) {
+      if (window.__PNW_PREMIUM_ACCESS?.active !== true) renderPremiumPreview();
+      return;
+    }
     if (window.__PNW_PREMIUM_PRELOADING) return;
     const date = localStorage.getItem('pnw_selected_news_date') || karachiToday();
     if (window.__PNW_PREMIUM_ACCESS?.active !== true) loadPremiumEdition(date);
