@@ -79,7 +79,7 @@
       }
       const requestedToken=S.token;
       try{
-        const d=await api('/me');
+        const d=await api('/me',{signal:AbortSignal.timeout(15000)});
         if(requestedToken!==S.token)return;
         S.user=d.user;S.sub=d.subscription;S.pendingPayment=Boolean(d.pendingPayment);
         q('#accountButton').textContent=d.user.isOwner?'Owner / Premium':d.subscription?.active?'Premium account':'My account';
