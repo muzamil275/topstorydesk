@@ -495,5 +495,7 @@ test('story route returns bilingual HTML metadata from the existing news functio
     assert.match(res.body, /lang="ur-PK" dir="rtl"/);
     assert.match(res.body, /خبر کا عنوان/);
     assert.match(res.body, /https:\/\/dawn.com\/story/);
+    assert.match(res.body, /fetch\("\/api\/reader\?action=view"/);
+    assert.match(res.body, /JSON\.stringify\(\{storyId:"902"\}\)/);
   } finally { global.fetch = original; }
 }));
