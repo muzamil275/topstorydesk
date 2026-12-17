@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,follow">
   <title>Newsletter | TopStoryDesk</title>
   <link rel="canonical" href="https://topstorydesk.tech/newsletter.html">
@@ -59,6 +60,10 @@
         });
         const data = await response.json();
         status.textContent = data.message || data.error || 'Request could not be completed.';
+        if (response.ok) {
+          actionButton.disabled = true;
+          history.replaceState(null, document.title, location.pathname);
+        }
       } catch { status.textContent = 'Connection error. Please try again.'; }
       finally { actionButton.disabled = false; }
     });
