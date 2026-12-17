@@ -9,12 +9,6 @@
     "PREMIUM_PRICE": "500",
     "FRONTEND_ORIGIN": "https://topstorydesk.tech"
   },
-  "crons": [
-    {
-      "path": "/api/daily-news-cron",
-      "schedule": "0 14 * * *"
-    }
-  ],
   "redirects": [
     {
       "source": "/:path*",
