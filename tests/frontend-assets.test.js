@@ -199,7 +199,7 @@ test('language and trend asset revisions are precached together', () => {
     assert.ok(html.includes(asset));
     assert.ok(sw.includes('/' + asset));
   }
-  assert.ok(sw.includes('pnw-static-v43'));
+  assert.ok(sw.includes('pnw-static-v44'));
 });
 
 
