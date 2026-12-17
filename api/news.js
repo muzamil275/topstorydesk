@@ -1,4 +1,4 @@
-const { json, cors, supabaseFetch, dbJson, karachiDate } = require('../lib/api');
+const { json, cors, supabaseFetch, dbJson, karachiDate, safeUrl } = require('../lib/api');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
 
 const LIVE_IMAGES = {
@@ -55,11 +55,11 @@ function normalizeImages(posts) {
     const generatedMatch = /^\/api\/news-image\?id=(\d{1,19})$/.exec(storedImage);
     const generatedId = generatedMatch ? BigInt(generatedMatch[1]) : 0n;
     const isGeneratedImage = generatedId > 0n && generatedId <= 9223372036854775807n;
-    const isHttpsImage = /^https:\/\//i.test(storedImage);
+    const safeStoredImage = safeUrl(storedImage);
     const { news_post_tags: relatedTags, ...story } = post;
     return {
       ...story,
-      image_url: isGeneratedImage ? storedImage : isHttpsImage ? storedImage : (/^\d+$/.test(String(post.id || '')) ? `/api/news-image?id=${encodeURIComponent(post.id)}` : null),
+      image_url: isGeneratedImage ? storedImage : safeStoredImage || (/^\d+$/.test(String(post.id || '')) ? `/api/news-image?id=${encodeURIComponent(post.id)}` : null),
       tags: Array.isArray(relatedTags) ? relatedTags.map(row => Array.isArray(row.news_tags) ? row.news_tags[0] : row.news_tags).filter(tag => tag?.slug).map(tag => ({ slug: tag.slug, label_en: tag.label_en, label_ur: tag.label_ur || null })) : []
     };
   });
@@ -219,8 +219,8 @@ async function serveStory(req, res) {
     const description = String((lang === 'ur' ? post.excerpt_ur : post.excerpt_en) || post.excerpt_en || title);
     const site = 'https://topstorydesk.tech';
     const canonical = site + (lang === 'ur' ? '/ur/story/' : '/story/') + id;
-    const image = String(post.image_url || '').startsWith('https://') ? String(post.image_url) : site + '/api/news-image?id=' + id;
-    const sourceUrl = String(post.source_url || '').startsWith('https://') ? String(post.source_url) : '';
+    const image = safeUrl(post.image_url) || site + '/api/news-image?id=' + id;
+    const sourceUrl = safeUrl(post.source_url) || '';
     const published = post.published_on || post.updated_at || new Date().toISOString();
     const schema = JSON.stringify({ '@context':'https://schema.org', '@type':'NewsArticle', headline:title, description, image:[image], datePublished:published, dateModified:post.updated_at || published, articleSection:post.category || 'News', inLanguage:lang === 'ur' ? 'ur-PK' : 'en-PK', author:{ '@type':'Organization', name:'TopStoryDesk Editorial Desk', url:site + '/authors.html' }, publisher:{ '@type':'Organization', name:'TopStoryDesk', url:site + '/', logo:{ '@type':'ImageObject', url:site + '/logo.svg' } }, mainEntityOfPage:{ '@type':'WebPage', '@id':canonical } }).replace(/</g, '\\u003c');
     const source = sourceUrl ? '<p class="source-link"><a href="' + storyEscape(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + storyEscape(post.source_name || 'Read original source') + '</a></p>' : '';
