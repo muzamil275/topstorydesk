@@ -133,6 +133,7 @@ async function ensurePremiumAccess() {
 }
 
 async function loadPremiumEdition(date) {
+  if (window.__PNW_CATEGORY_TABS_INITIALIZED) return;
   if (!(await ensurePremiumAccess())) return;
   const lang = document.documentElement.lang === 'ur' ? 'ur' : 'en';
   const grid = qs('#premiumGrid');
@@ -157,7 +158,7 @@ async function loadPremiumEdition(date) {
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || 'News request failed.');
     editionCache.set(`${lang}:${date}`, data);
-    if (requestId !== editionLoadSeq) return;
+    if (requestId !== editionLoadSeq || window.__PNW_CATEGORY_TABS_INITIALIZED) return;
     renderPremiumCards(data.posts || [], lang);
     const newsDate = qs('#newsDate');
     if (newsDate) newsDate.textContent = formatDate(data.date || date, lang);
