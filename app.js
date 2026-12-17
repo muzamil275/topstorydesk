@@ -54,6 +54,8 @@
     accountRefreshInFlight=true;
     try{
       if(!S.token){
+        window.__PNW_PREMIUM_ACCESS={checked:true,active:false,owner:false};
+        window.dispatchEvent(new CustomEvent('pnw:premium-access-ready'));
         q('#accountButton').textContent='Sign in';
         setMode(S.mode==='premium'?'premium':'basic');
         render();
