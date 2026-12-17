@@ -108,7 +108,13 @@ function renderPremiumPreview() {
     '</div>' +
     '<button class="primary" type="button" data-premium-preview-action>Manage Premium</button>' +
     '</div>';
-  grid.querySelector('[data-premium-preview-action]')?.addEventListener('click', loadManagementAndOpen);
+  grid.querySelector('[data-premium-preview-action]')?.addEventListener('click', () => {
+    if (!localStorage.getItem('pnw_token')) {
+      qs('#accountButton')?.click();
+      return;
+    }
+    loadManagementAndOpen();
+  });
 }
 
 async function ensurePremiumAccess() {
