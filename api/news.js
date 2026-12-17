@@ -1,4 +1,4 @@
-const { json, cors, supabaseFetch, dbJson, karachiDate, safeUrl, requireUser, isOwner } = require('../lib/api');
+const { json, cors, supabaseFetch, dbJson, karachiDate, safeUrl } = require('../lib/api');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
 
 const LIVE_IMAGES = {
@@ -150,28 +150,6 @@ async function serveNewsSection(req, res) {
   if (!allowed.has(section)) return json(res, { error: 'Unknown news section.' }, 400);
   const isArchive = section === 'archive';
   const isLatest = section === 'latest';
-  if (isArchive) {
-    // The archive tab is Premium-only. Keep authenticated archive responses
-    // out of shared caches so one reader's access cannot be reused by others.
-    res.setHeader('Cache-Control', 'private, no-store');
-    const user = await requireUser(req, res);
-    if (!user) return;
-    if (!isOwner(user)) {
-      const authHeader = req.headers.authorization || '';
-      const accessResponse = await supabaseFetch(
-        `subscriptions?user_id=eq.${encodeURIComponent(user.id)}&select=status,access_ends_at&limit=1`,
-        { authHeader }
-      );
-      const accessRows = await dbJson(accessResponse);
-      if (!accessResponse.ok || !Array.isArray(accessRows)) {
-        return json(res, { error: 'Premium access could not be verified. Please retry.' }, 503);
-      }
-      const subscription = accessRows[0] || null;
-      const expiry = subscription?.access_ends_at ? Date.parse(subscription.access_ends_at) : NaN;
-      const active = Boolean(subscription && ['active', 'provisional', 'cancelled'].includes(subscription.status) && Number.isFinite(expiry) && expiry > Date.now());
-      if (!active) return json(res, { error: 'Active Premium access is required to view the news archive.' }, 403);
-    }
-  }
   const requestedPage = Number.parseInt(String(req.query?.page || '1'), 10);
   if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 10000) return json(res, { error: 'Page must be a positive integer.' }, 400);
 
