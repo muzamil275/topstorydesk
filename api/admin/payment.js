@@ -13,8 +13,10 @@ module.exports = async (req, res) => {
       const rows = await dbJson(existing); if(!Array.isArray(rows))return json(res,{error:'Could not verify the customer subscription.'},503);
 
       if (action === 'reject') {
-        const updated = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'rejected',reviewed_at:reviewedAt,reviewed_by:user.id})});
+        const updated = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&status=eq.pending`,{method:'PATCH',authHeader,headers:{Prefer:'return=representation'},body:JSON.stringify({status:'rejected',reviewed_at:reviewedAt,reviewed_by:user.id})});
         if (!updated.ok) return json(res,{error:'Could not reject payment.'},503);
+        const rejectedRows = await dbJson(updated);
+        if (!Array.isArray(rejectedRows) || !rejectedRows[0]) return json(res,{error:'This payment was already reviewed in another session. Refresh the queue.'},409);
         const currentSub = rows[0];
         if (currentSub && currentSub.status === 'pending') {
           const sub = await supabaseFetch(`subscriptions?id=eq.${encodeURIComponent(currentSub.id)}`,{method:'PATCH',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'expired',access_ends_at:reviewedAt,updated_at:reviewedAt})});
@@ -37,11 +39,22 @@ module.exports = async (req, res) => {
         : await supabaseFetch('subscriptions',{method:'POST',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:payment.user_id,...body})});
       if(!sub.ok) return json(res,{error:'Could not activate Premium for this user.'},503);
 
-      const updated = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'approved',reviewed_at:reviewedAt,reviewed_by:user.id})});
-      if(!updated.ok){
+      const updated = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&status=eq.pending`,{method:'PATCH',authHeader,headers:{Prefer:'return=representation'},body:JSON.stringify({status:'approved',reviewed_at:reviewedAt,reviewed_by:user.id})});
+      const rollbackSubscription = async () => {
         if(currentSub) await supabaseFetch(`subscriptions?id=eq.${encodeURIComponent(currentSub.id)}`,{method:'PATCH',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify({status:currentSub.status,access_ends_at:currentSub.access_ends_at,updated_at:reviewedAt})});
         else await supabaseFetch(`subscriptions?user_id=eq.${encodeURIComponent(payment.user_id)}&status=eq.active&access_ends_at=eq.${encodeURIComponent(ends.toISOString())}`,{method:'DELETE',authHeader});
+      };
+      if(!updated.ok){
+        try { await rollbackSubscription(); } catch {}
         return json(res,{error:'Payment review could not be finalized. Please refresh the queue and try again.'},503);
+      }
+      const approvedRows = await dbJson(updated);
+      if(!Array.isArray(approvedRows) || !approvedRows[0]){
+        const latest = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=status&limit=1`,{authHeader});
+        const latestRows = latest.ok ? await dbJson(latest) : null;
+        if(Array.isArray(latestRows) && latestRows[0]?.status === 'approved') return json(res,{ok:true,status:'approved',alreadyReviewed:true,subscription:{plan:'premium',status:'active',access_ends_at:ends.toISOString(),months}});
+        try { await rollbackSubscription(); } catch {}
+        return json(res,{error:'This payment was reviewed in another session. Refresh the queue.'},409);
       }
       return json(res,{ok:true,status:'approved',subscription:{plan:'premium',status:'active',access_ends_at:ends.toISOString(),months}});
 
