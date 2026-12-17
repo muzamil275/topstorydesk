@@ -68,6 +68,7 @@
     accountRefreshInFlight=true;
     try{
       if(!S.token){
+        S.user=null;S.sub=null;S.pendingPayment=false;
         window.__PNW_PREMIUM_ACCESS={checked:true,active:false,owner:false};
         window.dispatchEvent(new CustomEvent('pnw:premium-access-ready'));
         q('#accountButton').textContent='Sign in';
@@ -75,8 +76,10 @@
         render();
         return;
       }
+      const requestedToken=S.token;
       try{
         const d=await api('/me');
+        if(requestedToken!==S.token)return;
         S.user=d.user;S.sub=d.subscription;S.pendingPayment=Boolean(d.pendingPayment);
         q('#accountButton').textContent=d.user.isOwner?'Owner / Premium':d.subscription?.active?'Premium account':'My account';
         window.__PNW_PREMIUM_ACCESS={checked:true,active:Boolean(d.user?.isOwner||d.subscription?.active),owner:Boolean(d.user?.isOwner)};
@@ -84,6 +87,7 @@
         setMode(S.mode==='premium'?'premium':'basic');
         render();
       }catch(error){
+        if(requestedToken!==S.token)return;
         if(error?.status===401){
           localStorage.removeItem(K.token);localStorage.removeItem(K.refresh);localStorage.removeItem('pnw_session_started_at');
           S.token='';S.refresh='';S.user=null;S.sub=null;S.pendingPayment=false;
