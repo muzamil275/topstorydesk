@@ -21,6 +21,7 @@ if(!window.__PNW_DATE_SEARCH_ONLINE_RETRY){window.__PNW_DATE_SEARCH_ONLINE_RETRY
 }
 function ensureReaderFeatures(attempt=0){
 if(window.__PNW_READER_FEATURES_INITIALIZED)return Promise.resolve();
+if(!window.__PNW_READER_FEATURES_ONLINE_RETRY){window.__PNW_READER_FEATURES_ONLINE_RETRY=true;window.addEventListener('online',()=>{if(!window.__PNW_READER_FEATURES_INITIALIZED)ensureReaderFeatures(1);});}
 const existing=[...document.scripts].find(script=>/\/reader-features\.js(?:\?|$)/.test(script.src));
 if(existing&&document.readyState==='loading')return new Promise(resolve=>{existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',()=>{existing.remove();if(attempt<1)setTimeout(()=>ensureReaderFeatures(attempt+1).then(resolve),1000);else resolve();},{once:true});});
 if(existing)existing.remove();
