@@ -31,7 +31,7 @@ const ur=()=>document.documentElement.lang==='ur';
 const language=()=>ur()?'ur':'en';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return''}};
-const safeImage=value=>{const image=String(value||'').trim();if(/^\/api\/news-image\?id=[1-9]\d{0,18}$/.test(image))return image;return safeHttps(image)};if(/^\/api\/news-image\?id=[1-9]\\d{0,18}$/.test(image))return image;return safeHttps(image)};
+const safeImage=value=>{const image=String(value||'').trim();if(/^\/api\/news-image\?id=[1-9]\d{0,18}$/.test(image))return image;return safeHttps(image)};
 const premiumAccess=()=>window.__PNW_PREMIUM_ACCESS?.active===true;
 const activeGrid=()=>document.body?.dataset.mode==='premium'?grids[1]:grids[0];
 const sectionFor=item=>selected[item.id];
