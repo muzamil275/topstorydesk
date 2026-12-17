@@ -235,6 +235,13 @@ function init(){
  syncNavigation();
  if(document.body?.dataset.mode==='premium'&&premiumAccess())loadActive();
  else loadLatest(grids[0]);
+ document.addEventListener('pnw:basic-date-search-start',()=>{
+  requestSeq.basic++;
+  selected.basic='latest';
+  pages.basic=1;
+  selectedDates.basic='';
+  syncNavigation();
+ });
  document.addEventListener('pnw:date-search-controls-ready',syncNavigation);
  document.addEventListener('pnw:language-changed',()=>{
   grids.forEach(item=>{const el=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(el){const v=el.querySelector('input')?.value||selectedDates[item.id];el.remove();makeCategoryDateControls(item);const next=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(next)next.querySelector('input').value=v||'';}placeCategoryNav(item);});
