@@ -41,11 +41,17 @@ module.exports = async (req, res) => {
 
       const updated = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&status=eq.pending`,{method:'PATCH',authHeader,headers:{Prefer:'return=representation'},body:JSON.stringify({status:'approved',reviewed_at:reviewedAt,reviewed_by:user.id})});
       const rollbackSubscription = async () => {
-        if(currentSub) await supabaseFetch(`subscriptions?id=eq.${encodeURIComponent(currentSub.id)}`,{method:'PATCH',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify({status:currentSub.status,access_ends_at:currentSub.access_ends_at,updated_at:reviewedAt})});
-        else await supabaseFetch(`subscriptions?user_id=eq.${encodeURIComponent(payment.user_id)}&status=eq.active&access_ends_at=eq.${encodeURIComponent(ends.toISOString())}`,{method:'DELETE',authHeader});
+        const response = currentSub
+          ? await supabaseFetch(`subscriptions?id=eq.${encodeURIComponent(currentSub.id)}`,{method:'PATCH',authHeader,headers:{Prefer:'return=minimal'},body:JSON.stringify({status:currentSub.status,access_ends_at:currentSub.access_ends_at,updated_at:reviewedAt})})
+          : await supabaseFetch(`subscriptions?user_id=eq.${encodeURIComponent(payment.user_id)}&status=eq.active&access_ends_at=eq.${encodeURIComponent(ends.toISOString())}`,{method:'DELETE',authHeader});
+        return response.ok;
       };
       if(!updated.ok){
-        try { await rollbackSubscription(); } catch {}
+        const latest = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=status&limit=1`,{authHeader}).catch(() => null);
+        const latestRows = latest?.ok ? await dbJson(latest) : null;
+        if(Array.isArray(latestRows) && latestRows[0]?.status === 'approved') return json(res,{ok:true,status:'approved',alreadyReviewed:true,subscription:{plan:'premium',status:'active',access_ends_at:ends.toISOString(),months}});
+        const rolledBack = await rollbackSubscription().catch(() => false);
+        if(!rolledBack) return json(res,{error:'Payment review failed and the Premium rollback could not be confirmed. Refresh the customer record before taking another action.'},503);
         return json(res,{error:'Payment review could not be finalized. Please refresh the queue and try again.'},503);
       }
       const approvedRows = await dbJson(updated);
@@ -53,7 +59,8 @@ module.exports = async (req, res) => {
         const latest = await supabaseFetch(`payments?id=eq.${encodeURIComponent(id)}&select=status&limit=1`,{authHeader});
         const latestRows = latest.ok ? await dbJson(latest) : null;
         if(Array.isArray(latestRows) && latestRows[0]?.status === 'approved') return json(res,{ok:true,status:'approved',alreadyReviewed:true,subscription:{plan:'premium',status:'active',access_ends_at:ends.toISOString(),months}});
-        try { await rollbackSubscription(); } catch {}
+        const rolledBack = await rollbackSubscription().catch(() => false);
+        if(!rolledBack) return json(res,{error:'This payment was reviewed elsewhere, but the Premium rollback could not be confirmed. Refresh the customer record.'},503);
         return json(res,{error:'This payment was reviewed in another session. Refresh the queue.'},409);
       }
       return json(res,{ok:true,status:'approved',subscription:{plan:'premium',status:'active',access_ends_at:ends.toISOString(),months}});
