@@ -243,6 +243,8 @@ function start() {
     const date = localStorage.getItem('pnw_selected_news_date') || karachiToday();
     window.__PNW_PREMIUM_PRELOADING = true;
     loadPremiumEdition(date).finally(() => { window.__PNW_PREMIUM_PRELOADING = false; });
+  } else if (window.__PNW_PREMIUM_ACCESS?.checked === true || !localStorage.getItem('pnw_token')) {
+    renderPremiumPreview();
   }
   const modeObserver = new MutationObserver(() => {
     if (document.body?.dataset.mode !== 'premium') return;
