@@ -2,6 +2,7 @@ const { json, cors, requireUser, isOwner, supabaseFetch, dbJson } = require('../
 
 module.exports = async (req, res) => {
   cors(req, res);
+  res.setHeader('Cache-Control', 'private, no-store');
   if (req.method === 'OPTIONS') return res.status(204).end();
   const authHeader = req.headers.authorization || '';
   try {
