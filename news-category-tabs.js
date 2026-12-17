@@ -26,7 +26,8 @@ const selectedDates={basic:'',premium:''};
 const MIN_CATEGORY_DATE='2026-09-01';
 const karachiToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const validCategoryDate=value=>{const p=String(value||'').split('-').map(Number);if(p.length!==3)return false;const d=new Date(Date.UTC(p[0],p[1]-1,p[2]));return d.getUTCFullYear()===p[0]&&d.getUTCMonth()===p[1]-1&&d.getUTCDate()===p[2];};
-let initialized=false,requestSeq=0;
+let initialized=false;
+const requestSeq={basic:0,premium:0};
 const ur=()=>document.documentElement.lang==='ur';
 const language=()=>ur()?'ur':'en';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -116,7 +117,7 @@ async function loadSection(item,pageNumber=1,shouldScroll=false){
  if(section==='latest'||(item.id==='premium'&&!premiumAccess()))return;
  const grid=q(item.grid);if(!grid)return;
  grid.style.visibility='visible';
- const seq=++requestSeq,lang=language();
+ const seq=++requestSeq[item.id],lang=language();
  grid.setAttribute('aria-busy','true');
  grid.innerHTML='<div class="loading-card" role="status">'+labels.loading()+'</div>';
  const token=localStorage.getItem('pnw_token')||'';
@@ -127,7 +128,7 @@ async function loadSection(item,pageNumber=1,shouldScroll=false){
   const response=await fetch('/api/news?section='+encodeURIComponent(section)+'&page='+pageNumber+'&lang='+lang+dateQuery,{headers,cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'News section unavailable');
-  if(seq!==requestSeq||section!==sectionFor(item)||lang!==language())return;
+  if(seq!==requestSeq[item.id]||section!==sectionFor(item)||lang!==language())return;
   const posts=Array.isArray(data.posts)?data.posts:[];
   const content=posts.length?posts.map((p,i)=>card(p,item,i)).join(''):'<div class="news-category-empty">'+labels.empty()+'</div>';
   grid.innerHTML=content+channelPromo();
@@ -137,7 +138,7 @@ async function loadSection(item,pageNumber=1,shouldScroll=false){
   window.dispatchEvent(new CustomEvent(item.id==='premium'?'pnw:premium-news-rendered':'pnw:news-rendered',{detail:{posts,section,page:pageNumber,fromSection:true}}));
   if(shouldScroll)scrollToSection(item);
  }catch(error){
-  if(seq!==requestSeq)return;
+  if(seq!==requestSeq[item.id])return;
   grid.innerHTML='<div class="loading-card error" role="alert">'+esc(error.message||'Could not load this section.')+'</div>';
   grid.setAttribute('aria-busy','false');
  }
@@ -145,7 +146,7 @@ async function loadSection(item,pageNumber=1,shouldScroll=false){
 async function loadLatest(item,dateOverride=''){
  if(item.id==='premium'&&!premiumAccess())return;
  const grid=q(item.grid);if(!grid)return;
- const seq=++requestSeq,lang=language(),token=localStorage.getItem('pnw_token')||'';
+ const seq=++requestSeq[item.id],lang=language(),token=localStorage.getItem('pnw_token')||'';
  grid.style.visibility='visible';
  grid.setAttribute('aria-busy','true');
  try{
@@ -155,7 +156,7 @@ async function loadLatest(item,dateOverride=''){
   const response=await fetch('/api/news?section=latest&page=1&lang='+encodeURIComponent(lang)+dateQuery,{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'Latest edition unavailable');
-  if(seq!==requestSeq||sectionFor(item)!=='latest'||lang!==language())return;
+  if(seq!==requestSeq[item.id]||sectionFor(item)!=='latest'||lang!==language())return;
   const posts=Array.isArray(data.posts)?data.posts.slice(0,5):[];
   grid.innerHTML=posts.length?posts.map((p,i)=>card(p,item,i)).join(''):'<div class="news-category-empty">'+labels.empty()+'</div>';
   grid.setAttribute('aria-busy','false');
@@ -165,7 +166,7 @@ async function loadLatest(item,dateOverride=''){
   if(data.date&&validCategoryDate(data.date))localStorage.setItem('pnw_selected_news_date',data.date);
   window.dispatchEvent(new CustomEvent(item.id==='premium'?'pnw:premium-news-rendered':'pnw:news-rendered',{detail:{posts,section:'latest',fromSection:true}}));
  }catch(error){
-  if(seq!==requestSeq)return;
+  if(seq!==requestSeq[item.id])return;
   grid.innerHTML='<div class="loading-card error" role="alert">'+esc(error.message||'Could not load the latest edition.')+'</div>';
   grid.setAttribute('aria-busy','false');
  }
