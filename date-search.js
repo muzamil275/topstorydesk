@@ -6,7 +6,7 @@
   const safeHttps = value => { try { const url = new URL(String(value || '')); return url.protocol === 'https:' && !url.username && !url.password ? url.href : ''; } catch { return ''; } };
   const safeImageUrl = value => {
     const image = String(value || '').trim();
-    if (/^\/api\/news-image\?id=[1-9]\\d{0,18}$/.test(image)) return image;
+    if (/^\/api\/news-image\?id=[1-9]\d{0,18}$/.test(image)) return image;
     return safeHttps(image);
   };
   const lang = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
