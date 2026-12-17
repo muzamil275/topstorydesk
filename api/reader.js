@@ -382,6 +382,7 @@ async function saveTags(req, res) {
 
 module.exports = async (req, res) => {
   cors(req, res);
+  res.setHeader('Cache-Control', 'private, no-store');
   if (req.method === 'OPTIONS') return res.status(204).end();
   const action = String(req.query?.action || '');
   const routes = {
