@@ -6,7 +6,26 @@
   const savedMode=localStorage.getItem(K.mode)||'basic';
   const S={lang:savedLanguage==='ur'?'ur':'en',mode:savedMode==='premium'?'premium':'basic',token:localStorage.getItem(K.token)||'',refresh:localStorage.getItem(K.refresh)||'',user:null,sub:null,pendingPayment:false};
   const esc=v=>String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
-  async function refreshSession(){if(!S.refresh)return false;try{const r=await fetch(`${c.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:c.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)return false;S.token=d.access_token;S.refresh=d.refresh_token||S.refresh;localStorage.setItem(K.token,S.token);localStorage.setItem(K.refresh,S.refresh);return true}catch{return false}}
+  async function refreshSession(){
+    if(!S.refresh)return false;
+    let response;
+    try{
+      response=await fetch(`${c.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:c.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:S.refresh})});
+    }catch{
+      const error=Error('Authentication service is temporarily unavailable. Your session has been kept.');error.status=503;throw error;
+    }
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok){
+      if(response.status===400||response.status===401)return false;
+      const error=Error('Authentication service is temporarily unavailable. Your session has been kept.');error.status=503;throw error;
+    }
+    if(!data.access_token){
+      const error=Error('Authentication service returned an incomplete refresh response. Your session has been kept.');error.status=503;throw error;
+    }
+    S.token=data.access_token;S.refresh=data.refresh_token||S.refresh;
+    localStorage.setItem(K.token,S.token);localStorage.setItem(K.refresh,S.refresh);
+    return true;
+  }
   async function api(path,opt={},retry=true){const h=new Headers(opt.headers||{});if(S.token)h.set('Authorization',`Bearer ${S.token}`);const r=await fetch(`${c.API_URL||'/api'}${path}`,{...opt,headers:h});if(r.status===401&&retry&&S.refresh&&await refreshSession())return api(path,opt,false);const d=await r.json().catch(()=>({}));if(!r.ok){const error=Error(d.error||'Request failed.');error.status=r.status;throw error}return d}
   function toast(t,kind=''){const e=q('#toast');e.textContent=t;e.className=`toast ${kind}`;e.classList.remove('hidden');clearTimeout(window.__t);window.__t=setTimeout(()=>e.classList.add('hidden'),4200)}
   function setMode(m){S.mode=m;localStorage.setItem(K.mode,m);document.body.dataset.mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));q('#basicMode').classList.toggle('hidden',m!=='basic');q('#premiumMode').classList.toggle('hidden',m!=='premium');q('.premium-strip')?.classList.toggle('hidden',m!=='basic');render()}
