@@ -20,7 +20,9 @@ const grids=[
  {id:'basic',grid:'#newsGrid',nav:'newsCategoryTabsBasic',pager:'newsSectionPagerBasic'},
  {id:'premium',grid:'#premiumGrid',nav:'newsCategoryTabsPremium',pager:'newsSectionPagerPremium'}
 ];
-const selected={basic:'latest',premium:'latest'};
+const routeMatch=location.pathname.match(/^\/(?:ur\/)?category\/([a-z-]+)\/?$/);
+const routeSection=routeMatch?.[1]||'latest';
+const selected={basic:routeSection==='archive'?'latest':routeSection,premium:routeSection};
 const pages={basic:1,premium:1};
 const selectedDates={basic:'',premium:''};
 const MIN_CATEGORY_DATE='2026-09-01';
@@ -181,6 +183,9 @@ function selectTab(item,id){
  if(!tabs.some(c=>c.id===id))return;
  if(item.id==='basic')document.dispatchEvent(new Event('pnw:basic-date-search-cancel'));
  selected[item.id]=id;pages[item.id]=1;selectedDates[item.id]='';
+ const languagePrefix=ur()?'/ur':'';
+ const route=id==='latest'?(ur()?'/ur/':'/'):(languagePrefix+'/category/'+id);
+ history.pushState({newsSection:id},'',route);
  const dateControl=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(dateControl){const input=dateControl.querySelector('input');if(input)input.value='';}
  syncNavigation();
  if(id==='latest')loadLatest(item);
@@ -212,6 +217,20 @@ function makeCategoryDateControls(item){
 function init(){
  if(initialized||!q('#newsGrid')||!q('#premiumGrid'))return;
  initialized=true;
+ const initialRoute=location.pathname.match(/^\/(?:ur\/)?category\/([a-z-]+)\/?$/);
+ if(initialRoute){
+  const value=initialRoute[1];
+  if(categoryTabs.some(item=>item.id===value))selected.basic=value;
+  if(premiumTabs.some(item=>item.id===value))selected.premium=value;
+ }
+ window.addEventListener('popstate',()=>{
+  const match=location.pathname.match(/^\/(?:ur\/)?category\/([a-z-]+)\/?$/);
+  const value=match?.[1]||'latest';
+  selected.basic=categoryTabs.some(item=>item.id===value)?value:'latest';
+  selected.premium=premiumTabs.some(item=>item.id===value)?value:'latest';
+  pages.basic=1;pages.premium=1;
+  loadActive();
+ });
  window.__PNW_CATEGORY_TABS_INITIALIZED=true;
  if(!q('#categoryDateSearchStyles')){const style=document.createElement('style');style.id='categoryDateSearchStyles';style.textContent='.category-date-search{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;border:1px solid rgba(127,120,109,.2);border-radius:12px}.category-date-search label{display:flex;flex:1 1 180px;flex-direction:column;gap:5px;font-size:.78rem;font-weight:700}.category-date-search input{height:40px;min-width:0;width:100%;padding:0 10px;border:1px solid rgba(127,120,109,.28);border-radius:9px;background:transparent;color:inherit;font:inherit}.category-date-search button{min-height:40px}@media(max-width:520px){.category-date-search{display:grid;grid-template-columns:1fr 1fr}.category-date-search label{grid-column:1/-1}.category-date-search button{width:100%}}';document.head.appendChild(style);}
  grids.forEach(item=>{
