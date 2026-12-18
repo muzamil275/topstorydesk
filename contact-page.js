@@ -24,6 +24,7 @@
     ['عمومی سوال', 'خبر کی اطلاع', 'تصحیح کی درخواست', 'تکنیکی معاونت'].forEach((label, index) => { if (options[index]) options[index].textContent = label; });
     form.querySelector('button[type="submit"]').textContent = 'پیغام بھیجیں';
     document.querySelector('.contact-actions a').textContent = 'TopStoryDesk پر واپس جائیں';
+    document.querySelector('.contact-actions a').href = '/ur/';
     document.querySelector('.contact-shell > p:last-child small').textContent = 'آپ کا پیغام ویب سائٹ پر شائع نہیں کیا جائے گا؛ اسے صرف ترتیب شدہ رابطہ ای میل پر بھیجا جائے گا۔';
   }
   const email = String(config.OWNER_EMAIL || '').trim();
