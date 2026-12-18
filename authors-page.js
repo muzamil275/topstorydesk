@@ -49,6 +49,9 @@
 
   function renderAuthor(author, stories) {
     const profile = make('section', 'author-profile');
+    document.title = (isUrdu ? (author.name_ur || author.name_en) : author.name_en) + ' | TopStoryDesk';
+    const pageHeading = document.querySelector('main h1');
+    if (pageHeading) pageHeading.textContent = isUrdu ? (author.name_ur || author.name_en) : author.name_en;
     const imageUrl = escapeUrl(author.photo_url);
     if (imageUrl) {
       const image = document.createElement('img');
@@ -92,6 +95,12 @@
   async function load() {
     const match = location.pathname.match(/^\/(?:ur\/)?authors\/([a-z0-9-]+)\/?$/);
     const slug = match?.[1] || new URLSearchParams(location.search).get('slug') || '';
+    const canonicalPath = slug ? (isUrdu ? '/ur/authors/' : '/authors/') + slug : (isUrdu ? '/ur/authors' : '/authors.html');
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech' + canonicalPath);
+    const englishAlternate = document.querySelector('link[hreflang="en-PK"]');
+    const urduAlternate = document.querySelector('link[hreflang="ur-PK"]');
+    if (englishAlternate) englishAlternate.href = 'https://topstorydesk.tech' + (slug ? '/authors/' + slug : '/authors.html');
+    if (urduAlternate) urduAlternate.href = 'https://topstorydesk.tech' + (slug ? '/ur/authors/' + slug : '/ur/authors');
     const url = '/api/reader?action=authors' + (slug ? '&slug=' + encodeURIComponent(slug) : '');
     try {
       const response = await fetch(url, { cache: 'no-store' });
