@@ -10,6 +10,8 @@
     return safeHttps(image);
   };
   const lang = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
+  const categoryLabel = value => lang()==='ur' ? ({Pakistan:'پاکستان',World:'دنیا',Business:'کاروبار',Economy:'معیشت',Technology:'ٹیکنالوجی',Sports:'کھیل',Explainers:'وضاحتی مضامین','Fact Check':'حقائق کی جانچ','Punjab & Industry':'پنجاب اور صنعت',Environment:'ماحولیات',Education:'تعلیم','Energy & Economy':'توانائی اور معیشت','Energy & Investment':'توانائی اور سرمایہ کاری',Climate:'موسمیات',Diplomacy:'سفارت کاری','Public Safety':'عوامی تحفظ',Aviation:'ہوابازی',Competition:'مسابقت','5G Connectivity':'پانچویں نسل کی رابطہ کاری','Climate Explainer':'موسمیاتی وضاحت'}[value]||value||''):(value||'');
+  const sourceLabel = value => lang()==='ur' ? ({Dawn:'ڈان','The News':'دی نیوز',Reuters:'رائٹرز','Associated Press':'ایسوسی ایٹڈ پریس','Dunya News':'دنیا نیوز',HEC:'اعلیٰ تعلیمی کمیشن','Google Trends':'گوگل کے مقبول تلاش کے رجحانات'}[value]||value||''):(value||'');
   const formatDate = d => new Date(`${d}T12:00:00`).toLocaleDateString(lang() === 'ur' ? 'ur-PK' : 'en-PK', { dateStyle: 'medium' });
   const validCalendarDate = value => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
@@ -58,18 +60,18 @@
       const dateEl = q('#newsDate');
       if (dateEl) dateEl.textContent = actualDate ? formatDate(actualDate) : formatDate(date);
       if (!posts.length && !d.isLatestAvailable) {
-        grid.innerHTML = '<div class="loading-card" role="status"><p>Edition unavailable — pick another date.</p></div>';
+        grid.innerHTML = '<div class="loading-card" role="status"><p>'+(lang()==='ur'?'یہ شمارہ دستیاب نہیں، کوئی دوسری تاریخ منتخب کریں۔':'Edition unavailable — pick another date.')+'</p></div>';
       } else if (!posts.length) {
-        grid.innerHTML = '<div class="loading-card">No stories were published for this date.</div>';
+        grid.innerHTML = '<div class="loading-card">'+(lang()==='ur'?'اس تاریخ کے لیے کوئی خبر شائع نہیں ہوئی۔':'No stories were published for this date.')+'</div>';
       } else {
         grid.innerHTML = posts.map(p => {
           const title = requestLang === 'ur' ? p.title_ur : p.title_en;
           const text = requestLang === 'ur' ? p.excerpt_ur : p.excerpt_en;
           const sourceUrl = safeHttps(p.source_url);
-          const source = sourceUrl && p.source_name ? `<a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.source_name)}</a>` : esc(p.source_name || '');
+          const source = sourceUrl && p.source_name ? `<a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.source_name)}</a>` : esc(sourceLabel(p.source_name || ''));
           const imageUrl = safeImageUrl(p.image_url);
           const image = imageUrl ? `<img src="${esc(imageUrl)}" alt="${esc(title)}" loading="eager" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">` : '';
-          return `<article class="news-card" data-news-post-id="${esc(p.id)}" data-history-title="${esc(title)}"><div class="news-image-wrap">${image}</div><div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(p.category)}</span></div><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="card-meta"><time>${esc(formatDate(p.published_on))}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div></article>`;
+          return `<article class="news-card" data-news-post-id="${esc(p.id)}" data-history-title="${esc(title)}"><div class="news-image-wrap">${image}</div><div class="card-top"><span class="rank">0${esc(p.daily_rank)}</span><span class="category">${esc(categoryLabel(p.category))}</span></div><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="card-meta"><time>${esc(formatDate(p.published_on))}</time>${source ? `<span class="meta-dot">·</span><span>${source}</span>` : ''}</div></article>`;
         }).join('');
       }
       window.__PNW_USER_SELECTED_DATE = actualDate;
