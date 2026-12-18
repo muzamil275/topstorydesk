@@ -300,3 +300,38 @@ test('header search control opens the search dialog and submits through the sear
  assert.match(reader, /form\.addEventListener\('submit'/);
  assert.match(reader, /runSearch\(modal, input\.value\.trim\(\), state\.tag\)/);
 });
+
+
+test('bilingual homepage routes and category tabs keep shareable route state', () => {
+  const config = read('vercel.json');
+  const parsed = JSON.parse(config);
+  assert.ok(parsed.rewrites.some(route => route.source === '/ur'));
+  assert.ok(parsed.rewrites.some(route => route.source === '/ur/category/:slug'));
+  assert.ok(parsed.redirects.some(route => route.has?.some(host => host.value === 'topstorydesk\\\\.netlify\\\\.app')));
+  const app = read('app.js');
+  assert.match(app, /routeLanguage=location\.pathname/);
+  assert.match(app, /history\.replaceState\(\{language:S\.lang\}/);
+  const tabs = read('news-category-tabs.js');
+  assert.match(tabs, /history\.pushState\(\{newsSection:id\}/);
+  assert.match(tabs, /window\.addEventListener\('popstate'/);
+});
+
+test('reader search combines category language date range and exact phrase with URL restoration', () => {
+  const reader = read('reader-features.js');
+  const api = read('api/reader.js');
+  for (const id of ['readerSearchCategory', 'readerSearchLanguage', 'readerSearchFrom', 'readerSearchTo', 'readerSearchExact']) assert.ok(reader.includes(id));
+  assert.match(reader, /syncSearchUrl\(query, tag, filters\)/);
+  assert.match(reader, /const sharedSearch = new URLSearchParams\(location\.search\)/);
+  for (const value of ['category', 'lang', 'from', 'to', 'exact']) assert.ok(api.includes("req.query?." + value));
+  assert.match(api, /normalizedExactQuery/);
+});
+
+test('Most Read and search trends use cached fallback and retry controls', () => {
+  const reader = read('reader-features.js');
+  const popular = read('popular-news.js');
+  assert.match(reader, /pnw_most_read_/);
+  assert.match(reader, /data-most-read-retry/);
+  assert.match(popular, /pnw_popular_news_/);
+  assert.match(popular, /data-popular-retry/);
+  assert.doesNotMatch(popular, /Popular news could not be loaded/);
+});
