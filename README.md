@@ -13,6 +13,8 @@
 
 Production bilingual English/Urdu Pakistan news website with two deliberately separate reading modes: **Basic** (public) and **Premium** (verified subscribers).
 
+Current feature coverage, verified Supabase state, remaining dependencies and implementation notes: [System architecture audit](docs/system-architecture-audit-2026-12-18.md). The proposed missing-table schema is a review artifact only: [Architecture schema proposal](database/complete-news-architecture-proposal.sql).
+
 ## Actual production architecture
 
 - Frontend: lightweight static HTML/CSS/JavaScript at the repository root.
