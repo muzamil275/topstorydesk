@@ -21,7 +21,8 @@ const grids=[
  {id:'premium',grid:'#premiumGrid',nav:'newsCategoryTabsPremium',pager:'newsSectionPagerPremium'}
 ];
 const routeMatch=location.pathname.match(/^\/(?:ur\/)?category\/([a-z-]+)\/?$/);
-const routeSection=routeMatch?.[1]||'latest';
+const requestedRouteSection=routeMatch?.[1]||'latest';
+const routeSection=[...categoryTabs,...premiumTabs].some(item=>item.id===requestedRouteSection)?requestedRouteSection:'latest';
 const selected={basic:routeSection==='archive'?'latest':routeSection,premium:routeSection};
 const pages={basic:1,premium:1};
 const selectedDates={basic:'',premium:''};
