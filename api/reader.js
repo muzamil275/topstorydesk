@@ -180,7 +180,12 @@ async function searchStories(req, res) {
       else if (query) stories = await filterStoriesByTag(stories, tagId);
       else stories = await fetchPublishedStoriesForTagIds([tagId]);
     } else if (!query) {
-      const rows = await dbRequest('news_posts?is_published=eq.true&select=' + STORY_FIELDS + '&order=published_on.desc,daily_rank.asc,id.desc&limit=250');
+      let filterQuery = 'news_posts?is_published=eq.true&select=' + STORY_FIELDS;
+      if (category) filterQuery += '&section=eq.' + encodeURIComponent(category);
+      if (fromDate) filterQuery += '&published_on=gte.' + encodeURIComponent(fromDate);
+      if (toDate) filterQuery += '&published_on=lte.' + encodeURIComponent(toDate);
+      filterQuery += '&order=published_on.desc,daily_rank.asc,id.desc&limit=250';
+      const rows = await dbRequest(filterQuery);
       stories = (Array.isArray(rows) ? rows : []).map(mapStory);
     }
     const results = await enrichStories(stories.slice(0, 250));
