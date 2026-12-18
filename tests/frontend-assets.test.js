@@ -298,7 +298,7 @@ test('header search control opens the search dialog and submits through the sear
  assert.match(reader, /button\.id = 'readerSearchToggle'/);
  assert.match(reader, /button\.addEventListener\('click', \(\) => openSearch\(\)\)/);
  assert.match(reader, /form\.addEventListener\('submit'/);
- assert.match(reader, /runSearch\(modal, input\.value\.trim\(\), state\.tag\)/);
+ assert.match(reader, /runSearch\(modal, input\.value\.trim\(\), state\.tag, readSearchFilters\(modal\)\)/);
 });
 
 
@@ -307,7 +307,7 @@ test('bilingual homepage routes and category tabs keep shareable route state', (
   const parsed = JSON.parse(config);
   assert.ok(parsed.rewrites.some(route => route.source === '/ur'));
   assert.ok(parsed.rewrites.some(route => route.source === '/ur/category/:slug'));
-  assert.ok(parsed.redirects.some(route => route.has?.some(host => host.value === 'topstorydesk\\\\.netlify\\\\.app')));
+  assert.ok(parsed.redirects.some(route => route.has?.some(host => host.value === 'topstorydesk\\.netlify\\.app')));
   const app = read('app.js');
   assert.match(app, /routeLanguage=location\.pathname/);
   assert.match(app, /history\.replaceState\(\{language:S\.lang\}/);
