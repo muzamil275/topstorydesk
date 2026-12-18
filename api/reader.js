@@ -285,6 +285,54 @@ async function relatedStories(req, res) {
   }
 }
 
+async function authorsDirectory(req, res) {
+  const slug = String(req.query?.slug || '').trim().toLowerCase();
+  if (slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return json(res, { error: 'Choose a valid author profile.' }, 400);
+  const limit = rateLimit('reader-authors:' + clientIp(req), 30, 60_000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, { error: 'Too many author requests. Please try again later.' }, 429);
+  }
+  const fields = 'id,slug,name_en,name_ur,role_en,role_ur,bio_en,bio_ur,photo_url';
+  try {
+    if (!slug) {
+      const rows = await dbRequest('authors?is_published=eq.true&select=' + fields + '&order=name_en.asc&limit=200');
+      return json(res, { authors: Array.isArray(rows) ? rows : [] });
+    }
+    const rows = await dbRequest('authors?slug=eq.' + encodeURIComponent(slug) + '&is_published=eq.true&select=' + fields + '&limit=1');
+    const author = Array.isArray(rows) ? rows[0] : null;
+    if (!author) return json(res, { error: 'Author profile not found.' }, 404);
+    const stories = await dbRequest(
+      'news_posts?author_id=eq.' + encodeURIComponent(author.id) + '&is_published=eq.true&select=' + STORY_FIELDS +
+      '&order=published_on.desc,daily_rank.asc,id.desc&limit=100'
+    );
+    return json(res, { author, stories: await enrichStories(Array.isArray(stories) ? stories : []) });
+  } catch {
+    return json(res, { error: 'Author information is temporarily unavailable.' }, 503);
+  }
+}
+
+async function dataVisuals(req, res) {
+  const storyId = String(req.query?.storyId || '');
+  const slug = String(req.query?.slug || '').trim().toLowerCase();
+  if (storyId && !validStoryId(storyId)) return json(res, { error: 'A valid story ID is required.' }, 400);
+  if (slug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return json(res, { error: 'Choose a valid data visual.' }, 400);
+  const limit = rateLimit('reader-data-visuals:' + clientIp(req), 30, 60_000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, { error: 'Too many data requests. Please try again later.' }, 429);
+  }
+  try {
+    let query = 'news_data_visuals?is_published=eq.true&select=id,post_id,slug,title_en,title_ur,description_en,description_ur,chart_type,data,source_name,source_url,reporting_period,units,released_at,last_checked_at,news_posts(id,title_en,title_ur,published_on)&order=created_at.desc&limit=100';
+    if (storyId) query += '&post_id=eq.' + encodeURIComponent(storyId);
+    if (slug) query += '&slug=eq.' + encodeURIComponent(slug);
+    const rows = await dbRequest(query);
+    return json(res, { visuals: Array.isArray(rows) ? rows : [] });
+  } catch {
+    return json(res, { error: 'Story-linked data visuals are temporarily unavailable.' }, 503);
+  }
+}
+
 async function premiumBrief(req, res) {
   const storyId = String(req.query?.id || '');
   if (!validStoryId(storyId)) return json(res, { error: 'A valid story ID is required.' }, 400);
@@ -467,6 +515,8 @@ module.exports = async (req, res) => {
     search: { method: 'GET', handler: searchStories },
     related: { method: 'GET', handler: relatedStories },
     'premium-brief': { method: 'GET', handler: premiumBrief },
+    authors: { method: 'GET', handler: authorsDirectory },
+    'data-visuals': { method: 'GET', handler: dataVisuals },
     'most-read': { method: 'GET', handler: mostRead },
     view: { method: 'POST', handler: recordView },
     tags: { method: 'PUT', handler: saveTags },
