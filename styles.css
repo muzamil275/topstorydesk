@@ -28,3 +28,22 @@ html[dir="rtl"] .footer-column{align-items:flex-start}
 .news-channel-promo strong{display:block;font-weight:800;margin-bottom:6px}
 .news-channel-promo p{margin:0 0 9px;font-size:.88rem}
 .news-channel-promo a{display:inline-flex;color:#075e54;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+
+
+/* Complete Urdu reading direction and alignment */
+html[dir="rtl"],html[dir="rtl"] body{direction:rtl;text-align:right}
+html[dir="rtl"] body{font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif}
+html[dir="rtl"] .site-header,html[dir="rtl"] .main-nav,html[dir="rtl"] .header-tools{direction:rtl}
+html[dir="rtl"] .main-nav{margin-right:0;margin-left:auto}
+html[dir="rtl"] .header-tools{margin-left:0;margin-right:auto}
+html[dir="rtl"] .hero,html[dir="rtl"] .hero-copy,html[dir="rtl"] .editorial-intro,html[dir="rtl"] .news-section,html[dir="rtl"] .section-heading,html[dir="rtl"] .news-card,html[dir="rtl"] .premium-mode,html[dir="rtl"] .premium-strip,html[dir="rtl"] .popular-news-section,html[dir="rtl"] .popular-news-card,html[dir="rtl"] footer,html[dir="rtl"] .modal,html[dir="rtl"] .admin-panel,html[dir="rtl"] .date-search-controls,html[dir="rtl"] .category-date-search{direction:rtl;text-align:right}
+html[dir="rtl"] .card-top,html[dir="rtl"] .card-meta,html[dir="rtl"] .popular-news-meta,html[dir="rtl"] .popular-news-card-footer,html[dir="rtl"] .hero-actions,html[dir="rtl"] .premium-hero,html[dir="rtl"] .premium-toolbar{direction:rtl}
+html[dir="rtl"] .news-card h3,html[dir="rtl"] .news-card p,html[dir="rtl"] .premium-card h3,html[dir="rtl"] .premium-card p,html[dir="rtl"] .popular-news-card h3,html[dir="rtl"] .popular-news-card p{direction:rtl;text-align:right;line-height:1.65;letter-spacing:0}
+html[dir="rtl"] .close{right:auto;left:12px}
+html[dir="rtl"] .toast{right:auto;left:20px;text-align:right}
+html[dir="rtl"] .skip-link{left:auto;right:14px}
+html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{direction:rtl;text-align:right}
+html[dir="rtl"] .news-category-tabs,html[dir="rtl"] .news-pager,html[dir="rtl"] .popular-news-tabs{direction:rtl}
+html[dir="rtl"] .footer-column,html[dir="rtl"] .footer-brand{direction:rtl;text-align:right}
+html[dir="rtl"] .main-nav a:after{transform-origin:right}
+html[dir="rtl"] .plan-list li:before{margin-right:0;margin-left:9px}
