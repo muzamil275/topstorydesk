@@ -202,51 +202,128 @@
     }).join('');
   }
 
-  async function runSearch(modal, query, tag = '') {
+  function readSearchFilters(modal) {
+    return {
+      category: modal.querySelector('#readerSearchCategory')?.value || '',
+      lang: modal.querySelector('#readerSearchLanguage')?.value || 'all',
+      from: modal.querySelector('#readerSearchFrom')?.value || '',
+      to: modal.querySelector('#readerSearchTo')?.value || '',
+      exact: Boolean(modal.querySelector('#readerSearchExact')?.checked)
+    };
+  }
+
+  function syncSearchUrl(query, tag, filters) {
+    const params = new URLSearchParams(location.search);
+    ['q', 'tag', 'category', 'lang', 'from', 'to', 'exact'].forEach(key => params.delete(key));
+    if (query) params.set('q', query);
+    if (tag) params.set('tag', tag);
+    if (filters.category) params.set('category', filters.category);
+    if (filters.lang && filters.lang !== 'all') params.set('lang', filters.lang);
+    if (filters.from) params.set('from', filters.from);
+    if (filters.to) params.set('to', filters.to);
+    if (filters.exact) params.set('exact', '1');
+    const suffix = params.toString();
+    history.pushState({ readerSearch: true }, '', location.pathname + (suffix ? '?' + suffix : '') + location.hash);
+  }
+
+  async function runSearch(modal, query, tag = '', filters = {}) {
     const requestId = ++searchRequestSeq;
     const results = modal.querySelector('.reader-search-results');
     const status = modal.querySelector('.reader-search-status');
     results.innerHTML = '';
-    if (!query && !tag) {
-      status.textContent = word('Enter a search term or choose a topic.', 'تلاش کے لیے کوئی لفظ لکھیں یا موضوع منتخب کریں۔');
+    if (!query && !tag && !filters.category && !filters.from && !filters.to) {
+      status.textContent = word('Enter a search term or choose a filter.', 'تلاش کے لیے کوئی لفظ لکھیں یا فلٹر منتخب کریں۔');
       return;
     }
     status.textContent = word('Searching published stories…', 'شائع شدہ خبریں تلاش کی جا رہی ہیں…');
     const params = new URLSearchParams();
     if (query) params.set('q', query);
     if (tag) params.set('tag', tag);
+    if (filters.category) params.set('category', filters.category);
+    params.set('lang', filters.lang || 'all');
+    if (filters.from) params.set('from', filters.from);
+    if (filters.to) params.set('to', filters.to);
+    if (filters.exact) params.set('exact', '1');
+    syncSearchUrl(query, tag, filters);
     try {
-      const response = await fetch(`${api}/reader?action=search&${params}`, { cache: 'no-store' });
+      const response = await fetch(api + '/reader?action=search&' + params.toString(), { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Search is temporarily unavailable.');
       if (requestId !== searchRequestSeq || !modal.isConnected) return;
       status.textContent = '';
       renderResults(modal, data.stories || []);
+      if (data.total > (data.stories || []).length) {
+        status.textContent = word(
+          'Showing ' + data.stories.length + ' of ' + data.total + ' matching stories.',
+          data.total + ' میں سے ' + data.stories.length + ' متعلقہ خبریں دکھائی جا رہی ہیں۔'
+        );
+      }
     } catch (error) {
       if (requestId !== searchRequestSeq || !modal.isConnected) return;
       status.textContent = '';
-      results.innerHTML = `<p class="reader-search-error" role="alert">${esc(word('Search failed. Please try again.', 'تلاش ناکام رہی، دوبارہ کوشش کریں۔'))}</p>`;
+      results.innerHTML = '<p class="reader-search-error" role="alert">' +
+        esc(word('Search failed. Please try again.', 'تلاش ناکام رہی، دوبارہ کوشش کریں۔')) + '</p>';
     }
   }
 
   function openSearch(initialQuery = '', initialTag = '') {
+    const urlParams = new URLSearchParams(location.search);
+    initialQuery = initialQuery || urlParams.get('q') || '';
+    initialTag = initialTag || urlParams.get('tag') || '';
+    const initialFilters = {
+      category: urlParams.get('category') || '',
+      lang: urlParams.get('lang') || 'all',
+      from: urlParams.get('from') || '',
+      to: urlParams.get('to') || '',
+      exact: urlParams.get('exact') === '1'
+    };
     state.tag = initialTag;
-    const modal = showModal(`<h2 id="readerSearchTitle">${esc(word('Search news', 'خبریں تلاش کریں'))}</h2>
-      <form class="reader-search-form"><label for="readerSearchInput">${esc(word('Headline, summary, category, or topic', 'سرخی، خلاصہ، زمرہ یا موضوع'))}</label>
-        <div><input id="readerSearchInput" name="q" maxlength="100" value="${esc(initialQuery)}" autocomplete="off">
-        <button class="primary" type="submit">${esc(word('Search', 'تلاش کریں'))}</button></div></form>
-      <p class="reader-search-status" role="status" aria-live="polite"></p><div class="reader-search-results"></div>`,
-    'readerSearchTitle');
+    const modal = showModal(
+      '<h2 id="readerSearchTitle">' + esc(word('Search news', 'خبریں تلاش کریں')) + '</h2>' +
+      '<form class="reader-search-form">' +
+        '<label for="readerSearchInput">' + esc(word('Headline, summary, category, or topic', 'سرخی، خلاصہ، زمرہ یا موضوع')) + '</label>' +
+        '<div><input id="readerSearchInput" name="q" maxlength="100" value="' + esc(initialQuery) + '" autocomplete="off">' +
+        '<button class="primary" type="submit">' + esc(word('Search', 'تلاش کریں')) + '</button></div>' +
+        '<div class="reader-search-filters">' +
+          '<label for="readerSearchCategory">' + esc(word('Category', 'زمرہ')) +
+            '<select id="readerSearchCategory">' +
+              '<option value="">' + esc(word('All categories', 'تمام زمرے')) + '</option>' +
+              '<option value="pakistan">Pakistan</option><option value="world">World</option>' +
+              '<option value="business">Business</option><option value="economy">Economy</option>' +
+              '<option value="technology">Technology</option><option value="sports">Sports</option>' +
+              '<option value="explainers">Explainers</option><option value="factcheck">Fact Check</option>' +
+            '</select>' +
+          '</label>' +
+          '<label for="readerSearchLanguage">' + esc(word('Language', 'زبان')) +
+            '<select id="readerSearchLanguage">' +
+              '<option value="all">' + esc(word('English and Urdu', 'انگریزی اور اردو')) + '</option>' +
+              '<option value="en">English</option><option value="ur">اردو</option>' +
+            '</select>' +
+          '</label>' +
+          '<label for="readerSearchFrom">' + esc(word('From date', 'ابتدائی تاریخ')) + '<input id="readerSearchFrom" type="date"></label>' +
+          '<label for="readerSearchTo">' + esc(word('To date', 'آخری تاریخ')) + '<input id="readerSearchTo" type="date"></label>' +
+          '<label class="reader-search-exact"><input id="readerSearchExact" type="checkbox"> ' + esc(word('Exact phrase', 'عین عبارت')) + '</label>' +
+        '</div>' +
+      '</form>' +
+      '<p class="reader-search-status" role="status" aria-live="polite"></p><div class="reader-search-results"></div>',
+      'readerSearchTitle'
+    );
     if (!modal) return;
     const form = modal.querySelector('.reader-search-form');
     const input = modal.querySelector('#readerSearchInput');
+    modal.querySelector('#readerSearchCategory').value = initialFilters.category;
+    modal.querySelector('#readerSearchLanguage').value = initialFilters.lang;
+    modal.querySelector('#readerSearchFrom').value = initialFilters.from;
+    modal.querySelector('#readerSearchTo').value = initialFilters.to;
+    modal.querySelector('#readerSearchExact').checked = initialFilters.exact;
     input.addEventListener('input', () => { state.tag = ''; });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      runSearch(modal, input.value.trim(), state.tag);
+      runSearch(modal, input.value.trim(), state.tag, readSearchFilters(modal));
     });
-    if (initialQuery || initialTag) runSearch(modal, initialQuery, initialTag);
-    else input.focus();
+    if (initialQuery || initialTag || initialFilters.category || initialFilters.from || initialFilters.to) {
+      runSearch(modal, initialQuery, initialTag, initialFilters);
+    } else input.focus();
   }
 
   function relatedMarkup(related) {
