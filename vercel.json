@@ -42,6 +42,28 @@
       ],
       "destination": "https://topstorydesk.tech/:path*",
       "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "topstorydesk\\.netlify\\.app"
+        }
+      ],
+      "destination": "https://topstorydesk.tech/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www\\.topstorydesk\\.tech"
+        }
+      ],
+      "destination": "https://topstorydesk.tech/:path*",
+      "permanent": true
     }
   ],
   "headers": [
@@ -108,6 +130,22 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/ur/category/:slug",
+      "destination": "/"
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/"
+    },
+    {
+      "source": "/ur/",
+      "destination": "/"
+    },
+    {
+      "source": "/ur",
+      "destination": "/"
+    },
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
