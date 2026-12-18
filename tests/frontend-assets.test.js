@@ -231,6 +231,7 @@ test('Premium edition cards participate in Most Read tracking even when loaded b
 
 test('category navigation uses one full-width responsive layout in Basic and Premium modes', () => {
   const css = read('news-category-tabs.css');
+  assert.ok(css.startsWith('@import url('), 'Urdu font import must precede all CSS rules');
   assert.match(css, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,160px\),1fr\)\)!important/);
   assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
   assert.match(css, /#newsCategoryTabsBasic > button/);

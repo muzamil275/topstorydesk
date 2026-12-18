@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap');
 .news-category-tabs{display:flex;align-items:center;gap:7px;max-width:100%;margin:0 0 12px;padding:5px 1px 9px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;white-space:nowrap}
 .news-category-tabs button{flex:0 0 auto;min-height:38px;padding:8px 14px;border:1px solid #dfd5c8;border-radius:999px;background:#fffaf2;color:#65513a;font:inherit;font-size:.8rem;font-weight:700;line-height:1.1;cursor:pointer}
 .news-category-tabs button[aria-pressed=true]{background:#6f273e;border-color:#6f273e;color:#fff}
@@ -18,7 +19,7 @@ html[dir=rtl] .category-date-search{direction:rtl}
 .news-card h3 a:hover{text-decoration:underline}
 @media(max-width:520px){.category-date-search{display:grid;grid-template-columns:1fr 1fr}.category-date-search label{grid-column:1/-1}.category-date-search button{width:100%}}
 
-@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap');
+
 html[lang="ur"] body,
 html[lang="ur"] button,
 html[lang="ur"] input,
