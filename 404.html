@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Page not found | TopStoryDesk</title>
+  <meta name="robots" content="noindex,follow">
+  <link rel="stylesheet" href="/styles.css">
+  <style>body{min-height:100vh;display:grid;place-items:center;padding:24px}.not-found{max-width:620px;text-align:center}.not-found h1{font-size:clamp(2.5rem,8vw,5rem)}.not-found form{display:flex;gap:8px;margin:22px 0}.not-found input{flex:1;min-width:0;padding:12px;border:1px solid #cfc8bc;border-radius:9px;background:transparent;color:inherit}</style>
+</head>
+<body>
+  <main class="not-found">
+    <p class="eyebrow">404 · TOPSTORYDESK</p>
+    <h1>Page not found</h1>
+    <p>The page may have moved, expired or never existed.</p>
+    <form action="/" method="get"><input name="q" type="search" placeholder="Search news" aria-label="Search news"><button class="primary" type="submit">Search</button></form>
+    <p><a href="/">Return to the TopStoryDesk homepage</a></p>
+    <p id="notFoundUrdu" hidden>یہ صفحہ دستیاب نہیں۔ ہوم پیج یا تلاش پر واپس جائیں۔</p>
+  </main>
+  <script>
+    if(location.pathname.startsWith('/ur/')){
+      document.documentElement.lang='ur';document.documentElement.dir='rtl';
+      document.title='صفحہ نہیں ملا | TopStoryDesk';
+      document.querySelector('h1').textContent='صفحہ نہیں ملا';
+      document.querySelector('.not-found>p:nth-of-type(2)').textContent='یہ صفحہ منتقل ہو گیا ہے یا دستیاب نہیں۔';
+      document.querySelector('input').placeholder='خبریں تلاش کریں';
+      document.querySelector('input').setAttribute('aria-label','خبریں تلاش کریں');
+      document.querySelector('button').textContent='تلاش';
+      document.querySelector('.not-found>p:last-child a').textContent='TopStoryDesk کے ہوم پیج پر واپس جائیں';
+    }
+  </script>
+</body>
+</html>
