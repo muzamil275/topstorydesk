@@ -159,15 +159,27 @@
       if (!response.ok) throw new Error(data.error || 'Most Read is temporarily unavailable.');
       if (requestId !== mostReadRequestSeq || !section.isConnected) return;
       renderMostRead(data);
+      try { localStorage.setItem('pnw_most_read_' + state.period, JSON.stringify(data)); } catch { /* Storage is optional; live data remains visible. */ }
       status.textContent = '';
     } catch (error) {
       if (requestId !== mostReadRequestSeq || !section.isConnected) return;
-      grid.innerHTML = `<div class="most-read-empty" role="alert">${esc(word('Most Read is temporarily unavailable.', 'سب سے زیادہ پڑھی گئی خبریں عارضی طور پر دستیاب نہیں۔'))}</div>`;
-      status.textContent = '';
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem('pnw_most_read_' + state.period) || 'null'); } catch { cached = null; }
+      if (cached && Array.isArray(cached.stories) && cached.stories.length) {
+        renderMostRead(cached);
+        status.textContent = word('Showing the last saved readership snapshot.', 'قارئین کے محفوظ کردہ تازہ ترین اعداد و شمار دکھائے جا رہے ہیں۔');
+      } else {
+        grid.innerHTML = `<div class="most-read-empty"><p>${esc(word('Most Read is temporarily unavailable.', 'سب سے زیادہ پڑھی گئی خبریں عارضی طور پر دستیاب نہیں۔'))}</p><button type="button" class="secondary" data-most-read-retry>${esc(word('Try again', 'دوبارہ کوشش کریں'))}</button></div>`;
+        status.textContent = '';
+      }
     } finally {
       if (requestId === mostReadRequestSeq && section.isConnected) grid.setAttribute('aria-busy', 'false');
     }
   }
+
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-most-read-retry]')) loadMostRead();
+  });
 
   function closeModal() {
     if (!root) return;
@@ -475,5 +487,7 @@
   installEntryPoint();
   installMostReadSection();
   loadMostRead();
+  const sharedSearch = new URLSearchParams(location.search);
+  if (['q', 'tag', 'category', 'from', 'to', 'exact'].some(key => sharedSearch.has(key))) openSearch();
   window.addEventListener('online', () => loadMostRead());
 })();
