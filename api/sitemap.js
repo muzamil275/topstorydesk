@@ -2,7 +2,9 @@
 const { supabaseFetch, dbJson, karachiDate } = require('../lib/api');
 const SITE = 'https://topstorydesk.tech';
 const PAGE_SIZE = 1000;
-const STATIC_PATHS = ['/', '/about', '/authors.html', '/editorial-policy.html', '/data.html', '/privacy.html'];
+const CATEGORY_SLUGS = ['pakistan', 'world', 'business', 'economy', 'technology', 'sports', 'explainers', 'factcheck'];
+const BILINGUAL_PATH_PAIRS = [['/', '/ur/'], ...CATEGORY_SLUGS.map(slug => ['/category/' + slug, '/ur/category/' + slug])];
+const STATIC_PATHS = ['/about', '/authors.html', '/editorial-policy.html', '/data.html', '/privacy.html'];
 function xml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 }
@@ -35,6 +37,16 @@ async function recentStories() {
 }
 function generalXml(stories) {
   const entries = STATIC_PATHS.map(path => '<url><loc>' + xml(SITE + path) + '</loc></url>');
+  for (const [englishPath, urduPath] of BILINGUAL_PATH_PAIRS) {
+    entries.push('<url><loc>' + xml(SITE + englishPath) + '</loc>' +
+      '<xhtml:link rel="alternate" hreflang="en-PK" href="' + xml(SITE + englishPath) + '"/>' +
+      '<xhtml:link rel="alternate" hreflang="ur-PK" href="' + xml(SITE + urduPath) + '"/>' +
+      '<xhtml:link rel="alternate" hreflang="x-default" href="' + xml(SITE + englishPath) + '"/></url>');
+    entries.push('<url><loc>' + xml(SITE + urduPath) + '</loc>' +
+      '<xhtml:link rel="alternate" hreflang="en-PK" href="' + xml(SITE + englishPath) + '"/>' +
+      '<xhtml:link rel="alternate" hreflang="ur-PK" href="' + xml(SITE + urduPath) + '"/>' +
+      '<xhtml:link rel="alternate" hreflang="x-default" href="' + xml(SITE + englishPath) + '"/></url>');
+  }
   for (const post of stories) {
     const en = storyUrl(post.id, 'en'), ur = storyUrl(post.id, 'ur');
     const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(String(post.published_on || '')) ? '<lastmod>' + xml(post.published_on) + '</lastmod>' : '';
