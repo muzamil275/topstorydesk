@@ -61,6 +61,14 @@
       if(canonical)canonical.href='https://topstorydesk.tech'+target;
       const ogUrl=document.querySelector('meta[property="og:url"]');
       if(ogUrl)ogUrl.content='https://topstorydesk.tech'+target;
+      const englishPath=category?'/category/'+category:'/';
+      const urduPath=category?'/ur/category/'+category:'/ur/';
+      const englishAlternate=document.querySelector('link[hreflang="en-PK"]');
+      const urduAlternate=document.querySelector('link[hreflang="ur-PK"]');
+      const defaultAlternate=document.querySelector('link[hreflang="x-default"]');
+      if(englishAlternate)englishAlternate.href='https://topstorydesk.tech'+englishPath;
+      if(urduAlternate)urduAlternate.href='https://topstorydesk.tech'+urduPath;
+      if(defaultAlternate)defaultAlternate.href='https://topstorydesk.tech'+englishPath;
       const locale=document.querySelector('meta[property="og:locale"]');
       if(locale)locale.content=S.lang==='ur'?'ur_PK':'en_PK';
     }
