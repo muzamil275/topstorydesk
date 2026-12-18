@@ -131,6 +131,18 @@
   ],
   "rewrites": [
     {
+      "source": "/ur/authors",
+      "destination": "/authors.html"
+    },
+    {
+      "source": "/authors/:slug",
+      "destination": "/authors.html"
+    },
+    {
+      "source": "/ur/authors/:slug",
+      "destination": "/authors.html"
+    },
+    {
       "source": "/ur/terms",
       "destination": "/terms.html"
     },
