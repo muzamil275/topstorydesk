@@ -4,7 +4,7 @@ const SITE = 'https://topstorydesk.tech';
 const PAGE_SIZE = 1000;
 const CATEGORY_SLUGS = ['pakistan', 'world', 'business', 'economy', 'technology', 'sports', 'explainers', 'factcheck'];
 const BILINGUAL_PATH_PAIRS = [['/', '/ur/'], ...CATEGORY_SLUGS.map(slug => ['/category/' + slug, '/ur/category/' + slug]), ['/authors.html', '/ur/authors'], ['/data.html', '/ur/data'], ['/contact.html', '/ur/contact'], ['/terms.html', '/ur/terms']];
-const STATIC_PATHS = ['/about', '/editorial-policy.html', '/privacy.html', '/contact.html', '/terms.html'];
+const STATIC_PATHS = ['/about', '/editorial-policy.html', '/privacy.html'];
 function xml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 }
@@ -23,6 +23,16 @@ async function publishedStories() {
   }
   throw new Error('The sitemap exceeded the supported URL count.');
 }
+async function publishedAuthors() {
+  try {
+    const response = await supabaseFetch('authors?is_published=eq.true&select=slug,updated_at&order=updated_at.desc&limit=1000');
+    const rows = await dbJson(response);
+    if (!response.ok || !Array.isArray(rows)) return [];
+    return rows.filter(author => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(author.slug || '')));
+  } catch {
+    return [];
+  }
+}
 async function recentStories() {
   const today = karachiDate();
   const yesterday = new Date(today + 'T00:00:00Z');
@@ -35,7 +45,7 @@ async function recentStories() {
   if (!response.ok || !Array.isArray(rows)) throw new Error('Recent news could not be loaded.');
   return rows;
 }
-function generalXml(stories) {
+function generalXml(stories, authors = []) {
   const entries = STATIC_PATHS.map(path => '<url><loc>' + xml(SITE + path) + '</loc></url>');
   for (const [englishPath, urduPath] of BILINGUAL_PATH_PAIRS) {
     entries.push('<url><loc>' + xml(SITE + englishPath) + '</loc>' +
@@ -46,6 +56,12 @@ function generalXml(stories) {
       '<xhtml:link rel="alternate" hreflang="en-PK" href="' + xml(SITE + englishPath) + '"/>' +
       '<xhtml:link rel="alternate" hreflang="ur-PK" href="' + xml(SITE + urduPath) + '"/>' +
       '<xhtml:link rel="alternate" hreflang="x-default" href="' + xml(SITE + englishPath) + '"/></url>');
+  }
+  for (const author of authors) {
+    const en = SITE + '/authors/' + encodeURIComponent(author.slug);
+    const ur = SITE + '/ur/authors/' + encodeURIComponent(author.slug);
+    entries.push('<url><loc>' + xml(en) + '</loc><xhtml:link rel="alternate" hreflang="en-PK" href="' + xml(en) + '"/><xhtml:link rel="alternate" hreflang="ur-PK" href="' + xml(ur) + '"/><xhtml:link rel="alternate" hreflang="x-default" href="' + xml(en) + '"/></url>');
+    entries.push('<url><loc>' + xml(ur) + '</loc><xhtml:link rel="alternate" hreflang="en-PK" href="' + xml(en) + '"/><xhtml:link rel="alternate" hreflang="ur-PK" href="' + xml(ur) + '"/><xhtml:link rel="alternate" hreflang="x-default" href="' + xml(en) + '"/></url>');
   }
   for (const post of stories) {
     const en = storyUrl(post.id, 'en'), ur = storyUrl(post.id, 'ur');
@@ -84,7 +100,7 @@ module.exports = async (req, res) => {
   }
   const isNews = String(req.query?.type || '') === 'news';
   try {
-    const body = isNews ? newsXml(await recentStories()) : generalXml(await publishedStories());
+    const body = isNews ? newsXml(await recentStories()) : generalXml(await publishedStories(), await publishedAuthors());
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('X-Robots-Tag', 'index, follow');
