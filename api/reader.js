@@ -131,8 +131,24 @@ async function searchStories(req, res) {
   const queryText = typeof rawQuery === 'string' ? rawQuery.trim() : '';
   const query = searchTerm(queryText);
   const tag = getTagSlug(req);
+  const category = String(req.query?.category || '').trim().toLowerCase();
+  const language = String(req.query?.lang || 'all').trim().toLowerCase();
+  const fromDate = String(req.query?.from || '').trim();
+  const toDate = String(req.query?.to || '').trim();
+  const exact = String(req.query?.exact || '') === '1';
+  const allowedCategories = new Set(['pakistan', 'world', 'business', 'economy', 'technology', 'sports', 'explainers', 'factcheck']);
+  const validDate = value => {
+    if (!value) return true;
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+    if (!match) return false;
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    return date.getUTCFullYear() === Number(match[1]) && date.getUTCMonth() === Number(match[2]) - 1 && date.getUTCDate() === Number(match[3]);
+  };
   if (queryText.length > 100) return json(res, { error: 'Search must be 100 characters or fewer.' }, 400);
   if (tag === null) return json(res, { error: 'Choose a valid topic tag.' }, 400);
+  if (category && !allowedCategories.has(category)) return json(res, { error: 'Choose a valid news category.' }, 400);
+  if (!['all', 'en', 'ur'].includes(language)) return json(res, { error: 'Language must be all, en, or ur.' }, 400);
+  if (!validDate(fromDate) || !validDate(toDate) || (fromDate && toDate && fromDate > toDate)) return json(res, { error: 'Choose a valid date range.' }, 400);
   if (!query && !tag) return json(res, { error: 'Enter a search term or choose a topic.' }, 400);
 
   try {
@@ -164,9 +180,25 @@ async function searchStories(req, res) {
       else if (query) stories = await filterStoriesByTag(stories, tagId);
       else stories = await fetchPublishedStoriesForTagIds([tagId]);
     }
-    const results = await enrichStories(stories.slice(0, 50));
+    const results = await enrichStories(stories.slice(0, 250));
+    const normalizedExactQuery = queryText.normalize('NFKC').toLocaleLowerCase();
+    const filtered = results.filter(story => {
+      const section = String(story.section || '').toLowerCase();
+      const storyCategory = String(story.category || '').toLowerCase();
+      if (category && section !== category && storyCategory !== category) return false;
+      if (language === 'en' && !String(story.title_en || '').trim()) return false;
+      if (language === 'ur' && !String(story.title_ur || '').trim()) return false;
+      if (fromDate && String(story.published_on || '') < fromDate) return false;
+      if (toDate && String(story.published_on || '') > toDate) return false;
+      if (exact && normalizedExactQuery) {
+        const searchable = [story.title_en, story.title_ur, story.excerpt_en, story.excerpt_ur]
+          .filter(Boolean).join(' ').normalize('NFKC').toLocaleLowerCase();
+        if (!searchable.includes(normalizedExactQuery)) return false;
+      }
+      return true;
+    });
     res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
-    return json(res, { query, tag, stories: results });
+    return json(res, { query, tag, filters: { category, language, from: fromDate, to: toDate, exact }, total: filtered.length, stories: filtered.slice(0, 50) });
   } catch {
     return json(res, { error: 'Search is temporarily unavailable.' }, 503);
   }
