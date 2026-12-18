@@ -131,6 +131,10 @@
   ],
   "rewrites": [
     {
+      "source": "/ur/data",
+      "destination": "/data.html"
+    },
+    {
       "source": "/ur/authors",
       "destination": "/authors.html"
     },
