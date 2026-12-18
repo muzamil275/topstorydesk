@@ -6,7 +6,9 @@ const state={window:"24h",lang:document.documentElement.lang||"en"};
 let requestSequence=0;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const categoryUrdu={Pakistan:"پاکستان",World:"دنیا",Business:"کاروبار",Economy:"معیشت",Technology:"ٹیکنالوجی",Sports:"کھیل",Explainers:"وضاحتی خبریں","Fact Check":"حقائق کی جانچ","National Security":"قومی سلامتی",National:"قومی امور",International:"بین الاقوامی"};
-const categoryLabel=(value,ur)=>ur?(categoryUrdu[value]||value||""):(value||"");
+const categoryLabel=(value,ur)=>ur?(categoryUrdu[value]||({"Punjab & Industry":"پنجاب اور صنعت","Environment":"ماحولیات","Education":"تعلیم","Energy & Economy":"توانائی اور معیشت","Energy & Investment":"توانائی اور سرمایہ کاری","Climate":"موسمیات","Diplomacy":"سفارت کاری","Public Safety":"عوامی تحفظ","Aviation":"ہوابازی","Competition":"مسابقت","5G Connectivity":"پانچویں نسل کی رابطہ کاری","Climate Explainer":"موسمیاتی وضاحت","Technology & Markets":"ٹیکنالوجی اور منڈیاں","Cricket":"کرکٹ","Top News":"اہم خبریں"}[value]||value||"")):(value||"");
+const countryLabel=(value,ur)=>ur?({"Pakistan":"پاکستان","India":"بھارت"}[value]||value||""):(value||"");
+const sourceLabel=(value,ur)=>ur?({"Dawn":"ڈان","The News":"دی نیوز","Reuters":"رائٹرز","Associated Press":"ایسوسی ایٹڈ پریس","Dunya News":"دنیا نیوز","HEC":"اعلیٰ تعلیمی کمیشن","GSMArena":"جی ایس ایم ایرینا","CareerIndia":"کیرئیر انڈیا","Investing.com India":"انویسٹنگ ڈاٹ کام بھارت","Google Trends":"گوگل کے مقبول تلاش کے رجحانات"}[value]||value||""):(value||"");
 const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return''}};
 function applyLabels() {
  const ur = state.lang === "ur";
@@ -25,9 +27,9 @@ function render(data){
  const rows=(data.stories||[]).slice(0,5),ur=state.lang==="ur";
  if(!rows.length){grid.innerHTML='<div class="popular-news-empty"><strong>'+(ur?"ٹرینڈنگ خبریں جلد دستیاب ہوں گی":"Popular stories are being prepared")+'</strong><p>'+(ur?"پاکستان اور بھارت کے گوگل سرچ ٹرینڈز کی روزانہ تصدیق کے بعد یہاں دکھائی جائیں گی۔":"Verified Pakistan and India Google search trends will appear here after the daily update.")+'</p></div>';message(ur?"ابھی کوئی تازہ ٹرینڈ دستیاب نہیں":"No verified trend snapshot is available yet","muted");updated.textContent="";return}
  grid.innerHTML=rows.map((x,i)=>{
-  const title=ur?x.title_ur:x.title_en,excerpt=ur?x.excerpt_ur:x.excerpt_en,country=Array.isArray(x.countries)?x.countries.join(" · "):(x.country||"");
+  const title=ur?x.title_ur:x.title_en,excerpt=ur?x.excerpt_ur:x.excerpt_en,country=Array.isArray(x.countries)?x.countries.map(v=>countryLabel(v,ur)).join(" · "):countryLabel(x.country,ur);
   const imageUrl=safeHttps(x.image_url),image=imageUrl?'<img src="'+esc(imageUrl)+'" alt="" loading="'+(i<2?"eager":"lazy")+'" decoding="async">':'<div class="popular-news-image-fallback"><span>PN</span></div>';
-  const sourceUrl=safeHttps(x.source_url),source=sourceUrl?'<a class="popular-news-source" href="'+esc(sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_name||"Read source")+' ↗</a>':"";
+  const sourceUrl=safeHttps(x.source_url),source=sourceUrl?'<a class="popular-news-source" href="'+esc(sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(sourceLabel(x.source_name||"Read source",ur))+' ↗</a>':"";
   const days=Number(x.trend_count||1);const label=state.window==="7d"?(ur?days+" دن ٹرینڈنگ":"Trending "+days+(days===1?" day":" days")):(ur?"گوگل سرچ ٹرینڈ":"Google Search Trend");
   return '<article class="popular-news-card" style="--card-order:'+i+'"><div class="popular-news-card-image">'+image+'<span class="popular-news-live"><i></i>'+label+'</span></div><div class="popular-news-card-body"><div class="popular-news-meta"><span class="popular-news-category">'+esc(categoryLabel(x.category||"Top News",ur))+'</span><span>'+esc(country)+'</span></div><h3>'+esc(title)+'</h3><p>'+esc(excerpt)+'</p><div class="popular-news-card-footer">'+source+'<span class="popular-news-arrow">↗</span></div></div></article>';
  }).join("");
