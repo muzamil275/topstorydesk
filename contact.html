@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Contact & Support | TopStoryDesk</title>
+  <meta name="description" content="Contact TopStoryDesk with a question, news tip, correction request or technical support issue.">
+  <link rel="canonical" href="https://topstorydesk.tech/contact.html">
+  <link rel="alternate" hreflang="en-PK" href="https://topstorydesk.tech/contact.html">
+  <link rel="alternate" hreflang="ur-PK" href="https://topstorydesk.tech/ur/contact">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body{padding:28px 18px}.contact-shell{max-width:760px;margin:30px auto}.contact-panel{padding:22px;border:1px solid rgba(127,120,109,.24);border-radius:16px;background:var(--surface,#fff)}.contact-form{display:grid;gap:14px}.contact-form label{display:grid;gap:6px;font-weight:700}.contact-form input,.contact-form select,.contact-form textarea{width:100%;min-width:0;padding:12px;border:1px solid #cfc8bc;border-radius:9px;background:transparent;color:inherit;font:inherit}.contact-form textarea{min-height:150px;resize:vertical}.contact-actions{display:flex;gap:12px;flex-wrap:wrap}.contact-status{min-height:1.5em}.contact-status[data-kind=success]{color:#147a46}.contact-status[data-kind=error]{color:#a12b2b}.contact-status[data-kind=loading]{opacity:.7}.contact-links{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.contact-links a{overflow-wrap:anywhere}
+  </style>
+  <script src="/config.js"></script>
+</head>
+<body>
+  <header><a href="/" class="brand">TopStoryDesk</a></header>
+  <main class="contact-shell">
+    <p class="eyebrow">READER SUPPORT</p>
+    <h1>Contact & Support</h1>
+    <p>Send a general inquiry, news tip, correction request or technical support message. Please include the story URL when reporting a correction.</p>
+    <div class="contact-links">
+      <a id="officialContactEmail" href="mailto:">Official contact email</a>
+      <a id="officialContactWhatsApp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">WhatsApp support</a>
+    </div>
+    <section class="contact-panel" aria-labelledby="contactHeading">
+      <h2 id="contactHeading">Send a message</h2>
+      <form id="contactForm" class="contact-form">
+        <label>Name<input name="name" type="text" minlength="2" maxlength="80" autocomplete="name" required></label>
+        <label>Email<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+        <label>Topic
+          <select name="topic" required>
+            <option value="general">General inquiry</option>
+            <option value="news-tip">News tip</option>
+            <option value="correction">Correction request</option>
+            <option value="support">Technical support</option>
+          </select>
+        </label>
+        <label>Message<textarea name="message" minlength="10" maxlength="5000" required></textarea></label>
+        <div class="contact-actions"><button class="primary" type="submit">Send message</button><a href="/">Back to TopStoryDesk</a></div>
+        <p id="contactStatus" class="contact-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <p><small>Messages are sent to the configured TopStoryDesk contact address. The form does not publish your message on the website.</small></p>
+  </main>
+  <script src="/contact-page.js" defer></script>
+</body>
+</html>
