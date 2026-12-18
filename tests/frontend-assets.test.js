@@ -272,3 +272,17 @@ test('category date search explains when a date has not been selected', () => {
  assert.match(tabs,/Please choose a date first/);
  assert.match(tabs,/براہِ کرم تاریخ منتخب کریں/);
 });
+
+
+test('sign-in button uses one direct capture handler instead of competing document delegation', () => {
+ const auth = read('otp-session-upgrade.js');
+ const html = read('index.html');
+ const sw = read('sw.js');
+ assert.match(auth, /const accountButton=q\('#accountButton'\)/);
+ assert.match(auth, /accountButton\.addEventListener\('click'/);
+ assert.match(auth, /accountButton\.dataset\.pnwAuthBound/);
+ assert.doesNotMatch(auth, /const a=e\.target\.closest\?\.\('#accountButton'\)/);
+ assert.ok(html.includes('otp-session-upgrade.js?v=20261218-account-button-direct'));
+ assert.ok(sw.includes('/otp-session-upgrade.js?v=20261218-account-button-direct'));
+ assert.ok(sw.includes('pnw-static-v99'));
+});
