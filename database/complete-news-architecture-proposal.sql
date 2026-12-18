@@ -81,4 +81,62 @@ CREATE POLICY news_data_visuals_public_published_read
   ON public.news_data_visuals FOR SELECT TO anon, authenticated
   USING (is_published = true);
 
+
+CREATE OR REPLACE FUNCTION public.search_news_posts_filtered(
+  p_query text,
+  p_limit integer DEFAULT 50,
+  p_category text DEFAULT NULL,
+  p_from date DEFAULT NULL,
+  p_to date DEFAULT NULL,
+  p_language text DEFAULT 'all',
+  p_exact boolean DEFAULT false
+)
+RETURNS TABLE(
+  post_id bigint,
+  category text,
+  section text,
+  title_en text,
+  title_ur text,
+  excerpt_en text,
+  excerpt_ur text,
+  image_url text,
+  published_on date,
+  daily_rank integer,
+  relevance real
+)
+LANGUAGE sql
+STABLE
+SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  SELECT np.id, np.category, np.section, np.title_en, np.title_ur,
+         np.excerpt_en, np.excerpt_ur, np.image_url, np.published_on, np.daily_rank,
+         ts_rank(np.search_vector, websearch_to_tsquery('simple', btrim(p_query)))::real
+  FROM public.news_posts np
+  WHERE np.is_published = true
+    AND p_query IS NOT NULL
+    AND length(btrim(p_query)) BETWEEN 1 AND 120
+    AND np.search_vector @@ websearch_to_tsquery('simple', btrim(p_query))
+    AND (p_category IS NULL OR lower(np.section) = lower(p_category) OR lower(np.category) = lower(p_category))
+    AND (p_from IS NULL OR np.published_on >= p_from)
+    AND (p_to IS NULL OR np.published_on <= p_to)
+    AND (
+      p_language = 'all'
+      OR (p_language = 'en' AND nullif(btrim(np.title_en), '') IS NOT NULL)
+      OR (p_language = 'ur' AND nullif(btrim(np.title_ur), '') IS NOT NULL)
+    )
+    AND (
+      NOT coalesce(p_exact, false)
+      OR strpos(
+        lower(concat_ws(' ', np.title_en, np.title_ur, np.excerpt_en, np.excerpt_ur)),
+        lower(btrim(p_query))
+      ) > 0
+    )
+  ORDER BY ts_rank(np.search_vector, websearch_to_tsquery('simple', btrim(p_query))) DESC,
+           np.published_on DESC, np.daily_rank ASC, np.id DESC
+  LIMIT greatest(1, least(coalesce(p_limit, 50), 100));
+$function$;
+
+REVOKE ALL ON FUNCTION public.search_news_posts_filtered(text, integer, text, date, date, text, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.search_news_posts_filtered(text, integer, text, date, date, text, boolean) TO anon, authenticated;
+
 COMMIT;
