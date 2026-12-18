@@ -155,10 +155,28 @@ async function searchStories(req, res) {
   try {
     let stories = [];
     if (query) {
-      const rows = await dbRequest('rpc/search_news_posts', {
-        method: 'POST',
-        body: JSON.stringify({ p_query: query, p_limit: 50 })
-      });
+      let rows;
+      try {
+        rows = await dbRequest('rpc/search_news_posts_filtered', {
+          method: 'POST',
+          body: JSON.stringify({
+            p_query: query,
+            p_limit: 100,
+            p_category: category || null,
+            p_from: fromDate || null,
+            p_to: toDate || null,
+            p_language: language,
+            p_exact: exact
+          })
+        });
+      } catch (error) {
+        const missingFilteredSearch = error.status === 404 || (error.status === 400 && /search_news_posts_filtered|schema cache/i.test(error.message));
+        if (!missingFilteredSearch) throw error;
+        rows = await dbRequest('rpc/search_news_posts', {
+          method: 'POST',
+          body: JSON.stringify({ p_query: query, p_limit: 50 })
+        });
+      }
       stories = (Array.isArray(rows) ? rows : []).map(mapStory);
 
       // Include stories whose topic tag matches the search text even when the
