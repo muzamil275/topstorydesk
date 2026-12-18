@@ -29,7 +29,7 @@ The connected Supabase project is active and healthy. Read-only inspection found
 | English / Urdu homepage | The homepage already switches text and RTL/LTR direction. This branch adds route-driven `/` and `/ur/` behavior, canonical updates and hreflang updates. | Browser and crawler verification is pending. |
 | Basic / Premium | Separate reading modes and Premium access checks exist. | The database has no per-story Deep Brief or Source Context content. This branch adds an authenticated Premium brief endpoint and story-page loader, but the protected table proposal is not applied and the server-only service-role key must be configured before content can be served. |
 | Edition navigation | Available edition dates and date-specific fetching already exist. This branch adds the selected date to the URL and restores it on reload. | Back/forward behavior and real-browser verification remain pending. |
-| Search | Full-text RPC search and topic-tag matching exist. This branch adds category, language, exact-phrase and date-range filters, URL query synchronization and restoration. | Search is currently capped at 50 returned stories. End-to-end filter tests are pending. |
+| Search | Full-text RPC search and topic-tag matching exist. This branch adds category, language, exact-phrase and date-range filters, URL query synchronization and restoration. | The live database's current search RPC caps results at 50. This branch calls a proposed filter-aware RPC first and falls back to the existing function until the schema proposal is applied; full-range filtering therefore remains capped by the old RPC until migration. |
 | Category feeds | Eight section feeds, category tabs and pagination already exist. This branch adds shareable English/Urdu category routes and browser-history handling. | Category pages are client-rendered from the homepage shell, not separate server-rendered category documents. |
 | Story pages | Story HTML, source attribution, canonical, hreflang, Open Graph, Twitter metadata, NewsArticle JSON-LD and view recording already exist. This branch adds category links, same-edition previous/next links, related-story loading and WhatsApp/X/copy sharing. | Real author bylines and Premium Deep Brief/Source Context remain blocked by missing database structures and approved editorial content. |
 | Most Read | A view-recording RPC, a Most Read RPC and 24-hour / 7-day / all-time tabs exist. | It is client-rendered. This branch adds last-good browser cache and a retry action. Server-rendered crawler content is not yet implemented. |
@@ -69,7 +69,7 @@ The following are not safe to fake or mark complete:
 6. **Editorial and legal approval:** approve editorial policy, privacy and terms wording before presenting them as final policy.
 7. **Contact delivery:** configure a verified Resend sender and test successful delivery, validation failures, rate limiting and provider outages.
 
-A proposed additive database design is in `database/complete-news-architecture-proposal.sql`. It includes authors, service-role-only Premium briefs and story-linked visuals. It is a review artifact only and has **not** been applied to production.
+A proposed additive database design is in `database/complete-news-architecture-proposal.sql`. It includes authors, service-role-only Premium briefs, story-linked visuals and a filter-aware full-text search RPC. It is a review artifact only and has **not** been applied to production.
 
 ## 5. Security and verification notes
 
