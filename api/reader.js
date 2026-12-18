@@ -149,7 +149,7 @@ async function searchStories(req, res) {
   if (category && !allowedCategories.has(category)) return json(res, { error: 'Choose a valid news category.' }, 400);
   if (!['all', 'en', 'ur'].includes(language)) return json(res, { error: 'Language must be all, en, or ur.' }, 400);
   if (!validDate(fromDate) || !validDate(toDate) || (fromDate && toDate && fromDate > toDate)) return json(res, { error: 'Choose a valid date range.' }, 400);
-  if (!query && !tag) return json(res, { error: 'Enter a search term or choose a topic.' }, 400);
+  if (!query && !tag && !category && !fromDate && !toDate) return json(res, { error: 'Enter a search term or choose a filter.' }, 400);
 
   try {
     let stories = [];
@@ -179,6 +179,9 @@ async function searchStories(req, res) {
       if (!tagId) stories = [];
       else if (query) stories = await filterStoriesByTag(stories, tagId);
       else stories = await fetchPublishedStoriesForTagIds([tagId]);
+    } else if (!query) {
+      const rows = await dbRequest('news_posts?is_published=eq.true&select=' + STORY_FIELDS + '&order=published_on.desc,daily_rank.asc,id.desc&limit=250');
+      stories = (Array.isArray(rows) ? rows : []).map(mapStory);
     }
     const results = await enrichStories(stories.slice(0, 250));
     const normalizedExactQuery = queryText.normalize('NFKC').toLocaleLowerCase();
