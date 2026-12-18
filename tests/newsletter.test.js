@@ -78,7 +78,7 @@ test('newsletter double opt-in stores only token hashes and confirms after expli
       return new Response('{}', { status: 200 });
     }
     if (String(url).includes('/rest/v1/newsletter_subscribers')) {
-      if (options.method === 'GET') return new Response('[]', { status: 200 });
+      if ((options.method || 'GET') === 'GET') return new Response('[]', { status: 200 });
       if (options.method === 'PATCH') return new Response(JSON.stringify([{ id: 1 }]), { status: 200 });
       return new Response('', { status: 201 });
     }

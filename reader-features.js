@@ -357,7 +357,10 @@
   document.addEventListener('click', event => {
     const card = event.target.closest('[data-reader-story]');
     if (!card) return;
-    if (event.target.closest('a')) return;
+    if (event.target.closest('a')) {
+      recordView(card.dataset.readerStory);
+      return;
+    }
     event.preventDefault();
     openStoryFromId(card.dataset.readerStory);
   });

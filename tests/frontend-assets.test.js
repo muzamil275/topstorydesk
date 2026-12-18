@@ -68,10 +68,14 @@ test('Premium manager escapes apostrophes and never labels an absent subscriptio
   assert.match(manager, /Premium access is not active\./);
 });
 
-test('changing language preserves the selected archive date', () => {
+test('changing language preserves the selected archive date in Basic and Premium sections', () => {
+  const tabs = read('news-category-tabs.js');
+  assert.match(tabs, /const selectedDates=\{basic:'',premium:''\}/);
+  assert.match(tabs, /selectedDates\[item\.id\]=date/);
+  assert.match(tabs, /function loadActive\(\)[\s\S]*?if\(section==='latest'\)loadLatest\(item\);\s*else loadSection\(item,pages\[item\.id\]\|\|1\)/);
+  assert.match(tabs, /document\.addEventListener\('pnw:language-changed',[\s\S]*?loadActive\(\)/);
   const workspace = read('workspace-fixes.js');
-  assert.match(workspace, /pnw:language-changed[^;]*pnw_selected_news_date/);
-  assert.match(workspace, /selectedDate\?loadEdition\(selectedDate\):initEditions\(\)/);
+  assert.match(workspace, /localStorage\.getItem\('pnw_selected_news_date'\)/);
 });
 
 test('generated images and archive-selected stories retain reader functionality', () => {
@@ -188,7 +192,8 @@ test('bilingual dynamic sections keep their own language renderers and refresh o
   assert.match(reader, /pnw:news-rendered/);
   assert.match(reader, /pnw:premium-news-rendered/);
   assert.match(reader, /#premiumGrid \.news-card/);
-  assert.match(popular, /window:"7d"/);
+  assert.match(popular, /state.window==="7d"/);
+  assert.match(popular, /data-popular-window/);
   assert.match(popular, /categoryLabel/);
 });
 
@@ -224,22 +229,22 @@ test('Premium edition cards participate in Most Read tracking even when loaded b
 });
 
 
-test('mobile category navigation uses full-width equal grid cells in Basic and Premium modes', () => {
+test('category navigation uses one full-width responsive layout in Basic and Premium modes', () => {
   const css = read('news-category-tabs.css');
-  assert.match(css, /grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)!important/);
-  assert.match(css, /#newsCategoryTabsBasic button/);
-  assert.match(css, /#newsCategoryTabsPremium button/);
-  assert.match(css, /width:\s*100%!important/);
-  assert.match(css, /min-width:\s*0!important/);
+  assert.match(css, /grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,160px\),1fr\)\)!important/);
+  assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+  assert.match(css, /#newsCategoryTabsBasic > button/);
+  assert.match(css, /#newsCategoryTabsPremium > button/);
+  assert.match(css, /html\[lang="ur"\].*newsCategoryTabsPremium/);
+  assert.doesNotMatch(css.slice(css.indexOf('/* Unified category navigation layout.')), /width:112px|min-width:112px|max-width:112px/);
 });
-
 
 test('language preference is scoped to the current browser session', () => {
  const app=read('app.js'), workspace=read('workspace-fixes.js');
  assert.match(app,/const savedLanguage=sessionStorage\.getItem\(K\.lang\)\|\|'en'/);
  assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);
  assert.match(app,/localStorage\.removeItem\(K\.lang\)/);
- assert.match(workspace,/lang=\(\)=>sessionStorage\.getItem\('pnw_language'\)\|\|'en'/);
+ assert.match(workspace,/lang=\(\)=>document\.documentElement\.lang==='ur'\?'ur':'en'/);
 });
 
 test('mobile category tabs use two full-width columns', () => {
@@ -284,5 +289,13 @@ test('sign-in button uses one direct capture handler instead of competing docume
  assert.doesNotMatch(auth, /const a=e\.target\.closest\?\.\('#accountButton'\)/);
  assert.ok(html.includes('otp-session-upgrade.js?v=20261218-account-button-direct'));
  assert.ok(sw.includes('/otp-session-upgrade.js?v=20261218-account-button-direct'));
- assert.ok(sw.includes('pnw-static-v99'));
+ assert.ok(sw.includes('pnw-static-v100'));
+});
+
+test('header search control opens the search dialog and submits through the search handler', () => {
+ const reader = read('reader-features.js');
+ assert.match(reader, /button\.id = 'readerSearchToggle'/);
+ assert.match(reader, /button\.addEventListener\('click', \(\) => openSearch\(\)\)/);
+ assert.match(reader, /form\.addEventListener\('submit'/);
+ assert.match(reader, /runSearch\(modal, input\.value\.trim\(\), state\.tag\)/);
 });

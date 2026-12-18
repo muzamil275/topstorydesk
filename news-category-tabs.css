@@ -80,232 +80,90 @@ html[lang="ur"][dir="rtl"] body[data-mode="premium"] .site-header #accountButton
 }
 
 
-/* Keep every Basic and Premium category tab on one shared size system. */
-.news-category-tabs{align-items:stretch;gap:7px}
-.news-category-tabs button,
-body[data-mode="premium"] .premium-mode .news-category-tabs button,
-html[lang="ur"] .news-category-tabs button,
-html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
-  box-sizing:border-box;
-  display:inline-flex;
-  flex:0 0 auto;
-  align-items:center;
-  justify-content:center;
-  height:44px;
-  min-height:44px;
-  padding:6px 14px!important;
-  margin:0;
-  font-family:inherit;
-  font-size:.8rem!important;
-  font-weight:700;
-  line-height:1.35!important;
-  letter-spacing:0!important;
-  white-space:nowrap;
-  vertical-align:middle;
-}
-html[lang="ur"] .news-category-tabs button,
-html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
-  font-family:"Noto Nastaliq Urdu",serif!important;
-  font-size:.78rem!important;
-  line-height:1.55!important;
-  padding:5px 13px 7px!important;
-}
-@media(max-width:520px){
-  .news-category-tabs button,
-  body[data-mode="premium"] .premium-mode .news-category-tabs button,
-  html[lang="ur"] .news-category-tabs button,
-  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
-    height:44px;
-    min-height:44px;
-    padding:6px 12px!important;
-  }
-}
-
-/* Equalize tab widths as well as heights across Basic/Premium and both languages. */
-.news-category-tabs button,
-body[data-mode="premium"] .premium-mode .news-category-tabs button,
-html[lang="ur"] .news-category-tabs button,
-html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
-  width:112px;
-  min-width:112px;
-  max-width:112px;
-  padding-left:8px!important;
-  padding-right:8px!important;
-}
-
-
-/* Mobile: show complete category tabs in a compact, wrapping 3-column layout. */
-@media(max-width:600px){
-  .news-category-tabs{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:stretch;
-    justify-content:stretch;
-    width:100%;
-    max-width:100%;
-    box-sizing:border-box;
-    overflow-x:visible;
-    overflow-y:visible;
-    white-space:normal;
-    gap:7px;
-    padding:5px 0 9px;
-  }
-  .news-category-tabs button,
-  body[data-mode="premium"] .premium-mode .news-category-tabs button,
-  html[lang="ur"] .news-category-tabs button,
-  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
-    flex:1 1 calc(33.333% - 7px);
-    width:auto;
-    min-width:0;
-    max-width:none;
-    height:auto;
-    min-height:48px;
-    padding:7px 6px!important;
-    white-space:normal;
-    text-align:center;
-    overflow-wrap:anywhere;
-    word-break:normal;
-  }
-  html[lang="ur"] .news-category-tabs button,
-  html[lang="ur"][dir="rtl"] body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium button{
-    min-height:54px;
-    padding:6px 5px!important;
-    font-size:.74rem!important;
-    line-height:1.8!important;
-  }
-}
-
-
-/* Dec 16 mobile repair: use a real three-column grid so every category label has its own full-width cell. */
-@media (max-width:600px){
-  nav.news-category-tabs,
-  #newsCategoryTabsBasic,
-  #newsCategoryTabsPremium{
-    display:grid!important;
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    grid-auto-flow:row;
-    align-items:stretch!important;
-    justify-content:stretch!important;
-    gap:8px!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    box-sizing:border-box!important;
-    overflow:visible!important;
-    white-space:normal!important;
-    direction:inherit;
-  }
-  nav.news-category-tabs button,
-  #newsCategoryTabsBasic button,
-  #newsCategoryTabsPremium button{
-    display:flex!important;
-    box-sizing:border-box!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    min-height:48px!important;
-    height:auto!important;
-    margin:0!important;
-    padding:8px 5px!important;
-    flex:none!important;
-    align-items:center!important;
-    justify-content:center!important;
-    white-space:normal!important;
-    overflow:visible!important;
-    text-align:center!important;
-    overflow-wrap:anywhere!important;
-    word-break:normal!important;
-    line-height:1.35!important;
-  }
-  html[lang="ur"] nav.news-category-tabs button,
-  html[lang="ur"] #newsCategoryTabsBasic button,
-  html[lang="ur"] #newsCategoryTabsPremium button{
-    min-height:54px!important;
-    padding:6px 4px 8px!important;
-    font-size:.76rem!important;
-    line-height:1.75!important;
-    font-family:"Noto Nastaliq Urdu",serif!important;
-  }
-}
-@media(max-width:350px){
-  nav.news-category-tabs,
-  #newsCategoryTabsBasic,
-  #newsCategoryTabsPremium{gap:6px!important}
-  nav.news-category-tabs button,
-  #newsCategoryTabsBasic button,
-  #newsCategoryTabsPremium button{padding-inline:3px!important;font-size:.72rem!important}
-}
-
-
-/* Dec 16 definitive mobile tabs: two full-width columns, no fixed-width pills. */
-@media screen and (max-width:700px){
-  .news-section nav.news-category-tabs,
-  #newsCategoryTabsBasic.news-category-tabs,
-  #newsCategoryTabsPremium.news-category-tabs{
-    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;
-    align-items:stretch!important;justify-items:stretch!important;justify-content:stretch!important;gap:9px!important;
-    width:100%!important;min-width:0!important;max-width:none!important;margin:0 0 14px!important;
-    padding:5px 0 9px!important;box-sizing:border-box!important;overflow:visible!important;white-space:normal!important;
-  }
-  .news-section nav.news-category-tabs > button,
-  #newsCategoryTabsBasic.news-category-tabs > button,
-  #newsCategoryTabsPremium.news-category-tabs > button{
-    display:flex!important;flex:initial!important;width:100%!important;min-width:0!important;max-width:none!important;
-    height:auto!important;min-height:54px!important;margin:0!important;padding:9px 8px!important;box-sizing:border-box!important;
-    align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;
-    overflow:visible!important;overflow-wrap:break-word!important;word-break:normal!important;line-height:1.45!important;font-size:.82rem!important;
-  }
-  html[lang="ur"] .news-section nav.news-category-tabs > button,
-  html[lang="ur"] #newsCategoryTabsBasic.news-category-tabs > button,
-  html[lang="ur"] #newsCategoryTabsPremium.news-category-tabs > button{
-    min-height:62px!important;padding:7px 6px 10px!important;font-family:"Noto Nastaliq Urdu",serif!important;
-    font-size:.78rem!important;line-height:1.85!important;letter-spacing:0!important;
-  }
-}
-@media screen and (max-width:360px){
-  .news-section nav.news-category-tabs,#newsCategoryTabsBasic.news-category-tabs,#newsCategoryTabsPremium.news-category-tabs{gap:7px!important}
-  .news-section nav.news-category-tabs > button,#newsCategoryTabsBasic.news-category-tabs > button,#newsCategoryTabsPremium.news-category-tabs > button{padding-inline:5px!important;font-size:.76rem!important}
-}
-
-
-/* Final cross-device category navigation layout: all Basic and Premium tabs stay visible. */
+/* Unified category navigation layout.
+   One layout system controls Basic/Premium and English/Urdu on every viewport. */
 .news-category-tabs,
 #newsCategoryTabsBasic,
 #newsCategoryTabsPremium{
- display:grid!important;
- grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))!important;
- grid-auto-flow:row!important;
- align-items:stretch!important;
- justify-items:stretch!important;
- gap:9px!important;
- width:100%!important;
- min-width:0!important;
- max-width:100%!important;
- box-sizing:border-box!important;
- overflow:visible!important;
- white-space:normal!important;
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  justify-content:stretch!important;
+  gap:9px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0 0 14px!important;
+  padding:5px 0 9px!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+  white-space:normal!important;
 }
 .news-category-tabs > button,
 #newsCategoryTabsBasic > button,
 #newsCategoryTabsPremium > button{
- display:flex!important;
- width:100%!important;
- min-width:0!important;
- max-width:none!important;
- height:auto!important;
- min-height:48px!important;
- margin:0!important;
- padding:9px 8px!important;
- box-sizing:border-box!important;
- align-items:center!important;
- justify-content:center!important;
- text-align:center!important;
- white-space:normal!important;
- overflow-wrap:anywhere!important;
- line-height:1.4!important;
+  display:flex!important;
+  flex:initial!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:50px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:9px 8px!important;
+  box-sizing:border-box!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  font:inherit;
+  font-size:.84rem!important;
+  font-weight:700!important;
+  line-height:1.4!important;
+}
+html[lang="ur"] .news-category-tabs > button,
+html[lang="ur"] #newsCategoryTabsBasic > button,
+html[lang="ur"] #newsCategoryTabsPremium > button{
+  min-height:66px!important;
+  padding:7px 6px 10px!important;
+  font-family:"Noto Nastaliq Urdu",serif!important;
+  font-size:.78rem!important;
+  line-height:1.85!important;
+  letter-spacing:0!important;
 }
 @media(max-width:700px){
- .news-category-tabs,#newsCategoryTabsBasic,#newsCategoryTabsPremium{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
- .news-category-tabs > button,#newsCategoryTabsBasic > button,#newsCategoryTabsPremium > button{min-height:54px!important;padding:8px 6px!important;font-size:.82rem!important}
- html[lang="ur"] .news-category-tabs > button,html[lang="ur"] #newsCategoryTabsBasic > button,html[lang="ur"] #newsCategoryTabsPremium > button{min-height:62px!important;padding:7px 5px 10px!important;font-family:"Noto Nastaliq Urdu",serif!important;font-size:.78rem!important;line-height:1.85!important}
+  .news-category-tabs,
+  #newsCategoryTabsBasic,
+  #newsCategoryTabsPremium{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  .news-category-tabs > button,
+  #newsCategoryTabsBasic > button,
+  #newsCategoryTabsPremium > button{
+    min-height:56px!important;
+    padding:8px 6px!important;
+    font-size:.82rem!important;
+  }
+  html[lang="ur"] .news-category-tabs > button,
+  html[lang="ur"] #newsCategoryTabsBasic > button,
+  html[lang="ur"] #newsCategoryTabsPremium > button{
+    min-height:66px!important;
+    padding:7px 5px 10px!important;
+    font-size:.78rem!important;
+    line-height:1.85!important;
+  }
+}
+@media(max-width:360px){
+  .news-category-tabs,
+  #newsCategoryTabsBasic,
+  #newsCategoryTabsPremium{gap:6px!important}
+  .news-category-tabs > button,
+  #newsCategoryTabsBasic > button,
+  #newsCategoryTabsPremium > button{padding-inline:4px!important;font-size:.76rem!important}
 }

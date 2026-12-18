@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const EMAIL='muzamil.275pk@gmail.com', FALLBACK_IMAGE='/news-images/fallback.svg?v=20261004a';
-const qs=s=>document.querySelector(s), lang=()=>document.documentElement.lang==='ur'?'ur':(localStorage.getItem('pnw_language')||sessionStorage.getItem('pnw_language')||'en'), isUrdu=()=>lang()==='ur';
+const qs=s=>document.querySelector(s), lang=()=>document.documentElement.lang==='ur'?'ur':'en', isUrdu=()=>lang()==='ur';
 const esc=v=>String(v??'').replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
 const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return''}};
 const safeImage=value=>{const image=String(value||'').trim();if(/^\/api\/news-image\?id=[1-9]\d{0,18}$/.test(image))return image;return safeHttps(image)};

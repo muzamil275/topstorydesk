@@ -1,5 +1,16 @@
 # TopStoryDesk
 
+> **MANDATORY DEVELOPMENT RULES - READ BEFORE CHANGING ANY CODE**
+>
+> 1. Never deliberately shorten, minify, condense, or rewrite existing code just to reduce its length.
+> 2. Preserve every existing function and feature. Do not delete, merge, combine, or silently replace functions. Keep functions separately defined and independently readable.
+> 3. Make only targeted changes required by a verified issue. Preserve existing behavior, APIs, authentication, database contracts, Basic/Premium modes, and English/Urdu support.
+> 4. Test each affected function or flow individually, then run the complete available test suite.
+> 5. Verify Basic and Premium, English and Urdu, mobile and desktop, and signed-in and signed-out states where applicable.
+> 6. Never deploy to production without the user's explicit instruction. Prepare and verify all changes together, then perform one production deployment only after approval.
+> 7. Report test failures honestly. Never claim browser, visual, or production behavior was verified unless it was actually tested.
+>
+
 Production bilingual English/Urdu Pakistan news website with two deliberately separate reading modes: **Basic** (public) and **Premium** (verified subscribers).
 
 ## Actual production architecture
