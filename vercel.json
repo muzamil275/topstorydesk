@@ -131,6 +131,14 @@
   ],
   "rewrites": [
     {
+      "source": "/ur/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/ur/contact",
+      "destination": "/contact.html"
+    },
+    {
       "source": "/ur/category/:slug",
       "destination": "/"
     },
