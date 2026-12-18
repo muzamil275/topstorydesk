@@ -349,3 +349,15 @@ test('contact and legal pages expose validated submission, owner review and cust
   assert.ok(read('404.html').includes('Page not found'));
   assert.match(read('api/reader.js'), /contact: \{ method: 'POST', handler: contactHandler \}/);
 });
+
+
+test('Premium story details are requested only through the authenticated server endpoint', () => {
+  const page = read('story-page.js');
+  const api = read('api/reader.js');
+  const schema = read('database/complete-news-architecture-proposal.sql');
+  assert.match(page, /Authorization: \{\s*'Bearer ' \+ token/);
+  assert.match(page, /premium-brief/);
+  assert.match(api, /async function premiumBrief/);
+  assert.match(api, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(schema, /REVOKE ALL ON public\.news_premium_briefs FROM PUBLIC, anon, authenticated/);
+});
