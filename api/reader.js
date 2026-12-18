@@ -285,6 +285,43 @@ async function relatedStories(req, res) {
   }
 }
 
+async function premiumBrief(req, res) {
+  const storyId = String(req.query?.id || '');
+  if (!validStoryId(storyId)) return json(res, { error: 'A valid story ID is required.' }, 400);
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const authHeader = req.headers.authorization;
+  try {
+    const published = await dbRequest('news_posts?id=eq.' + encodeURIComponent(storyId) + '&is_published=eq.true&select=id&limit=1', { authHeader });
+    if (!Array.isArray(published) || !published.length) return json(res, { error: 'Story not found.' }, 404);
+    if (!isOwner(user)) {
+      const subscriptions = await dbRequest(
+        'subscriptions?user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.active&select=access_ends_at&order=created_at.desc&limit=5',
+        { authHeader }
+      );
+      const now = Date.now();
+      const hasAccess = Array.isArray(subscriptions) && subscriptions.some(subscription =>
+        !subscription.access_ends_at || Date.parse(subscription.access_ends_at) > now
+      );
+      if (!hasAccess) return json(res, { error: 'An active Premium subscription is required.' }, 403);
+    }
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+    if (!serviceKey || !supabaseUrl) return json(res, { error: 'Premium content is not configured yet.' }, 503);
+    const response = await fetch(
+      supabaseUrl + '/rest/v1/news_premium_briefs?post_id=eq.' + encodeURIComponent(storyId) +
+      '&select=deep_brief_en,deep_brief_ur,source_context_en,source_context_ur,priority_layout,updated_at&limit=1',
+      { headers: { apikey: serviceKey, Authorization: 'Bearer ' + serviceKey } }
+    );
+    const rows = await response.json().catch(() => []);
+    if (!response.ok) return json(res, { error: 'Premium content is temporarily unavailable.' }, 503);
+    if (!Array.isArray(rows) || !rows.length) return json(res, { error: 'A Premium brief has not been published for this story yet.' }, 404);
+    return json(res, rows[0], 200);
+  } catch {
+    return json(res, { error: 'Premium content is temporarily unavailable.' }, 503);
+  }
+}
+
 async function mostRead(req, res) {
   const period = validMostReadPeriod(String(req.query?.period || '24h'));
   if (!period) return json(res, { error: 'Use period=24h, 7d, or all.' }, 400);
@@ -429,6 +466,7 @@ module.exports = async (req, res) => {
   const routes = {
     search: { method: 'GET', handler: searchStories },
     related: { method: 'GET', handler: relatedStories },
+    'premium-brief': { method: 'GET', handler: premiumBrief },
     'most-read': { method: 'GET', handler: mostRead },
     view: { method: 'POST', handler: recordView },
     tags: { method: 'PUT', handler: saveTags },
