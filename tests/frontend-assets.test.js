@@ -324,6 +324,9 @@ test('reader search combines category language date range and exact phrase with 
   assert.match(reader, /const sharedSearch = new URLSearchParams\(location\.search\)/);
   for (const value of ['category', 'lang', 'from', 'to', 'exact']) assert.ok(api.includes("req.query?." + value));
   assert.match(api, /normalizedExactQuery/);
+  assert.match(api, /rpc\/search_news_posts_filtered/);
+  assert.match(api, /missingFilteredSearch/);
+  assert.match(read('database/complete-news-architecture-proposal.sql'), /search_news_posts_filtered/);
 });
 
 test('Most Read and search trends use cached fallback and retry controls', () => {
