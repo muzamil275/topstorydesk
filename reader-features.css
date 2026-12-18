@@ -337,3 +337,12 @@ html[dir="rtl"] .reader-story h2 {
     padding: 5px !important;
   }
 }
+
+
+/* Combined search filters - bilingual and responsive. */
+.reader-search-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(127,120,109,.2)}
+.reader-search-filters label{display:flex;min-width:0;flex-direction:column;gap:5px;font-size:.78rem;font-weight:700}
+.reader-search-filters input,.reader-search-filters select{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid rgba(127,120,109,.28);border-radius:9px;background:transparent;color:inherit;font:inherit}
+.reader-search-filters .reader-search-exact{grid-column:1/-1;flex-direction:row;align-items:center}
+.reader-search-filters .reader-search-exact input{width:18px;min-height:18px}
+@media(max-width:520px){.reader-search-filters{grid-template-columns:1fr}.reader-search-filters .reader-search-exact{grid-column:1}}
