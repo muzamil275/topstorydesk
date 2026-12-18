@@ -223,6 +223,11 @@
         return;
       }
       input.setCustomValidity('');
+      const editionUrl = new URL(location.href);
+      if (editionUrl.searchParams.get('date') !== date) {
+        editionUrl.searchParams.set('date', date);
+        history.pushState({ editionDate: date }, '', editionUrl.pathname + editionUrl.search + editionUrl.hash);
+      }
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       if (premium) {
         window.dispatchEvent(new CustomEvent('pnw:premium-date-search', { detail: { date } }));
@@ -271,9 +276,32 @@
   });
 
   function init() {
-    const run = () => setTimeout(setup, 250);
+    const run = () => setTimeout(() => {
+      setup();
+      const requestedDate = new URLSearchParams(location.search).get('date') || '';
+      if (!validCalendarDate(requestedDate) || requestedDate < MIN_EDITION_DATE || requestedDate > pakistanToday()) return;
+      const basicInput = q('#pnwDateSearch input');
+      const premiumInput = q('#pnwPremiumDateSearch input');
+      if (basicInput) basicInput.value = requestedDate;
+      if (premiumInput) premiumInput.value = requestedDate;
+      localStorage.setItem('pnw_selected_news_date', requestedDate);
+      if (document.body?.dataset.mode === 'premium') {
+        window.dispatchEvent(new CustomEvent('pnw:premium-date-search', { detail: { date: requestedDate } }));
+      } else {
+        document.dispatchEvent(new CustomEvent('pnw:basic-date-search-start', { detail: { date: requestedDate } }));
+        fetchEdition(requestedDate);
+      }
+    }, 250);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
     else run();
+    window.addEventListener('popstate', () => {
+      const requestedDate = new URLSearchParams(location.search).get('date') || '';
+      if (validCalendarDate(requestedDate) && requestedDate >= MIN_EDITION_DATE && requestedDate <= pakistanToday()) {
+        localStorage.setItem('pnw_selected_news_date', requestedDate);
+        if (document.body?.dataset.mode === 'premium') window.dispatchEvent(new CustomEvent('pnw:premium-date-search', { detail: { date: requestedDate } }));
+        else fetchEdition(requestedDate);
+      }
+    });
   }
   init();
 })();
