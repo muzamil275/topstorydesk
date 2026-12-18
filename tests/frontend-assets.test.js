@@ -335,3 +335,17 @@ test('Most Read and search trends use cached fallback and retry controls', () =>
   assert.match(popular, /data-popular-retry/);
   assert.doesNotMatch(popular, /Popular news could not be loaded/);
 });
+
+
+test('contact and legal pages expose validated submission, owner review and custom 404 routes', () => {
+  const contact = read('contact.html');
+  const contactScript = read('contact-page.js');
+  const contactApi = read('lib/contact.js');
+  assert.ok(contact.includes('name="name"') && contact.includes('name="email"') && contact.includes('name="topic"') && contact.includes('name="message"'));
+  assert.match(contactScript, /api\/reader\?action=contact/);
+  assert.match(contactApi, /rateLimit\('contact:'/);
+  assert.match(contactApi, /RESEND_API_KEY/);
+  assert.ok(read('terms.html').includes('Owner review required'));
+  assert.ok(read('404.html').includes('Page not found'));
+  assert.match(read('api/reader.js'), /contact: \{ method: 'POST', handler: contactHandler \}/);
+});
