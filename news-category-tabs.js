@@ -51,7 +51,9 @@ function channelPromo(){
 function card(post,item,index){
  const title=ur()?post.title_ur:post.title_en;
  const excerpt=ur()?post.excerpt_ur:post.excerpt_en;
- const sourceName=ur()?({'Dawn':'ڈان','The News':'دی نیوز','Pakistan Cricket Board':'پاکستان کرکٹ بورڈ','Associated Press':'ایسوسی ایٹڈ پریس','Yeni Şafak':'ینی شفق','Pakistan Press Information Department':'محکمہ اطلاعاتِ پاکستان'}[post.source_name]||post.source_name):post.source_name;
+ const sourceName=ur()?({'Dawn':'ڈان','The News':'دی نیوز','Pakistan Cricket Board':'پاکستان کرکٹ بورڈ','Associated Press':'ایسوسی ایٹڈ پریس','Yeni Şafak':'ینی شفق','Pakistan Press Information Department':'محکمہ اطلاعاتِ پاکستان','Reuters':'رائٹرز','BBC News':'بی بی سی نیوز','CNN':'سی این این','Al Jazeera':'الجزیرہ','The Guardian':'دی گارڈین','The Express Tribune':'ایکسپریس ٹریبیون','Geo News':'جیو نیوز','Dunya News':'دنیا نیوز','Google Trends':'گوگل کے مقبول تلاش کے رجحانات'}[post.source_name]||post.source_name):post.source_name;
+ const categoryNames={'Pakistan':'پاکستان','World':'دنیا','Business':'کاروبار','Economy':'معیشت','Technology':'ٹیکنالوجی','Sports':'کھیل','Explainers':'وضاحتی مضامین','Fact Check':'حقائق کی جانچ','National Security':'قومی سلامتی','National':'قومی امور','Punjab & Industry':'پنجاب اور صنعت','Environment':'ماحولیات','Education':'تعلیم','Energy & Economy':'توانائی اور معیشت','Energy & Investment':'توانائی اور سرمایہ کاری','Climate':'موسمیات','Diplomacy':'سفارت کاری','Public Safety':'عوامی تحفظ','Aviation':'ہوابازی','Competition':'مسابقت','5G Connectivity':'پانچویں نسل کی رابطہ کاری','Climate Explainer':'موسمیاتی وضاحت','Technology & Markets':'ٹیکنالوجی اور منڈیاں','Cricket':'کرکٹ','Top News':'اہم خبریں'};
+ const categoryName=ur()?(categoryNames[post.category]||post.category):post.category;
  const sourceUrl=safeHttps(post.source_url);
  const source=sourceUrl&&sourceName?'<a href="'+esc(sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(sourceName)+'</a>':esc(sourceName||'');
  const imageUrl=safeImage(post.image_url);
@@ -59,11 +61,11 @@ function card(post,item,index){
  const date=post.published_on?new Date(post.published_on+'T12:00:00').toLocaleDateString(ur()?'ur-PK':'en-PK',{dateStyle:'medium'}):'';
  const rank=sectionFor(item)==='latest'||sectionFor(item)==='archive'?post.daily_rank:((pages[item.id]-1)*10+index+1);
  return '<article class="news-card workspace-card '+(item.id==='premium'?'premium-card':'')+'" data-news-post-id="'+esc(post.id)+'">'+image+
-  '<div class="card-top"><span class="rank">'+String(rank||index+1).padStart(2,'0')+'</span><span class="category">'+esc(post.category)+'</span></div>'+
+  '<div class="card-top"><span class="rank">'+String(rank||index+1).padStart(2,'0')+'</span><span class="category">'+esc(categoryName)+'</span></div>'+
   '<h3><a href="'+(ur()?'/ur/story/':'/story/')+encodeURIComponent(post.id)+'">'+esc(title)+'</a></h3>'+
   '<p>'+esc(excerpt)+'</p><div class="card-meta"><time>'+esc(date)+'</time>'+
   (source?'<span class="meta-dot">·</span><span>'+source+'</span>':'')+'</div>'+
-  (item.id==='premium'?'<span class="premium-tag">Premium mode</span>':'')+'</article>';
+  (item.id==='premium'?'<span class="premium-tag">'+(ur()?'اعلیٰ مطالعے کا انداز':'Premium mode')+'</span>':'')+'</article>';
 }
 function drawNav(item){
  const nav=q('#'+item.nav);if(!nav)return;
