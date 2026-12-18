@@ -499,3 +499,36 @@ test('story route returns bilingual HTML metadata from the existing news functio
     assert.match(res.body, /JSON\.stringify\(\{storyId:"902"\}\)/);
   } finally { global.fetch = original; }
 }));
+
+
+test('story HTML includes source attribution, edition navigation, related stories and social sharing', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const date = '2026-12-17';
+  global.fetch = async url => {
+    const value = String(url);
+    if (value.includes('/rest/v1/news_posts?id=eq.101')) {
+      return ok([{ ...story(101, date), section: 'pakistan', daily_rank: 2, image_url: 'https://images.example.test/story.jpg', source_url: 'https://www.dawn.com/news/example', source_name: 'Dawn' }]);
+    }
+    if (value.includes('/rest/v1/news_posts?published_on=eq.' + date)) {
+      return ok([
+        { id: 100, daily_rank: 1, title_en: 'Previous story', title_ur: 'پچھلی خبر' },
+        { id: 101, daily_rank: 2, title_en: 'Archive story', title_ur: 'پرانی خبر' },
+        { id: 102, daily_rank: 3, title_en: 'Next story', title_ur: 'اگلی خبر' }
+      ]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ story: '101', lang: 'en' }, { 'x-real-ip': 'story-page-feature-test' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body, /rel="noopener noreferrer"/);
+    assert.match(res.body, /WhatsApp/);
+    assert.match(res.body, />X</);
+    assert.match(res.body, /Copy link/);
+    assert.match(res.body, /Previous story/);
+    assert.match(res.body, /Next story/);
+    assert.match(res.body, /Related stories/);
+    assert.match(res.body, /record_news_post_view|action=view/);
+  } finally { global.fetch = original; }
+}));
