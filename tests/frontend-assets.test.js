@@ -355,9 +355,24 @@ test('Premium story details are requested only through the authenticated server 
   const page = read('story-page.js');
   const api = read('api/reader.js');
   const schema = read('database/complete-news-architecture-proposal.sql');
-  assert.match(page, /Authorization: \{\s*'Bearer ' \+ token/);
+  assert.match(page, /Authorization: 'Bearer ' \+ token/);
   assert.match(page, /premium-brief/);
   assert.match(api, /async function premiumBrief/);
   assert.match(api, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(schema, /REVOKE ALL ON public\.news_premium_briefs FROM PUBLIC, anon, authenticated/);
+});
+
+
+test('author and data pages are connected to published-record APIs without inventing records', () => {
+  const authorsPage = read('authors-page.js');
+  const dataPage = read('data-page.js');
+  const api = read('api/reader.js');
+  const schema = read('database/complete-news-architecture-proposal.sql');
+  assert.match(authorsPage, /api\/reader\?action=authors/);
+  assert.match(authorsPage, /No individual author profiles/);
+  assert.match(dataPage, /api\/reader\?action=data-visuals/);
+  assert.match(api, /async function authorsDirectory/);
+  assert.match(api, /async function dataVisuals/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS public\.authors/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS public\.news_data_visuals/);
 });
