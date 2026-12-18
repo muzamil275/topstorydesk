@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "cleanUrls": true,
+  "cleanUrls": false,
   "env": {
     "SUPABASE_URL": "https://mqxoegglwznspxsjydjo.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_5zNYDsB3-esKhjLhewBCBA_z1pnkWHn",
