@@ -3,7 +3,8 @@
   const c=window.PNW_CONFIG||{},q=s=>document.querySelector(s);
   const K={lang:'pnw_language',mode:'pnw_mode',token:'pnw_token',refresh:'pnw_refresh_token',email:'pnw_saved_email',remember:'pnw_remember_login'};
   localStorage.removeItem(K.lang);
-  const savedLanguage=sessionStorage.getItem(K.lang)||'en';
+  const routeLanguage=location.pathname==='/ur'||location.pathname==='/ur/'||location.pathname.startsWith('/ur/')?'ur':'en';
+  const savedLanguage=routeLanguage;
   const savedMode=localStorage.getItem(K.mode)||'basic';
   const S={lang:savedLanguage==='ur'?'ur':'en',mode:savedMode==='premium'?'premium':'basic',token:localStorage.getItem(K.token)||'',refresh:localStorage.getItem(K.refresh)||'',user:null,sub:null,pendingPayment:false};
   window.addEventListener('storage',e=>{
@@ -44,7 +45,27 @@
   async function api(path,opt={},retry=true){const h=new Headers(opt.headers||{});if(S.token)h.set('Authorization',`Bearer ${S.token}`);const r=await fetch(`${c.API_URL||'/api'}${path}`,{...opt,headers:h});if(r.status===401&&retry&&S.refresh&&await refreshSession())return api(path,opt,false);const d=await r.json().catch(()=>({}));if(!r.ok){const error=Error(d.error||'Request failed.');error.status=r.status;throw error}return d}
   function toast(t,kind=''){const e=q('#toast');e.textContent=t;e.className=`toast ${kind}`;e.classList.remove('hidden');clearTimeout(window.__t);window.__t=setTimeout(()=>e.classList.add('hidden'),4200)}
   function setMode(m){S.mode=m;localStorage.setItem(K.mode,m);document.body.dataset.mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));q('#basicMode').classList.toggle('hidden',m!=='basic');q('#premiumMode').classList.toggle('hidden',m!=='premium');q('.premium-strip')?.classList.toggle('hidden',m!=='basic');render()}
-  function setLang(){document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ur'?'rtl':'ltr';q('#languageToggle').textContent=S.lang==='en'?'اردو':'English';localStorage.removeItem(K.lang);sessionStorage.setItem(K.lang,S.lang);render()}
+  function setLang(){
+    document.documentElement.lang=S.lang;
+    document.documentElement.dir=S.lang==='ur'?'rtl':'ltr';
+    q('#languageToggle').textContent=S.lang==='en'?'اردو':'English';
+    localStorage.removeItem(K.lang);
+    sessionStorage.setItem(K.lang,S.lang);
+    const categoryMatch=location.pathname.match(/^\/(?:ur\/)?category\/([a-z-]+)\/?$/);
+    const isHome=location.pathname==='/'||location.pathname==='/ur'||location.pathname==='/ur/';
+    if(isHome||categoryMatch){
+      const category=categoryMatch?.[1];
+      const target=S.lang==='ur'?(category?'/ur/category/'+category:'/ur/'):(category?'/category/'+category:'/');
+      if(location.pathname!==target)history.replaceState({language:S.lang},'',target+location.search+location.hash);
+      const canonical=document.querySelector('link[rel="canonical"]');
+      if(canonical)canonical.href='https://topstorydesk.tech'+target;
+      const ogUrl=document.querySelector('meta[property="og:url"]');
+      if(ogUrl)ogUrl.content='https://topstorydesk.tech'+target;
+      const locale=document.querySelector('meta[property="og:locale"]');
+      if(locale)locale.content=S.lang==='ur'?'ur_PK':'en_PK';
+    }
+    render();
+  }
   function render(){const ok=!!(S.user&&(S.user.isOwner||S.sub?.active));q('#premiumState').textContent=ok?'Premium access is active.':'Premium mode is separate from Basic mode and requires active access.'}
   function passwordScore(v){return [v.length>=12,/[a-z]/.test(v),/[A-Z]/.test(v),/\d/.test(v),/[^\da-zA-Z]/.test(v)].filter(Boolean).length}
   const strongPassword=v=>passwordScore(v)===5;
