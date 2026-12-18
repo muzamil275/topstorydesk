@@ -35,13 +35,15 @@ Separate reading mode for active Premium subscribers and the owner. Access is ch
 ## Core features
 
 - Top 5 daily news with English and Urdu content.
-- Persistent language preference and RTL/LTR switching.
+- Route-synchronized English/Urdu switching with `/` and `/ur/` paths, canonical URLs and hreflang metadata.
 - Owner-only news publishing, editing, deletion, and rank management.
 - Premium subscription with manual Easypaisa/UBL proof verification.
 - Private payment-proof storage.
 - Owner-only payment review and subscription activation.
 - Responsive editorial UI with accessibility-focused keyboard/focus behavior.
-- Bilingual story search, related-story discovery, topic tags, and readership-based Most Read.
+- Bilingual story search with category/date/language/exact-phrase filters and shareable URL state.
+- Related stories, same-edition navigation, source attribution, WhatsApp/X/copy sharing, and readership-based Most Read.
+- Dynamic author and story-linked data APIs, protected Premium brief delivery, contact/support form, terms and custom 404 pages.
 
 ## Production configuration
 
