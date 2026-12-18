@@ -5,6 +5,7 @@
   document.documentElement.dir = 'rtl';
   document.title = 'استعمال کی شرائط | TopStoryDesk';
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/terms');
+  document.querySelector('header a')?.setAttribute('href', '/ur/');
   const main = document.querySelector('main');
   if (!main) return;
   const eyebrow = main.querySelector('.eyebrow');
@@ -26,7 +27,7 @@
   const headings = ['استعمال کی ویب سائٹ', 'درستگی اور اصل رپورٹنگ', 'اکاؤنٹس اور پریمیم رسائی', 'دانشورانہ ملکیت', 'بیرونی لنکس اور دستیابی', 'تصحیحات اور رابطہ', 'تبدیلیاں'];
   main.querySelectorAll('h2').forEach((heading, index) => { if (headings[index]) heading.textContent = headings[index]; });
   const contactLink = main.querySelector('a[href="/contact.html"]');
-  if (contactLink) contactLink.textContent = 'رابطہ اور معاونت کا صفحہ';
+  if (contactLink) { contactLink.textContent = 'رابطہ اور معاونت کا صفحہ'; contactLink.href = '/ur/contact'; }
   const homeLink = main.querySelector('p:last-child a');
-  if (homeLink) homeLink.textContent = 'TopStoryDesk کے ہوم پیج پر واپس جائیں';
+  if (homeLink) { homeLink.textContent = 'TopStoryDesk کے ہوم پیج پر واپس جائیں'; homeLink.href = '/ur/'; }
 })();
