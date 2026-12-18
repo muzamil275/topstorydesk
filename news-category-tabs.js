@@ -43,8 +43,8 @@ const labels={
  next:()=>ur()?'اگلا':'Next'
 };
 function channelPromo(){
- const heading=ur()?'🎁 مفت پریمیم سافٹ ویئر، ایپس، گیمز اور کورسز حاصل کریں':'🎁 Looking for free premium software, apps, games, courses and more?';
- const description=ur()?'ہمارے واٹس ایپ چینل ”تمام پریمیم سافٹ ویئر مفت“ میں شامل ہوں اور مفت ڈیجیٹل وسائل اور تازہ معلومات حاصل کریں!':'Join our WhatsApp channel All Premium Softwares for Free and explore exciting resources and updates!';
+ const heading=ur()?'🎁 مفت برمجیاتی پروگرام، اطلاقیے، کھیل اور تعلیمی نصاب حاصل کریں':'🎁 Looking for free premium software, apps, games, courses and more?';
+ const description=ur()?'ہمارے واٹس ایپ چینل ”تمام خصوصی برمجیاتی پروگرام مفت“ میں شامل ہوں اور مفت ڈیجیٹل وسائل اور تازہ معلومات حاصل کریں!':'Join our WhatsApp channel All Premium Softwares for Free and explore exciting resources and updates!';
  const linkText=ur()?'واٹس ایپ چینل میں شامل ہوں':'Join the WhatsApp channel';
  return '<aside class="news-channel-promo category-channel-promo"><strong>'+heading+'</strong><p>'+description+'</p><a href="https://chat.whatsapp.com/BVe2FxAgmlB2onijMWabwY" target="_blank" rel="noopener noreferrer">'+linkText+'</a></aside>';
 }
@@ -65,7 +65,7 @@ function card(post,item,index){
   '<h3><a href="'+(ur()?'/ur/story/':'/story/')+encodeURIComponent(post.id)+'">'+esc(title)+'</a></h3>'+
   '<p>'+esc(excerpt)+'</p><div class="card-meta"><time>'+esc(date)+'</time>'+
   (source?'<span class="meta-dot">·</span><span>'+source+'</span>':'')+'</div>'+
-  (item.id==='premium'?'<span class="premium-tag">'+(ur()?'اعلیٰ مطالعے کا انداز':'Premium mode')+'</span>':'')+'</article>';
+  (item.id==='premium'?'<span class="premium-tag">'+(ur()?'خصوصی مطالعے کا انداز':'Premium mode')+'</span>':'')+'</article>';
 }
 function drawNav(item){
  const nav=q('#'+item.nav);if(!nav)return;
