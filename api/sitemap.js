@@ -3,8 +3,8 @@ const { supabaseFetch, dbJson, karachiDate } = require('../lib/api');
 const SITE = 'https://topstorydesk.tech';
 const PAGE_SIZE = 1000;
 const CATEGORY_SLUGS = ['pakistan', 'world', 'business', 'economy', 'technology', 'sports', 'explainers', 'factcheck'];
-const BILINGUAL_PATH_PAIRS = [['/', '/ur/'], ...CATEGORY_SLUGS.map(slug => ['/category/' + slug, '/ur/category/' + slug]), ['/authors.html', '/ur/authors'], ['/contact.html', '/ur/contact'], ['/terms.html', '/ur/terms']];
-const STATIC_PATHS = ['/about', '/editorial-policy.html', '/data.html', '/privacy.html', '/contact.html', '/terms.html'];
+const BILINGUAL_PATH_PAIRS = [['/', '/ur/'], ...CATEGORY_SLUGS.map(slug => ['/category/' + slug, '/ur/category/' + slug]), ['/authors.html', '/ur/authors'], ['/data.html', '/ur/data'], ['/contact.html', '/ur/contact'], ['/terms.html', '/ur/terms']];
+const STATIC_PATHS = ['/about', '/editorial-policy.html', '/privacy.html', '/contact.html', '/terms.html'];
 function xml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 }
