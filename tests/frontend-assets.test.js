@@ -134,8 +134,8 @@ test('robots and Vercel route both XML sitemaps to generated endpoints', () => {
 test('Basic and Premium category tabs use complete responsive mobile cells in English and Urdu', () => {
   const css = read('news-category-tabs.css');
   assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
-  assert.match(css, /#newsCategoryTabsBasic\.news-category-tabs > button/);
-  assert.match(css, /#newsCategoryTabsPremium\.news-category-tabs > button/);
+  assert.match(css, /#newsCategoryTabsBasic > button/);
+  assert.match(css, /#newsCategoryTabsPremium > button/);
   assert.match(css, /min-width:0!important/);
   assert.match(css, /html\[lang="ur"\].*news-category-tabs/);
 });
@@ -250,8 +250,8 @@ test('language preference is scoped to the current browser session', () => {
 test('mobile category tabs use two full-width columns', () => {
  const css=read('news-category-tabs.css');
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
- assert.match(css,/#newsCategoryTabsBasic\.news-category-tabs > button/);
- assert.match(css,/#newsCategoryTabsPremium\.news-category-tabs > button/);
+ assert.match(css,/#newsCategoryTabsBasic > button/);
+ assert.match(css,/#newsCategoryTabsPremium > button/);
 });
 
 test('category navigation remains visible below its date filter and is the scroll target', () => {
