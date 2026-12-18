@@ -4,7 +4,7 @@ const SITE = 'https://topstorydesk.tech';
 const PAGE_SIZE = 1000;
 const CATEGORY_SLUGS = ['pakistan', 'world', 'business', 'economy', 'technology', 'sports', 'explainers', 'factcheck'];
 const BILINGUAL_PATH_PAIRS = [['/', '/ur/'], ...CATEGORY_SLUGS.map(slug => ['/category/' + slug, '/ur/category/' + slug])];
-const STATIC_PATHS = ['/about', '/authors.html', '/editorial-policy.html', '/data.html', '/privacy.html'];
+const STATIC_PATHS = ['/about', '/authors.html', '/editorial-policy.html', '/data.html', '/privacy.html', '/contact.html', '/terms.html'];
 function xml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 }
