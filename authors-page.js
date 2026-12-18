@@ -33,8 +33,7 @@
     list.appendChild(make('h2', '', word('Published stories', 'شائع شدہ خبریں')));
     if (!stories.length) {
       list.appendChild(make('p', '', word('No published stories are linked to this author yet.', 'اس مصنف کے نام سے ابھی کوئی خبر شائع نہیں ہوئی۔')));
-      directory.replaceChildren(list);
-      return;
+      return list;
     }
     stories.forEach(story => {
       const item = make('article', 'author-story');
@@ -45,7 +44,7 @@
       if (story.published_on) item.appendChild(make('time', '', story.published_on));
       list.appendChild(item);
     });
-    directory.replaceChildren(list);
+    return list;
   }
 
   function renderAuthor(author, stories) {
@@ -63,9 +62,7 @@
     profile.appendChild(make('p', 'author-role', isUrdu ? (author.role_ur || author.role_en) : author.role_en));
     const bio = isUrdu ? (author.bio_ur || author.bio_en) : (author.bio_en || author.bio_ur);
     if (bio) profile.appendChild(make('p', 'author-bio', bio));
-    directory.replaceChildren(profile);
-    renderStories(stories);
-    directory.appendChild(directory.querySelector('.author-stories'));
+    directory.replaceChildren(profile, renderStories(stories));
   }
 
   function renderDirectory(authors) {
