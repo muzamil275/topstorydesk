@@ -50,7 +50,7 @@ BEGIN
       image_url text,
       daily_rank integer
     )
-    WHERE x.section NOT IN ('pakistan','world','business','economy','technology','sports','explainers','factcheck')
+    WHERE coalesce(x.section, '') NOT IN ('pakistan','world','business','economy','technology','sports','explainers','factcheck')
        OR coalesce(x.category, '') = ''
        OR coalesce(x.title_en, '') = ''
        OR coalesce(x.title_ur, '') = ''
