@@ -7,6 +7,7 @@
   const savedLanguage=routeLanguage;
   const savedMode=localStorage.getItem(K.mode)||'basic';
   const S={lang:savedLanguage==='ur'?'ur':'en',mode:savedMode==='premium'?'premium':'basic',token:localStorage.getItem(K.token)||'',refresh:localStorage.getItem(K.refresh)||'',user:null,sub:null,pendingPayment:false};
+  let preferredMode=S.mode;
   window.addEventListener('storage',e=>{
     if(e.key===K.refresh)S.refresh=e.newValue||'';
     if(e.key===K.token){
@@ -44,7 +45,19 @@
   }
   async function api(path,opt={},retry=true){const h=new Headers(opt.headers||{});if(S.token)h.set('Authorization',`Bearer ${S.token}`);const r=await fetch(`${c.API_URL||'/api'}${path}`,{...opt,headers:h});if(r.status===401&&retry&&S.refresh&&await refreshSession())return api(path,opt,false);const d=await r.json().catch(()=>({}));if(!r.ok){const error=Error(d.error||'Request failed.');error.status=r.status;throw error}return d}
   function toast(t,kind=''){const e=q('#toast');e.textContent=t;e.className=`toast ${kind}`;e.classList.remove('hidden');clearTimeout(window.__t);window.__t=setTimeout(()=>e.classList.add('hidden'),4200)}
-  function setMode(m){S.mode=m;localStorage.setItem(K.mode,m);document.body.dataset.mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));q('#basicMode').classList.toggle('hidden',m!=='basic');q('#premiumMode').classList.toggle('hidden',m!=='premium');q('.premium-strip')?.classList.toggle('hidden',m!=='basic');render()}
+  function setMode(m){
+    preferredMode=m==='premium'?'premium':'basic';
+    const hasPremiumAccess=!!(S.user&&(S.user.isOwner||S.sub?.active));
+    const activeMode=preferredMode==='premium'&&!hasPremiumAccess?'basic':preferredMode;
+    S.mode=activeMode;
+    localStorage.setItem(K.mode,activeMode);
+    document.body.dataset.mode=activeMode;
+    document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===activeMode));
+    q('#basicMode').classList.toggle('hidden',activeMode!=='basic');
+    q('#premiumMode').classList.toggle('hidden',activeMode!=='premium');
+    q('.premium-strip')?.classList.toggle('hidden',activeMode!=='basic');
+    render();
+  }
   function setLang(){
     document.documentElement.lang=S.lang;
     document.documentElement.dir=S.lang==='ur'?'rtl':'ltr';
@@ -103,7 +116,7 @@
         window.__PNW_PREMIUM_ACCESS={checked:true,active:false,owner:false};
         window.dispatchEvent(new CustomEvent('pnw:premium-access-ready'));
         q('#accountButton').textContent='Sign in';
-        setMode(S.mode==='premium'?'premium':'basic');
+        setMode(preferredMode);
         render();
         return;
       }
@@ -115,7 +128,7 @@
         q('#accountButton').textContent=d.user.isOwner?'Owner / Premium':d.subscription?.active?'Premium account':'My account';
         window.__PNW_PREMIUM_ACCESS={checked:true,active:Boolean(d.user?.isOwner||d.subscription?.active),owner:Boolean(d.user?.isOwner)};
         window.dispatchEvent(new CustomEvent('pnw:premium-access-ready'));
-        setMode(S.mode==='premium'?'premium':'basic');
+        setMode(preferredMode);
         render();
       }catch(error){
         if(requestedToken!==S.token)return;
