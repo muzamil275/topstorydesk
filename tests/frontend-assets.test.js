@@ -411,3 +411,23 @@ test('Premium brief access matches the subscription status and expiry rules used
   assert.match(reader, /if \(!subscription\?\.access_ends_at\) return false/);
   assert.match(reader, /Number\.isFinite\(accessEndsAt\) && accessEndsAt > now/);
 });
+
+
+test('daily publisher requires and persists an explicit validated news section', () => {
+  const cron = read('api/daily-news-cron.mjs');
+  const migration = read('database/classify-daily-news-sections-20261219.sql');
+  assert.match(cron, /section: \{ type: 'STRING', enum: \['pakistan','world','business','economy','technology','sports','explainers','factcheck'\] \}/);
+  assert.match(cron, /const section = validNewsSection\(s\.section\)/);
+  assert.match(cron, /section: s\.section/);
+  assert.match(migration, /section text,/);
+  assert.match(migration, /x\.section NOT IN/);
+  assert.match(migration, /INSERT INTO public\.news_posts \([\s\S]*?section,/);
+  assert.match(migration, /SET section = CASE/);
+});
+
+test('owner news administration persists section instead of relying on the database default', () => {
+  const admin = read('api/admin/news.js');
+  assert.match(admin, /sectionForCategory, validNewsSection/);
+  assert.match(admin, /section:requestedSection\|\|sectionForCategory\(category\)/);
+  assert.match(admin, /section:f\.section,category:f\.category/);
+});
