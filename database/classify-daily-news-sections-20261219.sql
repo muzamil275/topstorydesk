@@ -135,6 +135,6 @@ SET section = CASE
   ELSE 'pakistan'
 END,
 updated_at = now()
-WHERE published_on = (now() AT TIME ZONE 'Asia/Karachi')::date
+WHERE published_on = DATE '2026-12-19'
   AND daily_rank BETWEEN 1 AND 5
   AND is_published = true;
