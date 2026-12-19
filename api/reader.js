@@ -362,13 +362,16 @@ async function premiumBrief(req, res) {
     if (!Array.isArray(published) || !published.length) return json(res, { error: 'Story not found.' }, 404);
     if (!isOwner(user)) {
       const subscriptions = await dbRequest(
-        'subscriptions?user_id=eq.' + encodeURIComponent(user.id) + '&status=eq.active&select=access_ends_at&order=created_at.desc&limit=5',
+        'subscriptions?user_id=eq.' + encodeURIComponent(user.id) +
+        '&status=in.(active,provisional,cancelled)&select=access_ends_at&order=created_at.desc&limit=5',
         { authHeader }
       );
       const now = Date.now();
-      const hasAccess = Array.isArray(subscriptions) && subscriptions.some(subscription =>
-        !subscription.access_ends_at || Date.parse(subscription.access_ends_at) > now
-      );
+      const hasAccess = Array.isArray(subscriptions) && subscriptions.some(subscription => {
+        if (!subscription?.access_ends_at) return false;
+        const accessEndsAt = Date.parse(subscription.access_ends_at);
+        return Number.isFinite(accessEndsAt) && accessEndsAt > now;
+      });
       if (!hasAccess) return json(res, { error: 'An active Premium subscription is required.' }, 403);
     }
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
