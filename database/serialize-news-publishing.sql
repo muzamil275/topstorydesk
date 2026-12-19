@@ -1,0 +1,11 @@
+-- Same-day advisory locks prevent overlapping publisher invocations from
+-- racing on news_posts(published_on, daily_rank) and popular_news(trend_date, trend_key).
+-- The exact production function bodies are recorded in the Supabase migration history.
+
+-- This repository file documents the concurrency guard applied to both publisher RPCs.
+-- The migration is intentionally additive: validation, secret checks, upsert/delete
+-- behavior, and grants remain unchanged.
+-- Daily lock:
+-- pg_advisory_xact_lock(hashtext('topstorydesk:daily-news:' || v_today::text)::bigint)
+-- Popular-news lock:
+-- pg_advisory_xact_lock(hashtext('topstorydesk:popular-news:' || v_today::text)::bigint)
