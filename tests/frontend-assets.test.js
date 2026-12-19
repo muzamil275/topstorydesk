@@ -98,8 +98,9 @@ test('initial edition failures clear loading state, show retry, and ignore stale
 
 test('empty reader searches are validated in the UI before making an API request', () => {
   const reader = read('reader-features.js');
-  assert.match(reader, /if \(!query && !tag\)/);
-  assert.match(reader, /Enter a search term or choose a topic/);
+  assert.match(reader, /if \(!query && !tag && !filters\.category && !filters\.from && !filters\.to\)/);
+  assert.match(reader, /Enter a search term or choose a filter/);
+  assert.match(reader, /runSearch\(modal, input\.value\.trim\(\), state\.tag, readSearchFilters\(modal\)\)/);
 });
 
 test('Premium access state uses the subscription object returned by /api/me', () => {
@@ -242,7 +243,8 @@ test('category navigation uses one full-width responsive layout in Basic and Pre
 
 test('language preference is scoped to the current browser session', () => {
  const app=read('app.js'), workspace=read('workspace-fixes.js');
- assert.match(app,/const savedLanguage=sessionStorage\.getItem\(K\.lang\)\|\|'en'/);
+ assert.match(app,/const routeLanguage=location\.pathname===\'/ur\'\|\|location\.pathname===\'/ur\/'\|\|location\.pathname\.startsWith\(\'/ur\/'\)\?'ur':'en'/);
+ assert.match(app,/const savedLanguage=routeLanguage/);
  assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);
  assert.match(app,/localStorage\.removeItem\(K\.lang\)/);
  assert.match(workspace,/lang=\(\)=>document\.documentElement\.lang==='ur'\?'ur':'en'/);
@@ -290,7 +292,7 @@ test('sign-in button uses one direct capture handler instead of competing docume
  assert.doesNotMatch(auth, /const a=e\.target\.closest\?\.\('#accountButton'\)/);
  assert.ok(html.includes('otp-session-upgrade.js?v=20261218-account-button-direct'));
  assert.ok(sw.includes('/otp-session-upgrade.js?v=20261218-account-button-direct'));
- assert.ok(sw.includes('pnw-static-v100'));
+ assert.ok(sw.includes('pnw-static-v101'));
 });
 
 test('header search control opens the search dialog and submits through the search handler', () => {
