@@ -423,6 +423,7 @@ test('daily publisher requires and persists an explicit validated news section',
   assert.match(migration, /coalesce\(x\.section, ''\) NOT IN/);
   assert.match(migration, /INSERT INTO public\.news_posts \([\s\S]*?section,/);
   assert.match(migration, /SET section = CASE/);
+  assert.match(migration, /published_on = DATE '2026-12-19'/);
 });
 
 test('owner news administration persists section instead of relying on the database default', () => {
