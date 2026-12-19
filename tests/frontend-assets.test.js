@@ -243,7 +243,7 @@ test('category navigation uses one full-width responsive layout in Basic and Pre
 
 test('language preference is scoped to the current browser session', () => {
  const app=read('app.js'), workspace=read('workspace-fixes.js');
- assert.match(app,/const routeLanguage=location\.pathname===\'/ur\'\|\|location\.pathname===\'/ur\/'\|\|location\.pathname\.startsWith\(\'/ur\/'\)\?'ur':'en'/);
+ assert.ok(app.includes("const routeLanguage=location.pathname==='/ur'||location.pathname==='/ur/'||location.pathname.startsWith('/ur/')?'ur':'en'"));
  assert.match(app,/const savedLanguage=routeLanguage/);
  assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);
  assert.match(app,/localStorage\.removeItem\(K\.lang\)/);
