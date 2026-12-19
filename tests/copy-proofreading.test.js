@@ -65,6 +65,9 @@ test('shared Urdu UI copy uses consistent Premium and sign-in terminology', () =
   assert.match(translations, /"Premium":"پریمیم"/);
   assert.match(translations, /"Premium Preview":"پریمیم پیش نظارہ"/);
   assert.match(translations, /"Sign in":"سائن اِن"/);
+  assert.match(translations, /"Manage Premium":"پریمیم رکنیت کا انتظام کریں"/);
+  assert.match(translations, /"View Premium Preview":"پریمیم پیش نظارہ دیکھیں"/);
+  assert.match(translations, /"PREMIUM PREVIEW":"پریمیم پیش نظارہ"/);
   assert.doesNotMatch(translations, /"Premium":"اعلیٰ مطالعہ"/);
   assert.doesNotMatch(translations, /"Sign in":"داخل ہوں"/);
 });
