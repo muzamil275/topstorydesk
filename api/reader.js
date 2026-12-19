@@ -225,7 +225,7 @@ async function searchStories(req, res) {
       return true;
     });
     res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
-    return json(res, { query, tag, filters: { category, language, from: fromDate, to: toDate, exact }, total: filtered.length, stories: filtered.slice(0, 50) });
+    return json(res, { query, tag, filters: { category, language, from: fromDate, to: toDate, exact }, total: filtered.length, stories: filtered.slice(0, 100) });
   } catch {
     return json(res, { error: 'Search is temporarily unavailable.' }, 503);
   }

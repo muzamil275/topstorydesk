@@ -98,8 +98,9 @@ test('initial edition failures clear loading state, show retry, and ignore stale
 
 test('empty reader searches are validated in the UI before making an API request', () => {
   const reader = read('reader-features.js');
-  assert.match(reader, /if \(!query && !tag\)/);
-  assert.match(reader, /Enter a search term or choose a topic/);
+  assert.match(reader, /if \(!query && !tag && !filters\.category && !filters\.from && !filters\.to\)/);
+  assert.match(reader, /Enter a search term or choose a filter/);
+  assert.match(reader, /runSearch\(modal, input\.value\.trim\(\), state\.tag, readSearchFilters\(modal\)\)/);
 });
 
 test('Premium access state uses the subscription object returned by /api/me', () => {
@@ -242,7 +243,8 @@ test('category navigation uses one full-width responsive layout in Basic and Pre
 
 test('language preference is scoped to the current browser session', () => {
  const app=read('app.js'), workspace=read('workspace-fixes.js');
- assert.match(app,/const savedLanguage=sessionStorage\.getItem\(K\.lang\)\|\|'en'/);
+ assert.ok(app.includes("const routeLanguage=location.pathname==='/ur'||location.pathname==='/ur/'||location.pathname.startsWith('/ur/')?'ur':'en'"));
+ assert.match(app,/const savedLanguage=routeLanguage/);
  assert.match(app,/sessionStorage\.setItem\(K\.lang,S\.lang\)/);
  assert.match(app,/localStorage\.removeItem\(K\.lang\)/);
  assert.match(workspace,/lang=\(\)=>document\.documentElement\.lang==='ur'\?'ur':'en'/);
@@ -290,7 +292,7 @@ test('sign-in button uses one direct capture handler instead of competing docume
  assert.doesNotMatch(auth, /const a=e\.target\.closest\?\.\('#accountButton'\)/);
  assert.ok(html.includes('otp-session-upgrade.js?v=20261218-account-button-direct'));
  assert.ok(sw.includes('/otp-session-upgrade.js?v=20261218-account-button-direct'));
- assert.ok(sw.includes('pnw-static-v100'));
+ assert.ok(sw.includes('pnw-static-v101'));
 });
 
 test('header search control opens the search dialog and submits through the search handler', () => {
@@ -408,4 +410,25 @@ test('Premium brief access matches the subscription status and expiry rules used
   assert.match(reader, /status=in\.\(active,provisional,cancelled\)/);
   assert.match(reader, /if \(!subscription\?\.access_ends_at\) return false/);
   assert.match(reader, /Number\.isFinite\(accessEndsAt\) && accessEndsAt > now/);
+});
+
+
+test('daily publisher requires and persists an explicit validated news section', () => {
+  const cron = read('api/daily-news-cron.mjs');
+  const migration = read('database/classify-daily-news-sections-20261219.sql');
+  assert.match(cron, /section: \{ type: 'STRING', enum: \['pakistan','world','business','economy','technology','sports','explainers','factcheck'\] \}/);
+  assert.match(cron, /const section = validNewsSection\(s\.section\)/);
+  assert.match(cron, /section: s\.section/);
+  assert.match(migration, /section text,/);
+  assert.match(migration, /coalesce\(x\.section, ''\) NOT IN/);
+  assert.match(migration, /INSERT INTO public\.news_posts \([\s\S]*?section,/);
+  assert.match(migration, /SET section = CASE/);
+  assert.match(migration, /published_on = DATE '2026-12-19'/);
+});
+
+test('owner news administration persists section instead of relying on the database default', () => {
+  const admin = read('api/admin/news.js');
+  assert.match(admin, /sectionForCategory, validNewsSection/);
+  assert.match(admin, /section:requestedSection\|\|sectionForCategory\(category\)/);
+  assert.match(admin, /section:f\.section,category:f\.category/);
 });
