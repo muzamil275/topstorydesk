@@ -96,10 +96,10 @@
     const section = document.getElementById('mostReadSection');
     if (!section) return;
     section.querySelector('[data-most-read-kicker]').textContent = word('TOPSTORYDESK READERS', 'ٹاپ اسٹوری ڈیسک کے قارئین');
-    section.querySelector('#mostReadHeading').textContent = word('Most Read', 'سب سے زیادہ پڑھی گئیں');
+    section.querySelector('#mostReadHeading').textContent = word('Most Read', 'سب سے زیادہ پڑھی جانے والی خبریں');
     section.querySelector('[data-most-read-subtitle]').textContent = word(
       'Based on recorded TopStoryDesk article views, separate from search trends.',
-      'ٹاپ اسٹوری ڈیسک پر ریکارڈ کیے گئے خبروں کے ویوز، سرچ ٹرینڈز سے الگ۔'
+      'یہ فہرست ٹاپ اسٹوری ڈیسک پر خبروں کے ریکارڈ شدہ مطالعوں پر مبنی ہے، سرچ ٹرینڈز پر نہیں۔'
     );
     section.querySelector('[data-most-read-period="24h"]').textContent = word('24 hours', '24 گھنٹے');
     section.querySelector('[data-most-read-period="7d"]').textContent = word('7 days', '7 دن');
@@ -129,7 +129,7 @@
     if (!storiesData.length) {
       grid.innerHTML = `<div class="most-read-empty">${esc(word(
         'Readership data is being collected. Most Read stories will appear as real article views are recorded.',
-        'قارئین کے اعداد و شمار جمع کیے جا رہے ہیں۔ اصل مطالعاتی ویوز ریکارڈ ہونے کے بعد خبریں یہاں دکھائی جائیں گی۔'
+        'قارئین کے اعداد و شمار جمع کیے جا رہے ہیں۔ جب قارئین کے حقیقی مطالعے ریکارڈ ہوں گے تو مقبول خبریں یہاں دکھائی جائیں گی۔'
       ))}</div>`;
       return;
     }
@@ -139,7 +139,7 @@
         ${safeImageUrl(story.image_url) ? `<img src="${esc(safeImageUrl(story.image_url))}" alt="" loading="lazy" decoding="async">` : ''}
         <span class="most-read-card-copy"><span class="most-read-category">${esc(categoryText(story.category))}</span>
           <strong>${esc(titleOf(story))}</strong><span>${esc(formatDate(story.published_on))}</span></span>
-        <span class="most-read-count">${esc(story.view_count)} ${esc(word('reads', 'مطالعے'))}</span>
+        <span class="most-read-count">${esc(story.view_count)} ${esc(word('reads', 'بار پڑھا گیا'))}</span>
       </button>`;
     }).join('');
   }
@@ -372,7 +372,7 @@
       ${tags.length ? `<div class="reader-story-tags" aria-label="${esc(word('Topics', 'موضوعات'))}">${tags.map(tag => `<button type="button" data-reader-tag="${esc(tagSlug(tag))}">${esc(tagText(tag))}</button>`).join('')}</div>` : ''}
       ${safeSourceUrl(story.source_url) ? `<a class="reader-story-source" href="${esc(safeSourceUrl(story.source_url))}" target="_blank" rel="noopener noreferrer">${esc(story.source_name || word('Read source', 'اصل خبر پڑھیں'))} ↗</a>` : ''}
       ${window.__PNW_PREMIUM_ACCESS?.owner ? `<details class="reader-tag-editor"><summary>${esc(word('Manage story tags', 'خبر کے ٹیگز تبدیل کریں'))}</summary>
-        <form><label>${esc(word('Comma-separated topic tags', 'کاما سے الگ موضوعاتی ٹیگز'))}<input name="tags" maxlength="420" value="${esc(tags.map(tag => typeof tag === 'string' ? tag : (tag.label_en || tag.label_ur || tag.slug)).join(', '))}"></label>
+        <form><label>${esc(word('Comma-separated topic tags', 'کاما سے جدا موضوعاتی ٹیگز'))}<input name="tags" maxlength="420" value="${esc(tags.map(tag => typeof tag === 'string' ? tag : (tag.label_en || tag.label_ur || tag.slug)).join(', '))}"></label>
         <button class="secondary" type="submit">${esc(word('Save tags', 'ٹیگز محفوظ کریں'))}</button><span role="status"></span></form></details>` : ''}
       <section class="reader-related" aria-labelledby="readerRelatedHeading"><h3 id="readerRelatedHeading">${esc(word('Related stories', 'متعلقہ خبریں'))}</h3>
         <div class="reader-related-content"><p>${esc(word('Finding related stories…', 'متعلقہ خبریں تلاش ہو رہی ہیں…'))}</p></div></section>
