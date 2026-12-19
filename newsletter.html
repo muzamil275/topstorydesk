@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://topstorydesk.tech/newsletter.html">
   <link rel="stylesheet" href="/styles.css">
   <style>
-    main{width:min(680px,calc(100% - 36px));margin:70px auto 100px}h1{font:500 clamp(2.4rem,7vw,4rem)/1.05 Georgia,serif;letter-spacing:-.04em}p{line-height:1.7;color:#68645d}.panel{padding:28px;border:1px solid #ddd5c8;border-radius:16px;background:#fff}.panel label{display:block;font-weight:700;margin:18px 0 8px}.panel input{box-sizing:border-box;width:100%;padding:14px;border:1px solid #bdb5a8;border-radius:8px;font:inherit}.panel button{margin-top:18px;padding:13px 20px;border:0;border-radius:8px;background:#a63a25;color:white;font-weight:800;cursor:pointer}.status{margin-top:16px;min-height:1.5em}a{color:#a63a25}
+    main{width:min(680px,calc(100% - 36px));margin:70px auto 100px}h1{font:500 clamp(2.4rem,7vw,4rem)/1.05 Georgia,serif;letter-spacing:-.04em}p{line-height:1.7;color:#68645d}.panel{padding:28px;border:1px solid #ddd5c8;border-radius:16px;background:#fff}.panel label{display:block;font-weight:700;margin:18px 0 8px}.panel input{box-sizing:border-box;width:100%;padding:14px;border:1px solid #bdb5a8;border-radius:8px;font:inherit}.panel button{margin-top:18px;padding:13px 20px;border:0;border-radius:8px;background:#a63a25;color:white;font-weight:800;cursor:pointer}.panel button:disabled{opacity:.7;cursor:wait}.status{margin-top:16px;min-height:1.5em}a{color:#a63a25}
   </style>
 </head>
 <body>
@@ -51,8 +51,13 @@
       ? 'Confirm your email address to activate the newsletter subscription.'
       : 'Confirm that you want to stop receiving the TopStoryDesk newsletter.';
     actionButton.textContent = action === 'confirm' ? 'Confirm subscription' : 'Unsubscribe';
+    let actionInFlight = false;
     actionButton.addEventListener('click', async () => {
+      if (actionInFlight || actionButton.disabled) return;
+      actionInFlight = true;
       actionButton.disabled = true;
+      status.textContent = 'Submitting your request...';
+      let completed = false;
       try {
         const response = await fetch('/api/reader?action=newsletter', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -61,18 +66,29 @@
         const data = await response.json();
         status.textContent = data.message || data.error || 'Request could not be completed.';
         if (response.ok) {
-          actionButton.disabled = true;
+          completed = true;
+          actionButton.textContent = action === 'confirm' ? 'Subscription confirmed' : 'Unsubscribed';
           history.replaceState(null, document.title, location.pathname);
         }
-      } catch { status.textContent = 'Connection error. Please try again.'; }
-      finally { actionButton.disabled = false; }
+      } catch {
+        status.textContent = 'Connection error. Please try again.';
+      } finally {
+        if (!completed) {
+          actionButton.disabled = false;
+          actionInFlight = false;
+        }
+      }
     });
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!document.getElementById('consent').checked) return;
     const button = form.querySelector('button');
+    if (button.disabled) return;
     button.disabled = true;
+    button.textContent = 'Submitting...';
+    status.textContent = 'Submitting your request...';
+    let completed = false;
     try {
       const response = await fetch('/api/reader?action=newsletter', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -80,8 +96,19 @@
       });
       const data = await response.json();
       status.textContent = data.message || data.error || 'Request could not be completed.';
-    } catch { status.textContent = 'Connection error. Please try again.'; }
-    finally { button.disabled = false; }
+      if (response.ok) {
+        completed = true;
+        button.textContent = 'Request submitted';
+        status.textContent = 'Request submitted. Please check your inbox for the confirmation email.';
+      }
+    } catch {
+      status.textContent = 'Connection error. Please try again.';
+    } finally {
+      if (!completed) {
+        button.disabled = false;
+        button.textContent = 'Request subscription';
+      }
+    }
   });
 })();
 </script>
