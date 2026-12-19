@@ -16,12 +16,12 @@
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/contact');
     document.querySelector('.eyebrow').textContent = 'قارئین کی معاونت';
     document.querySelector('h1').textContent = 'رابطہ اور معاونت';
-    document.querySelector('main > p:nth-of-type(2)').textContent = 'عمومی سوال، خبر کی اطلاع، تصحیح کی درخواست یا تکنیکی معاونت کے لیے پیغام بھیجیں۔ تصحیح کے لیے خبر کا لنک بھی شامل کریں۔';
+    document.querySelector('main > p:nth-of-type(2)').textContent = 'عمومی استفسار، خبر کی اطلاع، تصحیح کی درخواست یا تکنیکی معاونت کے لیے پیغام بھیجیں۔ تصحیح کے لیے خبر کا لنک بھی شامل کریں۔';
     document.querySelector('#contactHeading').textContent = 'پیغام بھیجیں';
     const labels = form.querySelectorAll('label');
     ['نام', 'ای میل', 'موضوع', 'پیغام'].forEach((label, index) => { if (labels[index]?.firstChild) labels[index].firstChild.textContent = label; });
     const options = form.querySelectorAll('option');
-    ['عمومی سوال', 'خبر کی اطلاع', 'تصحیح کی درخواست', 'تکنیکی معاونت'].forEach((label, index) => { if (options[index]) options[index].textContent = label; });
+    ['عمومی استفسار', 'خبر کی اطلاع', 'تصحیح کی درخواست', 'تکنیکی معاونت'].forEach((label, index) => { if (options[index]) options[index].textContent = label; });
     form.querySelector('button[type="submit"]').textContent = 'پیغام بھیجیں';
     document.querySelector('.contact-actions a').textContent = 'TopStoryDesk پر واپس جائیں';
     document.querySelector('.contact-actions a').href = '/ur/';

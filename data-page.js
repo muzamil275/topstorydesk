@@ -11,7 +11,7 @@
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/data');
     document.querySelector('main > .data-kicker').textContent = 'اعداد و شمار اور ان کا پس منظر';
     document.querySelector('main > h1').textContent = 'پاکستان میں مہنگائی ایک نظر میں';
-    document.querySelector('main > p:nth-of-type(2)').textContent = 'نومبر 2026 میں صارف قیمت اشاریہ (CPI) کی مہنگائی، نومبر 2025 کے مقابلے میں۔ اس اجراء میں دیہی شرح شہری شرح سے زیادہ تھی۔';
+    document.querySelector('main > p:nth-of-type(2)').textContent = 'نومبر 2026 میں قومی صارف قیمت اشاریہ (CPI) کی سالانہ مہنگائی 9.74 فیصد رہی۔ اسی رپورٹ کے مطابق دیہی مہنگائی کی شرح شہری شرح سے زیادہ تھی۔';
     document.querySelector('.data-card > .data-kicker').textContent = 'سالانہ CPI · نومبر 2026';
     document.querySelector('#cpi-chart-title').textContent = 'قیمتوں میں سالانہ تبدیلی';
     document.querySelectorAll('.data-row span:first-child').forEach((node, index) => { node.textContent = ['ملکی','شہری','دیہی'][index] || node.textContent; });
@@ -20,13 +20,13 @@
     const labels = document.querySelectorAll('.data-table tbody tr td:first-child');
     ['ملکی','شہری','دیہی'].forEach((value, index) => { if (labels[index]) labels[index].textContent = value; });
     document.querySelector('.data-card > p.data-note').textContent = 'پیمانہ: 0 سے 12 فیصد۔ اعداد فیصدی تبدیلی ظاہر کرتے ہیں، قیمتوں کی سطح نہیں۔';
-    document.querySelector('main > p:nth-of-type(3)').innerHTML = '<strong>اعداد کا مطلب:</strong> سالانہ موازنہ نومبر 2026 کو نومبر 2025 سے، جبکہ ماہانہ موازنہ نومبر 2026 کو اکتوبر 2026 سے ملاتا ہے۔ PBS کا CPI بنیادی سال 2015-16 استعمال کرتا ہے۔';
+    document.querySelector('main > p:nth-of-type(3)').innerHTML = '<strong>اعداد کا مطلب:</strong> سالانہ موازنہ نومبر 2026 کو نومبر 2025 سے، جبکہ ماہانہ موازنہ نومبر 2026 کو اکتوبر 2026 سے ملاتا ہے۔ PBS کے CPI کا بنیادی سال 2015-16 ہے۔';
     document.querySelector('main > p:nth-of-type(4) strong').textContent = 'ماخذ: ';
-    document.querySelector('main > p:nth-of-type(4) a').textContent = 'پاکستان ادارۂ شماریات، نومبر 2026 کی ماہانہ مہنگائی رپورٹ';
-    document.querySelector('main > p.data-note').textContent = 'ماخذ کی اشاعت: 1 دسمبر 2026۔ TopStoryDesk کی آخری جانچ: 13 دسمبر 2026۔ یہ جامد معلومات ہیں، براہِ راست فیڈ نہیں۔ ماخذ اعداد میں نظرثانی کر سکتا ہے۔';
+    document.querySelector('main > p:nth-of-type(4) a').textContent = 'پاکستان بیورو آف شماریات، نومبر 2026 کی ماہانہ مہنگائی رپورٹ';
+    document.querySelector('main > p.data-note').textContent = 'ماخذ کی اشاعت: 1 دسمبر 2026۔ TopStoryDesk کی آخری جانچ: 20 دسمبر 2026۔ یہ جامد اعداد و شمار ہیں، براہِ راست اپ ڈیٹ ہونے والی فیڈ نہیں۔ ماخذ بعد میں ان اعداد میں نظرثانی کر سکتا ہے۔';
     document.querySelector('main > h2:last-of-type').textContent = 'اعداد و شمار کے اصول';
-    document.querySelector('main > h2:last-of-type + p').textContent = 'TopStoryDesk کے چارٹس میں ماخذ، مدت، اکائیاں، اشاعت کی تاریخ اور ضروری وضاحت شامل ہوتی ہے۔ ترجیحی ذرائع میں پاکستان ادارۂ شماریات، اسٹیٹ بینک، پاکستان اکنامک سروے اور سرکاری ادارے شامل ہیں۔';
-    document.querySelector('main > h2:last-of-type + p + p').textContent = 'چارٹ کو براہِ راست فیڈ صرف اسی صورت کہا جائے گا جب وہ تکنیکی طور پر اصل ماخذ سے منسلک ہو۔ ماخذ کے اعداد تبدیل ہوں تو چارٹ اور آخری جانچ کی تاریخ اپ ڈیٹ کی جائے۔ تخمینوں کو واضح طور پر تخمینہ لکھا جائے۔';
+    document.querySelector('main > h2:last-of-type + p').textContent = 'TopStoryDesk کے چارٹس میں ماخذ، مدت، اکائیاں، اشاعت کی تاریخ اور ضروری وضاحت شامل ہوتی ہے۔ ترجیحی ذرائع میں پاکستان بیورو آف شماریات، اسٹیٹ بینک آف پاکستان، پاکستان اکنامک سروے، الیکشن کمیشن آف پاکستان، وفاقی اور صوبائی سرکاری محکمے اور معتبر بین الاقوامی عوامی ڈیٹا ادارے شامل ہیں۔';
+    document.querySelector('main > h2:last-of-type + p + p').textContent = 'کسی چارٹ کو براہِ راست فیڈ صرف اسی صورت میں کہا جائے گا جب وہ تکنیکی طور پر اصل ماخذ سے منسلک ہو۔ اگر ماخذ اعداد میں نظرثانی کرے تو چارٹ اور اس کی آخری جانچ کی تاریخ اپ ڈیٹ کی جائے۔ تخمینوں کے ساتھ واضح طور پر ”تخمینہ“ لکھا جائے۔';
     document.querySelector('main > p:last-child a').textContent = 'TopStoryDesk کے ہوم پیج پر واپس جائیں';
     document.querySelector('main > p:last-child a').href = '/ur/';
   }
