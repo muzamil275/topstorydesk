@@ -341,6 +341,7 @@ test('owner news update returns 404 when the requested story was not updated', a
     if (value.includes('/rest/v1/news_posts?id=eq.77')) {
       assert.equal(init.method, 'PATCH');
       assert.equal(new Headers(init.headers || {}).get('Prefer'), 'return=representation');
+      assert.equal(JSON.parse(init.body).section, 'world');
       return ok([]);
     }
     throw new Error('Unexpected request ' + value);
@@ -350,7 +351,7 @@ test('owner news update returns 404 when the requested story was not updated', a
     await handler({
       method: 'PATCH', query: { id: '77' },
       headers: { authorization: 'Bearer owner-token' },
-      body: { category: 'Pakistan', titleEn: 'Title', titleUr: 'عنوان', excerptEn: 'Summary', excerptUr: 'خلاصہ', imageUrl: '', sourceName: 'Dawn', sourceUrl: '', dailyRank: 1 }
+      body: { category: 'World', titleEn: 'Title', titleUr: 'عنوان', excerptEn: 'Summary', excerptUr: 'خلاصہ', imageUrl: '', sourceName: 'Dawn', sourceUrl: '', dailyRank: 1 }
     }, res);
     assert.equal(res.statusCode, 404);
   } finally { global.fetch = original; }
