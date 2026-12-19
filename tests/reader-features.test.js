@@ -269,3 +269,42 @@ test('empty reader search returns a real empty result set', async () => withEnv(
     assert.deepEqual(JSON.parse(res.body).stories, []);
   } finally { global.fetch = original; }
 }));
+
+
+test('search returns all results within the bounded 100-story result window', async () => withEnv(async () => {
+  const handler = require('../api/reader'), original = global.fetch;
+  const matches = Array.from({ length: 60 }, (_, index) => ({
+    post_id: index + 1,
+    relevance: 1
+  }));
+  const fullStories = matches.map(row => ({
+    id: row.post_id,
+    category: 'Pakistan',
+    section: 'pakistan',
+    title_en: 'Pakistan story ' + row.post_id,
+    title_ur: 'پاکستان کی خبر ' + row.post_id,
+    excerpt_en: 'A searchable Pakistan news summary.',
+    excerpt_ur: 'پاکستان کی خبر کا خلاصہ۔',
+    image_url: null,
+    source_name: 'Dawn',
+    source_url: 'https://dawn.com/story/' + row.post_id,
+    published_on: '2026-12-19',
+    daily_rank: 1
+  }));
+  global.fetch = async url => {
+    const value = String(url);
+    if (value.includes('/rpc/search_news_posts_filtered')) return ok(matches);
+    if (value.includes('/news_tags?or=')) return ok([]);
+    if (value.includes('/news_posts?id=in.(')) return ok(fullStories);
+    if (value.includes('/news_post_tags?post_id=in.(')) return ok([]);
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request('GET', { action: 'search', q: 'Pakistan' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.total, 60);
+    assert.equal(data.stories.length, 60);
+  } finally { global.fetch = original; }
+}));
