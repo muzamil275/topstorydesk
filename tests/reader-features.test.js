@@ -40,7 +40,7 @@ test('whitespace-only search is rejected as empty input without contacting Supab
     const res = responseHarness();
     await handler(request('GET', { action: 'search', q: '   ' }), res);
     assert.equal(res.statusCode, 400);
-    assert.equal(JSON.parse(res.body).error, 'Enter a search term or choose a topic.');
+    assert.equal(JSON.parse(res.body).error, 'Enter a search term or choose a filter.');
   } finally { global.fetch = original; }
 }));
 
@@ -48,8 +48,16 @@ test('bilingual search calls deployed RPC and returns source details plus tag la
   const handler = require('../api/reader'), original = global.fetch, calls = [];
   global.fetch = async (url, init = {}) => {
     calls.push(String(url));
-    if (String(url).includes('/rpc/search_news_posts')) {
-      assert.deepEqual(JSON.parse(init.body), { p_query: 'پاکستان کی خبر', p_limit: 50 });
+    if (String(url).includes('/rpc/search_news_posts_filtered')) {
+      assert.deepEqual(JSON.parse(init.body), {
+        p_query: 'پاکستان کی خبر',
+        p_limit: 100,
+        p_category: null,
+        p_from: null,
+        p_to: null,
+        p_language: 'all',
+        p_exact: false
+      });
       return ok([{ post_id: 8, title_ur: 'پاکستان کی خبر', relevance: 0.8 }]);
     }
     if (String(url).includes('/news_tags?or=')) return ok([]);
@@ -73,7 +81,7 @@ test('topic search filters against the existing tag relation', async () => withE
   const handler = require('../api/reader'), original = global.fetch;
   global.fetch = async url => {
     const value = String(url);
-    if (value.includes('/rpc/search_news_posts')) return ok([{ post_id: 8 }, { post_id: 9 }]);
+    if (value.includes('/rpc/search_news_posts_filtered')) return ok([{ post_id: 8 }, { post_id: 9 }]);
     if (value.includes('/news_tags?or=')) return ok([]);
     if (value.includes('/news_tags?slug=')) return ok([{ id: 4 }]);
     if (value.includes('/news_post_tags?post_id=in.(8,9)&tag_id=')) return ok([{ post_id: 9 }]);
