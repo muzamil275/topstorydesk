@@ -125,18 +125,58 @@ const schema = { type: 'OBJECT', properties: { stories: { type: 'ARRAY', minItem
 } } }, required: ['stories'] };
 async function gemini(prompt) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent';
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 3000, responseMimeType: 'application/json', responseSchema: schema } }),
-    signal: AbortSignal.timeout(45000) });
-  if (!r.ok) {
-    let code = 'unknown'; try { const e = await r.json(); code = e.error?.status || code; } catch {}
-    console.error('[daily-news] Gemini HTTP ' + r.status + ' code=' + code);
-    throw new Error('Gemini generation failed: HTTP ' + r.status);
+  const apiKey = env('GEMINI_API_KEY');
+  const requestBody = JSON.stringify({
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.2,
+      maxOutputTokens: 3000,
+      responseMimeType: 'application/json',
+      responseSchema: schema
+    }
+  });
+  const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+  let lastError;
+
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: requestBody,
+        signal: AbortSignal.timeout(22000)
+      });
+
+      if (!response.ok) {
+        let code = 'unknown';
+        try {
+          const errorBody = await response.json();
+          code = errorBody.error?.status || errorBody.error?.message || code;
+        } catch {}
+        console.error('[daily-news] Gemini HTTP ' + response.status + ' code=' + String(code).slice(0, 100) + ' attempt=' + attempt);
+        lastError = new Error('Gemini generation failed: HTTP ' + response.status);
+        if (!retryableStatuses.has(response.status) || attempt === 2) throw lastError;
+      } else {
+        const body = await response.json();
+        const generatedText = body.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
+        return parseModelJson(generatedText);
+      }
+    } catch (error) {
+      lastError = error;
+      const retryableNetworkError = error?.name === 'AbortError' || error?.name === 'TimeoutError' ||
+        error?.cause?.code === 'ECONNRESET' || error?.cause?.code === 'ETIMEDOUT' ||
+        /fetch failed|network|timeout/i.test(String(error?.message || ''));
+      if (!retryableNetworkError || attempt === 2) throw error;
+      console.error('[daily-news] Gemini temporary network failure; retrying attempt=' + (attempt + 1));
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 700 * attempt));
   }
-  const body = await r.json();
-  const text = body.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-  return parseModelJson(text);
+
+  throw lastError || new Error('Gemini generation failed after retry');
 }
 function selectFive(output, candidates) {
   if (!Array.isArray(output?.stories) || output.stories.length !== 5) throw new Error('AI did not return exactly five stories');
