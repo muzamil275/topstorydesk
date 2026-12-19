@@ -401,3 +401,11 @@ test('daily and popular news publisher RPCs use independent transaction locks', 
   assert.match(sql, /topstorydesk:popular-news:/);
   assert.match(sql, /pg_advisory_xact_lock/);
 });
+
+
+test('Premium brief access matches the subscription status and expiry rules used by account APIs', () => {
+  const reader = read('api/reader.js');
+  assert.match(reader, /status=in\.\(active,provisional,cancelled\)/);
+  assert.match(reader, /if \(!subscription\?\.access_ends_at\) return false/);
+  assert.match(reader, /Number\.isFinite\(accessEndsAt\) && accessEndsAt > now/);
+});
