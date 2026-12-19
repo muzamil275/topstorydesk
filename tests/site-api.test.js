@@ -341,6 +341,7 @@ test('owner news update returns 404 when the requested story was not updated', a
     if (value.includes('/rest/v1/news_posts?id=eq.77')) {
       assert.equal(init.method, 'PATCH');
       assert.equal(new Headers(init.headers || {}).get('Prefer'), 'return=representation');
+      assert.equal(JSON.parse(init.body).section, 'world');
       return ok([]);
     }
     throw new Error('Unexpected request ' + value);
@@ -350,7 +351,7 @@ test('owner news update returns 404 when the requested story was not updated', a
     await handler({
       method: 'PATCH', query: { id: '77' },
       headers: { authorization: 'Bearer owner-token' },
-      body: { category: 'Pakistan', titleEn: 'Title', titleUr: 'عنوان', excerptEn: 'Summary', excerptUr: 'خلاصہ', imageUrl: '', sourceName: 'Dawn', sourceUrl: '', dailyRank: 1 }
+      body: { category: 'World', titleEn: 'Title', titleUr: 'عنوان', excerptEn: 'Summary', excerptUr: 'خلاصہ', imageUrl: '', sourceName: 'Dawn', sourceUrl: '', dailyRank: 1 }
     }, res);
     assert.equal(res.statusCode, 404);
   } finally { global.fetch = original; }
@@ -530,5 +531,42 @@ test('story HTML includes source attribution, edition navigation, related storie
     assert.match(res.body, /Next story/);
     assert.match(res.body, /Related stories/);
     assert.match(res.body, /record_news_post_view|action=view/);
+  } finally { global.fetch = original; }
+}));
+
+
+test('owner news publishing stores the explicit section derived from its category', async () => withEnv(async () => {
+  const handler = require('../api/admin/news'), original = global.fetch;
+  let inserted = null;
+  global.fetch = async (url, init = {}) => {
+    const value = String(url);
+    if (value.endsWith('/auth/v1/user')) return ok({ id: 'owner-id', email: 'owner@example.test' });
+    if (value.endsWith('/rest/v1/news_posts') && init.method === 'POST') {
+      inserted = JSON.parse(init.body);
+      return ok([{ id: 78 }]);
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler({
+      method: 'POST',
+      query: {},
+      headers: { authorization: 'Bearer owner-token' },
+      body: {
+        category: 'World',
+        titleEn: 'World headline',
+        titleUr: 'عالمی خبر',
+        excerptEn: 'World summary',
+        excerptUr: 'عالمی خلاصہ',
+        imageUrl: 'https://images.example.test/story.jpg',
+        sourceName: 'Dawn',
+        sourceUrl: 'https://dawn.com/story',
+        dailyRank: 1
+      }
+    }, res);
+    assert.equal(res.statusCode, 201);
+    assert.equal(inserted.section, 'world');
+    assert.equal(inserted.category, 'World');
   } finally { global.fetch = original; }
 }));
