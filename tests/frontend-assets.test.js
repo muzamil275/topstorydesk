@@ -420,7 +420,7 @@ test('daily publisher requires and persists an explicit validated news section',
   assert.match(cron, /const section = validNewsSection\(s\.section\)/);
   assert.match(cron, /section: s\.section/);
   assert.match(migration, /section text,/);
-  assert.match(migration, /x\.section NOT IN/);
+  assert.match(migration, /coalesce\(x\.section, ''\) NOT IN/);
   assert.match(migration, /INSERT INTO public\.news_posts \([\s\S]*?section,/);
   assert.match(migration, /SET section = CASE/);
 });
