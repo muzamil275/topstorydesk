@@ -186,5 +186,13 @@
       "source": "/story/:id",
       "destination": "/api/news?story=:id&lang=en"
     }
-  ]
+  ],
+  "schedules": {
+    "daily-news-publisher": {
+      "path": "/api/daily-news-cron",
+      "schedule": "0 19 * * *",
+      "timezone": "Asia/Karachi",
+      "requestMethod": "GET"
+    }
+  }
 }
