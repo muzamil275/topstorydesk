@@ -756,11 +756,58 @@ async function mostRead(req, res) {
   }
 }
 
+function visitorCookieSecret() {
+  const secret = process.env.VIEW_TRACKING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret || !String(secret).trim()) {
+    throw new Error('Signed reader cookies are not configured.');
+  }
+  return String(secret).trim();
+}
+
+function signVisitorCookie(visitorId) {
+  return crypto.createHmac('sha256', visitorCookieSecret()).update(visitorId).digest('hex');
+}
+
+function createSignedVisitorCookie() {
+  const visitorId = crypto.randomBytes(32).toString('base64url');
+  const signature = signVisitorCookie(visitorId);
+  return {
+    visitorId,
+    value: visitorId + '.' + signature
+  };
+}
+
+function verifySignedVisitorCookie(value) {
+  if (typeof value !== 'string') return null;
+  const parts = value.split('.');
+  if (parts.length !== 2) return null;
+
+  const [visitorId, suppliedSignature] = parts;
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(visitorId) || !/^[a-f0-9]{64}$/.test(suppliedSignature)) {
+    return null;
+  }
+
+  let expectedSignature;
+  try {
+    expectedSignature = signVisitorCookie(visitorId);
+  } catch {
+    return null;
+  }
+
+  const supplied = Buffer.from(suppliedSignature, 'hex');
+  const expected = Buffer.from(expectedSignature, 'hex');
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
+    return null;
+  }
+
+  return visitorId;
+}
+
 function cookieValue(req) {
   const cookies = String(req.headers.cookie || '').split(';');
   const item = cookies.find(value => value.trim().startsWith(COOKIE_NAME + '='));
   const value = item?.trim().slice(COOKIE_NAME.length + 1);
-  return value && /^[A-Za-z0-9_-]{40,60}$/.test(value) ? value : null;
+  return verifySignedVisitorCookie(value);
 }
 
 async function recordView(req, res) {
@@ -772,12 +819,20 @@ async function recordView(req, res) {
     res.setHeader('Retry-After', String(limit.retryAfter));
     return json(res, { error: 'Too many view requests.' }, 429);
   }
-  let visitorId = cookieValue(req);
-  if (!visitorId) {
-    visitorId = crypto.randomBytes(32).toString('base64url');
-    res.setHeader('Set-Cookie', COOKIE_NAME + '=' + visitorId + '; Max-Age=' + COOKIE_MAX_AGE + '; Path=/api/reader; HttpOnly; Secure; SameSite=Lax');
-  }
+
   try {
+    let visitorId = cookieValue(req);
+    if (!visitorId) {
+      const signedCookie = createSignedVisitorCookie();
+      visitorId = signedCookie.visitorId;
+      res.setHeader(
+        'Set-Cookie',
+        COOKIE_NAME + '=' + signedCookie.value +
+        '; Max-Age=' + COOKIE_MAX_AGE +
+        '; Path=/api/reader; HttpOnly; Secure; SameSite=Lax'
+      );
+    }
+
     const visitorHash = crypto.createHash('sha256').update(visitorId).digest('hex');
     const recorded = await recordViewWithServiceRole(storyId, visitorHash);
     return json(res, { recorded });
