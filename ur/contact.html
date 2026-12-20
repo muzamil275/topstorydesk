@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ur-PK" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>رابطہ اور معاونت | TopStoryDesk</title>
+  <meta name="description" content="TopStoryDesk کو عمومی استفسار، خبر کی اطلاع، تصحیح یا تکنیکی معاونت کے لیے پیغام بھیجیں۔">
+  <link rel="canonical" href="https://topstorydesk.tech/ur/contact">
+  <link rel="alternate" hreflang="en-PK" href="https://topstorydesk.tech/contact">
+  <link rel="alternate" hreflang="ur-PK" href="https://topstorydesk.tech/ur/contact">
+  <link rel="alternate" hreflang="x-default" href="https://topstorydesk.tech/contact">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body{direction:rtl;text-align:right;padding:28px 18px}
+    .contact-shell{max-width:760px;margin:30px auto;line-height:2}
+    .contact-panel{padding:22px;border:1px solid rgba(127,120,109,.24);border-radius:16px;background:var(--surface,#fff)}
+    .contact-form{display:grid;gap:14px}
+    .contact-form label{display:grid;gap:6px;font-weight:700}
+    .contact-form input,.contact-form select,.contact-form textarea{width:100%;min-width:0;padding:12px;border:1px solid #cfc8bc;border-radius:9px;background:transparent;color:inherit;font:inherit}
+    .contact-form textarea{min-height:150px;resize:vertical}
+    .contact-actions{display:flex;gap:12px;flex-wrap:wrap}
+    .contact-status{min-height:1.5em}
+    .contact-status[data-kind=success]{color:#147a46}
+    .contact-status[data-kind=error]{color:#a12b2b}
+    .contact-status[data-kind=loading]{opacity:.7}
+    .contact-links{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+    .contact-links a{overflow-wrap:anywhere}
+  </style>
+  <script src="/config.js"></script>
+</head>
+<body>
+  <header><a href="/ur/" class="brand">TopStoryDesk</a></header>
+  <main class="contact-shell">
+    <p class="eyebrow">قارئین کی معاونت</p>
+    <h1>رابطہ اور معاونت</h1>
+    <p>عمومی استفسار، خبر کی اطلاع، تصحیح کی درخواست یا تکنیکی معاونت کے لیے پیغام بھیجیں۔ تصحیح کے لیے خبر کا لنک بھی شامل کریں۔</p>
+    <div class="contact-links">
+      <a id="officialContactEmail" href="mailto:">آفیشل رابطہ ای میل</a>
+      <a id="officialContactWhatsApp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">واٹس ایپ معاونت</a>
+    </div>
+    <section class="contact-panel" aria-labelledby="contactHeading">
+      <h2 id="contactHeading">پیغام بھیجیں</h2>
+      <form id="contactForm" class="contact-form">
+        <label>نام<input name="name" type="text" minlength="2" maxlength="80" autocomplete="name" required></label>
+        <label>ای میل<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+        <label>موضوع
+          <select name="topic" required>
+            <option value="general">عمومی استفسار</option>
+            <option value="news-tip">خبر کی اطلاع</option>
+            <option value="correction">تصحیح کی درخواست</option>
+            <option value="support">تکنیکی معاونت</option>
+          </select>
+        </label>
+        <label>پیغام<textarea name="message" minlength="10" maxlength="5000" required></textarea></label>
+        <div class="contact-actions"><button class="primary" type="submit">پیغام بھیجیں</button><a href="/ur/">TopStoryDesk پر واپس جائیں</a></div>
+        <p id="contactStatus" class="contact-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <p><small>آپ کا پیغام ویب سائٹ پر شائع نہیں کیا جائے گا؛ اسے صرف ترتیب شدہ رابطہ ای میل پر بھیجا جائے گا۔</small></p>
+  </main>
+  <script src="/contact-page.js" defer></script>
+</body>
+</html>
