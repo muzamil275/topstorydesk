@@ -630,3 +630,11 @@ test('homepage loads reader features once before workspace bootstrap', () => {
   assert.equal(html.split(readerScript).length - 1, 1);
   assert.ok(html.indexOf(readerScript) < html.indexOf('<script src="workspace-fixes.js'));
 });
+
+test('homepage support and Premium preview clicks have one overlay owner', () => {
+  const app = read('app.js');
+  const workspace = read('workspace-fixes.js');
+  assert.match(app, /target\.closest\('\[data-action="open-support"\], #premium-anchor \.primary'\)\)return/);
+  assert.match(workspace, /target\.closest\('\[data-action="open-support"\]'\)/);
+  assert.match(workspace, /target\.closest\('#premium-anchor \.primary'\)/);
+});
