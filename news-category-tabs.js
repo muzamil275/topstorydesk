@@ -82,7 +82,7 @@ function syncNavigation(){
   const section=sectionFor(item),pager=q('#'+item.pager);
   if(pager&&section==='latest'){pager.innerHTML='';pager.hidden=true;}
   const categoryDate=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));
-  if(categoryDate)categoryDate.style.setProperty('display',activeGrid().id===item.id&&section!=='latest'&&section!=='archive'?'':'none','important');
+  if(categoryDate)categoryDate.style.setProperty('display',activeGrid().id===item.id&&section!=='latest'?'':'none','important');
  });
  document.querySelectorAll('.date-search-controls').forEach(el=>{
   const isPremium=el.id==='pnwPremiumDateSearch';
@@ -208,7 +208,7 @@ function makeCategoryDateControls(item){
  const grid=q(item.grid);if(!grid)return;
  const id='pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium');if(q('#'+id))return;
  const wrap=document.createElement('div');wrap.id=id;wrap.className='category-date-search';
- const dateLabel=ur()?'اس زمرے کی تاریخ منتخب کریں':'Search this category by date';
+ const dateLabel=ur()?'اس حصے کی تاریخ منتخب کریں':'Search this section by date';
  const searchLabel=ur()?'تلاش':'Search';const clearLabel=ur()?'تاریخ ہٹائیں':'Clear date';
  wrap.innerHTML='<label>'+dateLabel+'<input type="date" min="'+MIN_CATEGORY_DATE+'" max="'+karachiToday()+'"></label><button type="button" class="secondary" data-category-date-search>'+searchLabel+'</button><button type="button" class="text-button" data-category-date-clear>'+clearLabel+'</button>';
  grid.parentNode.insertBefore(wrap,grid);const input=wrap.querySelector('input');input.addEventListener('focus',()=>{input.max=karachiToday()});
