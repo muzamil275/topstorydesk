@@ -11,6 +11,11 @@
   },
   "redirects": [
     {
+      "source": "/authors.html",
+      "destination": "/authors",
+      "statusCode": 301
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -19,7 +24,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/:path*",
@@ -30,7 +35,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/:path*",
@@ -41,7 +46,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/:path*",
@@ -52,7 +57,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/:path*",
@@ -63,7 +68,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     }
   ],
   "headers": [
@@ -131,6 +136,10 @@
   ],
   "rewrites": [
     {
+      "source": "/authors",
+      "destination": "/authors.html"
+    },
+    {
       "source": "/ur/data",
       "destination": "/data.html"
     },
@@ -187,12 +196,10 @@
       "destination": "/api/news?story=:id&lang=en"
     }
   ],
-  "schedules": {
-    "daily-news-publisher": {
+  "crons": [
+    {
       "path": "/api/daily-news-cron",
-      "schedule": "0 19 * * *",
-      "timezone": "Asia/Karachi",
-      "requestMethod": "GET"
+      "schedule": "0 14 * * *"
     }
-  }
+  ]
 }
