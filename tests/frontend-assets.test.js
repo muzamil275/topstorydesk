@@ -638,3 +638,8 @@ test('homepage support and Premium preview clicks have one overlay owner', () =>
   assert.match(workspace, /target\.closest\('\[data-action="open-support"\]'\)/);
   assert.match(workspace, /target\.closest\('#premium-anchor \.primary'\)/);
 });
+
+test('logged-out Premium management clicks open account sign-in first', () => {
+  const premium = read('premium-mobile-fixes.js');
+  assert.match(premium, /if \(!localStorage\.getItem\('pnw_token'\)\)\s*\{\s*qs\('#accountButton'\)\?\.click\(\)/);
+});
