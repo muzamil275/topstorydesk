@@ -432,3 +432,89 @@ test('owner news administration persists section instead of relying on the datab
   assert.match(admin, /section:requestedSection\|\|sectionForCategory\(category\)/);
   assert.match(admin, /section:f\.section,category:f\.category/);
 });
+
+
+test('view recording is server-only and cannot be called by anonymous or authenticated clients', () => {
+  const api = read('api/reader.js');
+  const migration = read('database/20261220_secure_view_tracking_and_delivery_privileges.sql');
+  assert.match(api, /function serviceRoleDatabaseConfig/);
+  assert.match(api, /async function recordViewWithServiceRole/);
+  assert.match(api, /recordViewWithServiceRole\(storyId, visitorHash\)/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.record_news_post_view\(bigint, text\)[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.record_news_post_view\(bigint, text\)[\s\S]*TO service_role/);
+});
+
+test('daily newsletter sends the verified bilingual edition with signed unsubscribe and delivery deduplication', () => {
+  const cron = read('api/daily-news-cron.mjs');
+  const delivery = read('lib/newsletter-delivery.js');
+  const token = read('lib/newsletter-unsubscribe-token.js');
+  const newsletter = read('lib/newsletter.js');
+  assert.match(cron, /sendDailyBriefing\(date\)/);
+  assert.match(delivery, /fetchDailyEdition/);
+  assert.match(delivery, /fetchActiveSubscribers/);
+  assert.match(delivery, /claimDelivery/);
+  assert.match(delivery, /newsletter_delivery_log\?on_conflict=subscriber_id,edition_date/);
+  assert.match(delivery, /buildDailyBriefingHtml/);
+  assert.match(delivery, /createDailyUnsubscribeToken/);
+  assert.match(token, /crypto\.timingSafeEqual/);
+  assert.match(newsletter, /verifyDailyUnsubscribeToken/);
+  assert.match(newsletter, /You have been unsubscribed\./);
+});
+
+test('story pages expose a visible alternate-language link, exact publishing time and linked data visual module', () => {
+  const news = read('api/news.js');
+  const visualRenderer = read('story-data-visuals.js');
+  assert.match(news, /const languageSwitch/);
+  assert.match(news, /hreflang="en-PK"/);
+  assert.match(news, /hreflang="ur-PK"/);
+  assert.match(news, /post\.created_at/);
+  assert.match(news, /publishedDisplay/);
+  assert.match(news, /story-data-visuals\.js/);
+  assert.match(news, /dataVisualSection/);
+  assert.match(visualRenderer, /renderBarChart/);
+  assert.match(visualRenderer, /renderLineChart/);
+  assert.match(visualRenderer, /renderPieChart/);
+  assert.match(visualRenderer, /noopener noreferrer/);
+});
+
+test('owner-only content publishing has independent author Premium and data-visual handlers', () => {
+  const api = read('api/reader.js');
+  assert.match(api, /async function saveAuthorProfile/);
+  assert.match(api, /async function savePremiumBrief/);
+  assert.match(api, /async function saveDataVisual/);
+  assert.match(api, /'author-save': \{ method: 'PUT', handler: saveAuthorProfile \}/);
+  assert.match(api, /'premium-brief-save': \{ method: 'PUT', handler: savePremiumBrief \}/);
+  assert.match(api, /'data-visual-save': \{ method: 'PUT', handler: saveDataVisual \}/);
+  assert.match(api, /A public author profile requires approved English and Urdu names/);
+  assert.match(api, /A published data visual requires English and Urdu descriptions/);
+});
+
+test('privacy editorial and newsletter pages have clean bilingual routes and accurate newsletter disclosures', () => {
+  const config = JSON.parse(read('vercel.json'));
+  const sources = new Set(config.rewrites.map(route => route.source));
+  for (const route of ['/privacy', '/editorial-policy', '/newsletter', '/ur/privacy', '/ur/editorial-policy', '/ur/newsletter', '/authors']) {
+    assert.ok(sources.has(route), 'missing route: ' + route);
+  }
+  const redirects = new Set(config.redirects.map(route => route.source));
+  for (const route of ['/privacy.html', '/editorial-policy.html', '/newsletter.html', '/authors.html']) {
+    assert.ok(redirects.has(route), 'missing clean URL redirect: ' + route);
+  }
+  assert.match(read('privacy.html'), /Newsletter sign-up is active/);
+  assert.match(read('privacy.html'), /Resend processes newsletter addresses/);
+  assert.match(read('trust-pages.js'), /function translatePrivacyPage/);
+  assert.match(read('trust-pages.js'), /function translateEditorialPolicyPage/);
+  assert.match(read('trust-pages.js'), /function translateNewsletterPage/);
+  assert.match(read('api/sitemap.js'), /\['\/privacy', '\/ur\/privacy'\]/);
+  assert.match(read('api/sitemap.js'), /\['\/editorial-policy', '\/ur\/editorial-policy'\]/);
+  assert.match(read('api/sitemap.js'), /\['\/newsletter', '\/ur\/newsletter'\]/);
+});
+
+test('newsletter delivery and owner publishing modules stay within the serverless route limit', () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? walk(full) : entry.isFile() && /\.(?:js|mjs)$/.test(entry.name) ? [full] : [];
+  });
+  const count = walk(path.join(root, 'api')).length;
+  assert.equal(count, 12);
+  assert.ok(count <= 12);
+});
