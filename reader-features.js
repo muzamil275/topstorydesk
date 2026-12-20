@@ -124,7 +124,10 @@
 
   function validMostReadPayload(data, period = state.period) {
     return Boolean(data && typeof data === 'object' && !Array.isArray(data) &&
-      data.period === period && Array.isArray(data.stories));
+      data.period === period && Array.isArray(data.stories) &&
+      data.stories.every(story => story && typeof story === 'object' && !Array.isArray(story) &&
+        story.id !== undefined && story.id !== null &&
+        (typeof story.title_en === 'string' || typeof story.title_ur === 'string')));
   }
 
   function renderMostRead(data) {
