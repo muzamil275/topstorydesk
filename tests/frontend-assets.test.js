@@ -715,3 +715,12 @@ test('example environment configuration points to the TopStoryDesk production or
   assert.match(read('.env.example'), /^FRONTEND_ORIGIN=https:\/\/topstorydesk\.tech$/m);
   assert.doesNotMatch(read('.env.example'), /punjabi-news-workspace\.vercel\.app/);
 });
+
+
+test('Most Read rejects malformed success payloads and invalid cached snapshots', () => {
+  const reader = read('reader-features.js');
+  assert.match(reader, /function validMostReadPayload\(data, period = state\.period\)/);
+  assert.match(reader, /if \(!validMostReadPayload\(data\)\) throw new Error/);
+  assert.match(reader, /if \(validMostReadPayload\(cached\) && cached\.stories\.length\)/);
+  assert.match(reader, /Most Read is temporarily unavailable/);
+});
