@@ -575,3 +575,30 @@ test('data contact and terms pages have clean bilingual canonical routes', () =>
   assert.match(read('data-page.js'), /TopStoryDesk کی آخری جانچ: 20 دسمبر 2026/);
   assert.match(read('terms-page.js'), /querySelectorAll\('p:not\(\.eyebrow\)'\)/);
 });
+
+
+test('static bilingual pages expose a visible language switch in both directions', () => {
+  const pages = [
+    ['privacy.html', 'ur/privacy.html', '/ur/privacy', '/privacy'],
+    ['editorial-policy.html', 'ur/editorial-policy.html', '/ur/editorial-policy', '/editorial-policy'],
+    ['newsletter.html', 'ur/newsletter.html', '/ur/newsletter', '/newsletter'],
+    ['authors.html', 'ur/authors.html', '/ur/authors', '/authors'],
+    ['data.html', 'ur/data.html', '/ur/data', '/data'],
+    ['contact.html', 'ur/contact.html', '/ur/contact', '/contact'],
+    ['terms.html', 'ur/terms.html', '/ur/terms', '/terms']
+  ];
+
+  pages.forEach(([englishFile, urduFile, urduPath, englishPath]) => {
+    assert.match(read(englishFile), new RegExp('aria-label="Language"[\\s\\S]*href="' + urduPath.replaceAll('/', '\\/') + '"'));
+    assert.match(read(urduFile), new RegExp('aria-label="زبان"[\\s\\S]*href="' + englishPath.replaceAll('/', '\\/') + '"'));
+  });
+});
+
+test('reader visitor identity cookies are cryptographically signed and verified', () => {
+  const api = read('api/reader.js');
+  assert.match(api, /function visitorCookieSecret/);
+  assert.match(api, /function createSignedVisitorCookie/);
+  assert.match(api, /function verifySignedVisitorCookie/);
+  assert.match(api, /crypto\.timingSafeEqual/);
+  assert.match(api, /visitorHash = crypto\.createHash\('sha256'\)/);
+});
