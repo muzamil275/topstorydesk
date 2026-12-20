@@ -275,6 +275,10 @@
     document.dispatchEvent(new CustomEvent('pnw:date-search-controls-ready'));
   });
 
+  function categoryTabsOwnEditionRouting() {
+    return window.__PNW_CATEGORY_TABS_INITIALIZED === true;
+  }
+
   function init() {
     const run = () => setTimeout(() => {
       setup();
@@ -285,6 +289,7 @@
       if (basicInput) basicInput.value = requestedDate;
       if (premiumInput) premiumInput.value = requestedDate;
       localStorage.setItem('pnw_selected_news_date', requestedDate);
+      if (categoryTabsOwnEditionRouting()) return;
       if (document.body?.dataset.mode === 'premium') {
         window.dispatchEvent(new CustomEvent('pnw:premium-date-search', { detail: { date: requestedDate } }));
       } else {
@@ -295,6 +300,7 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
     else run();
     window.addEventListener('popstate', () => {
+      if (categoryTabsOwnEditionRouting()) return;
       const requestedDate = new URLSearchParams(location.search).get('date') || '';
       if (validCalendarDate(requestedDate) && requestedDate >= MIN_EDITION_DATE && requestedDate <= pakistanToday()) {
         localStorage.setItem('pnw_selected_news_date', requestedDate);
