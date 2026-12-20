@@ -9,9 +9,9 @@ function request(method, query = {}, body = {}, headers = {}) {
   return { method, query, body, headers: { 'x-real-ip': 'reader-test-' + Math.random(), 'user-agent': 'Mozilla/5.0', ...headers } };
 }
 function withEnv(callback) {
-  const names = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'OWNER_EMAIL'];
+  const names = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'OWNER_EMAIL'];
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
-  Object.assign(process.env, { SUPABASE_URL: 'https://reader-test.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', OWNER_EMAIL: 'owner@example.test' });
+  Object.assign(process.env, { SUPABASE_URL: 'https://reader-test.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key', OWNER_EMAIL: 'owner@example.test' });
   return Promise.resolve().then(callback).finally(() => names.forEach(name => previous[name] === undefined ? delete process.env[name] : process.env[name] = previous[name]));
 }
 const ok = data => new Response(JSON.stringify(data), { status: 200 });
@@ -126,6 +126,8 @@ test('view tracking uses HttpOnly cookie, SHA-256 hash and existing RPC paramete
   const handler = require('../api/reader'), original = global.fetch, payloads = [];
   global.fetch = async (url, init = {}) => {
     assert.match(String(url), /rpc\/record_news_post_view$/);
+    assert.equal(init.headers.apikey, 'test-service-role-key');
+    assert.equal(init.headers.Authorization, 'Bearer test-service-role-key');
     payloads.push(JSON.parse(init.body));
     return ok(payloads.length === 1);
   };
