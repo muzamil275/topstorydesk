@@ -20,7 +20,24 @@ function normalizeImages(posts) {
   });
 }
 
-async function fetchEditionPosts(date) {
+async function dedupeEditionPosts(rows) {
+  if (!Array.isArray(rows)) return rows;
+  const seen = new Set();
+  return rows.filter(row => {
+    const headline = String(row?.title_en || row?.title_ur || '')
+      .normalize('NFKC')
+      .toLocaleLowerCase()
+      .replace(/[^\\p{L}\\p{N}]+/gu, '');
+    const key = headline
+      ? String(row?.published_on || '') + '|' + headline
+      : String(row?.id || '');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function fetchEditionPosts(date) {
   const fields = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
   const query = select => `news_posts?published_on=eq.${encodeURIComponent(date)}&is_published=eq.true&daily_rank=gte.1&daily_rank=lte.5&select=${select}&order=daily_rank.asc&limit=5`;
   let response = await supabaseFetch(query(`${fields},news_post_tags(news_tags(slug,label_en,label_ur))`));
@@ -30,7 +47,7 @@ async function fetchEditionPosts(date) {
     response = await supabaseFetch(query(fields));
     data = await dbJson(response);
   }
-  return { response, data };
+  return { response, data: dedupeEditionPosts(data) };
 }
 
 
