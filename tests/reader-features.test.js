@@ -458,3 +458,42 @@ test('owner data visual publishing validates source, bilingual descriptions and 
     global.fetch = original;
   }
 }));
+
+
+test('owner can assign a story only to a published author profile', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  let updatePayload = null;
+
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) {
+      return ok({ id: 'owner-id', email: 'owner@example.test' });
+    }
+    if (target.includes('/news_posts?id=eq.44')) {
+      return ok([{ id: '44' }]);
+    }
+    if (target.includes('/authors?id=eq.11111111-1111-4111-8111-111111111111')) {
+      return ok([{ id: '11111111-1111-4111-8111-111111111111' }]);
+    }
+    if (target.includes('/news_posts?id=eq.44') && init.method === 'PATCH') {
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      updatePayload = JSON.parse(init.body);
+      return ok([{ id: '44', author_id: updatePayload.author_id }]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+
+  try {
+    const res = responseHarness();
+    await handler(request('PUT', { action: 'story-author-assign' }, {
+      post_id: '44',
+      author_id: '11111111-1111-4111-8111-111111111111'
+    }, { authorization: 'Bearer owner-token' }), res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(updatePayload.author_id, '11111111-1111-4111-8111-111111111111');
+  } finally {
+    global.fetch = original;
+  }
+}));
