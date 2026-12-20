@@ -445,6 +445,16 @@ test('24-hour Popular News does not present an older weekly snapshot as current'
 }));
 
 
+test('category pagination rejects malformed, fractional, zero, and out-of-range page values', async () => withEnv(async () => {
+  const handler = require('../api/news');
+  const invalidPages = ['0', '-1', '1abc', '1.5', '10001', '999999999999999999999999'];
+  for (const page of invalidPages) {
+    const res = responseHarness();
+    await handler(request({ section: 'pakistan', page, lang: 'en' }), res);
+    assert.equal(res.statusCode, 400, 'Expected page=' + page + ' to be rejected.');
+  }
+}));
+
 test('category section API returns a paginated published feed with generated image fallback', async () => withEnv(async () => {
   const handler = require('../api/news'), original = global.fetch;
   const posts = Array.from({ length: 10 }, (_, index) => ({ ...story(500 + index, '2026-12-13'), section: 'pakistan', daily_rank: 6 + index, image_url: null }));
