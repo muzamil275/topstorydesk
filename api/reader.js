@@ -23,6 +23,350 @@ async function dbRequest(path, init = {}) {
   return data;
 }
 
+function serviceRoleDatabaseConfig() {
+  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!baseUrl || !serviceKey) {
+    throw new Error('Server-side Supabase access is not configured.');
+  }
+  return { baseUrl, serviceKey };
+}
+
+async function recordViewWithServiceRole(storyId, visitorHash) {
+  const config = serviceRoleDatabaseConfig();
+  const response = await fetch(config.baseUrl + '/rest/v1/rpc/record_news_post_view', {
+    method: 'POST',
+    headers: {
+      apikey: config.serviceKey,
+      Authorization: 'Bearer ' + config.serviceKey,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      p_post_id: storyId,
+      p_visitor_hash: visitorHash
+    }),
+    signal: AbortSignal.timeout(10000)
+  });
+
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(result?.message || 'View recording failed.');
+    error.status = response.status;
+    throw error;
+  }
+
+  return result === true;
+}
+
+async function writeServiceRoleDatabase(path, method, payload, prefer = 'return=representation') {
+  const config = serviceRoleDatabaseConfig();
+  const response = await fetch(config.baseUrl + '/rest/v1/' + path, {
+    method,
+    headers: {
+      apikey: config.serviceKey,
+      Authorization: 'Bearer ' + config.serviceKey,
+      'Content-Type': 'application/json',
+      Prefer: prefer
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(12000)
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(data?.message || data?.hint || 'Content could not be saved.');
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
+}
+
+async function requireContentOwner(req, res) {
+  let user;
+  try {
+    user = await requireUser(req, res);
+  } catch {
+    json(res, { error: 'Owner verification is temporarily unavailable.' }, 503);
+    return null;
+  }
+
+  if (!user) return null;
+  if (!isOwner(user)) {
+    json(res, { error: 'Owner access required.' }, 403);
+    return null;
+  }
+
+  return user;
+}
+
+function validHttpsContentUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function cleanContentText(value, maximumLength) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/\u0000/g, '').trim().slice(0, maximumLength);
+}
+
+function validContentDate(value) {
+  if (value === null || value === undefined || value === '') return true;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00.000Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validVisualData(value) {
+  if (!value || typeof value !== 'object') return false;
+  if (!Array.isArray(value) && Object.keys(value).length === 0) return false;
+
+  try {
+    return JSON.stringify(value).length <= 100000;
+  } catch {
+    return false;
+  }
+}
+
+async function saveAuthorProfile(req, res) {
+  const user = await requireContentOwner(req, res);
+  if (!user) return;
+
+  const body = req.body || {};
+  const slug = cleanContentText(body.slug, 80).toLowerCase();
+  const nameEn = cleanContentText(body.name_en, 140);
+  const nameUr = cleanContentText(body.name_ur, 140);
+  const roleEn = cleanContentText(body.role_en, 140);
+  const roleUr = cleanContentText(body.role_ur, 140);
+  const bioEn = cleanContentText(body.bio_en, 1600);
+  const bioUr = cleanContentText(body.bio_ur, 1600);
+  const photoUrl = body.photo_url ? validHttpsContentUrl(body.photo_url) : null;
+  if (typeof body.is_published !== 'boolean') {
+    return json(res, { error: 'Choose whether the author profile should be published or kept as a draft.' }, 422);
+  }
+  const isPublished = body.is_published;
+
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return json(res, { error: 'Provide a valid lowercase author slug.' }, 422);
+  }
+
+  if (!nameEn || !roleEn || (body.photo_url && !photoUrl)) {
+    return json(res, { error: 'Provide an English name, role and a valid HTTPS photo URL.' }, 422);
+  }
+
+  if (isPublished && (!nameUr || !roleUr || !bioEn || !bioUr || !photoUrl)) {
+    return json(res, { error: 'A public author profile requires approved English and Urdu names, roles, biographies and a verified HTTPS profile photograph.' }, 422);
+  }
+
+  try {
+    const rows = await writeServiceRoleDatabase(
+      'authors?on_conflict=slug',
+      'POST',
+      [{
+        slug,
+        name_en: nameEn,
+        name_ur: nameUr || null,
+        role_en: roleEn,
+        role_ur: roleUr || null,
+        bio_en: bioEn || null,
+        bio_ur: bioUr || null,
+        photo_url: photoUrl,
+        is_published: isPublished
+      }],
+      'resolution=merge-duplicates,return=representation'
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      throw new Error('The author profile was not returned after saving.');
+    }
+
+    return json(res, { ok: true, author: rows[0] });
+  } catch {
+    return json(res, { error: 'The author profile could not be saved.' }, 503);
+  }
+}
+
+async function assignStoryAuthor(req, res) {
+  const user = await requireContentOwner(req, res);
+  if (!user) return;
+
+  const body = req.body || {};
+  const storyId = String(body.post_id || '');
+  const authorId = body.author_id === null ? null : String(body.author_id || '');
+
+  if (!validStoryId(storyId)) {
+    return json(res, { error: 'Provide a valid published story ID.' }, 422);
+  }
+
+  if (authorId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(authorId)) {
+    return json(res, { error: 'Provide a valid approved author profile ID.' }, 422);
+  }
+
+  try {
+    const stories = await dbRequest(
+      'news_posts?id=eq.' + encodeURIComponent(storyId) + '&is_published=eq.true&select=id&limit=1'
+    );
+    if (!Array.isArray(stories) || stories.length !== 1) {
+      return json(res, { error: 'The selected published story does not exist.' }, 404);
+    }
+
+    if (authorId) {
+      const authors = await dbRequest(
+        'authors?id=eq.' + encodeURIComponent(authorId) + '&is_published=eq.true&select=id&limit=1'
+      );
+      if (!Array.isArray(authors) || authors.length !== 1) {
+        return json(res, { error: 'Only a published and approved author can be assigned to a story.' }, 422);
+      }
+    }
+
+    const rows = await writeServiceRoleDatabase(
+      'news_posts?id=eq.' + encodeURIComponent(storyId),
+      'PATCH',
+      {
+        author_id: authorId,
+        updated_at: new Date().toISOString()
+      }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      throw new Error('The story-author relationship was not returned after saving.');
+    }
+
+    return json(res, { ok: true, story: rows[0] });
+  } catch {
+    return json(res, { error: 'The story author could not be updated.' }, 503);
+  }
+}
+
+async function savePremiumBrief(req, res) {
+  const user = await requireContentOwner(req, res);
+  if (!user) return;
+
+  const body = req.body || {};
+  const storyId = String(body.post_id || '');
+  const deepBriefEn = cleanContentText(body.deep_brief_en, 12000);
+  const deepBriefUr = cleanContentText(body.deep_brief_ur, 12000);
+  const sourceContextEn = cleanContentText(body.source_context_en, 8000);
+  const sourceContextUr = cleanContentText(body.source_context_ur, 8000);
+
+  if (!validStoryId(storyId) || !deepBriefEn || !deepBriefUr || !sourceContextEn || !sourceContextUr) {
+    return json(res, { error: 'A published story ID, bilingual Deep Briefs and bilingual Source Context are required.' }, 422);
+  }
+
+  try {
+    const published = await dbRequest(
+      'news_posts?id=eq.' + encodeURIComponent(storyId) + '&is_published=eq.true&select=id&limit=1'
+    );
+    if (!Array.isArray(published) || published.length !== 1) {
+      return json(res, { error: 'The selected published story does not exist.' }, 404);
+    }
+
+    const rows = await writeServiceRoleDatabase(
+      'news_premium_briefs?on_conflict=post_id',
+      'POST',
+      [{
+        post_id: storyId,
+        deep_brief_en: deepBriefEn,
+        deep_brief_ur: deepBriefUr,
+        source_context_en: sourceContextEn || null,
+        source_context_ur: sourceContextUr || null,
+        priority_layout: body.priority_layout === true,
+        updated_at: new Date().toISOString()
+      }],
+      'resolution=merge-duplicates,return=representation'
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      throw new Error('The Premium brief was not returned after saving.');
+    }
+
+    return json(res, { ok: true, brief: rows[0] });
+  } catch {
+    return json(res, { error: 'The Premium brief could not be saved.' }, 503);
+  }
+}
+
+async function saveDataVisual(req, res) {
+  const user = await requireContentOwner(req, res);
+  if (!user) return;
+
+  const body = req.body || {};
+  const storyId = String(body.post_id || '');
+  const slug = cleanContentText(body.slug, 100).toLowerCase();
+  const titleEn = cleanContentText(body.title_en, 180);
+  const titleUr = cleanContentText(body.title_ur, 180);
+  const descriptionEn = cleanContentText(body.description_en, 1200);
+  const descriptionUr = cleanContentText(body.description_ur, 1200);
+  const sourceName = cleanContentText(body.source_name, 120);
+  const sourceUrl = validHttpsContentUrl(body.source_url);
+  const chartType = String(body.chart_type || '');
+  const validChartTypes = new Set(['bar', 'line', 'pie', 'table', 'infographic']);
+  const hasStructuredData = validVisualData(body.data);
+  const releasedAt = body.released_at === undefined || body.released_at === null || body.released_at === ''
+    ? null
+    : body.released_at;
+  if (typeof body.is_published !== 'boolean') {
+    return json(res, { error: 'Choose whether the data visual should be published or kept as a draft.' }, 422);
+  }
+
+  if (!validStoryId(storyId) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return json(res, { error: 'Provide a valid published story ID and data visual slug.' }, 422);
+  }
+
+  if (!titleEn || !titleUr || !sourceName || !sourceUrl || !validChartTypes.has(chartType) || !hasStructuredData || !validContentDate(releasedAt)) {
+    return json(res, { error: 'Provide bilingual titles, an HTTPS source, a supported chart type and structured data.' }, 422);
+  }
+
+  if (body.is_published === true && (!descriptionEn || !descriptionUr)) {
+    return json(res, { error: 'A published data visual requires English and Urdu descriptions.' }, 422);
+  }
+
+  try {
+    const published = await dbRequest(
+      'news_posts?id=eq.' + encodeURIComponent(storyId) + '&is_published=eq.true&select=id&limit=1'
+    );
+    if (!Array.isArray(published) || published.length !== 1) {
+      return json(res, { error: 'The selected published story does not exist.' }, 404);
+    }
+
+    const rows = await writeServiceRoleDatabase(
+      'news_data_visuals?on_conflict=slug',
+      'POST',
+      [{
+        post_id: storyId,
+        slug,
+        title_en: titleEn,
+        title_ur: titleUr,
+        description_en: descriptionEn || null,
+        description_ur: descriptionUr || null,
+        chart_type: chartType,
+        data: body.data,
+        source_name: sourceName,
+        source_url: sourceUrl,
+        reporting_period: cleanContentText(body.reporting_period, 120) || null,
+        units: cleanContentText(body.units, 80) || null,
+        released_at: releasedAt,
+        last_checked_at: new Date().toISOString(),
+        is_published: body.is_published === true,
+        updated_at: new Date().toISOString()
+      }],
+      'resolution=merge-duplicates,return=representation'
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      throw new Error('The data visual was not returned after saving.');
+    }
+
+    return json(res, { ok: true, visual: rows[0] });
+  } catch {
+    return json(res, { error: 'The data visual could not be saved.' }, 503);
+  }
+}
+
 function mapStory(row) {
   const {
     post_id: postId,
@@ -412,11 +756,58 @@ async function mostRead(req, res) {
   }
 }
 
+function visitorCookieSecret() {
+  const secret = process.env.VIEW_TRACKING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret || !String(secret).trim()) {
+    throw new Error('Signed reader cookies are not configured.');
+  }
+  return String(secret).trim();
+}
+
+function signVisitorCookie(visitorId) {
+  return crypto.createHmac('sha256', visitorCookieSecret()).update(visitorId).digest('hex');
+}
+
+function createSignedVisitorCookie() {
+  const visitorId = crypto.randomBytes(32).toString('base64url');
+  const signature = signVisitorCookie(visitorId);
+  return {
+    visitorId,
+    value: visitorId + '.' + signature
+  };
+}
+
+function verifySignedVisitorCookie(value) {
+  if (typeof value !== 'string') return null;
+  const parts = value.split('.');
+  if (parts.length !== 2) return null;
+
+  const [visitorId, suppliedSignature] = parts;
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(visitorId) || !/^[a-f0-9]{64}$/.test(suppliedSignature)) {
+    return null;
+  }
+
+  let expectedSignature;
+  try {
+    expectedSignature = signVisitorCookie(visitorId);
+  } catch {
+    return null;
+  }
+
+  const supplied = Buffer.from(suppliedSignature, 'hex');
+  const expected = Buffer.from(expectedSignature, 'hex');
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
+    return null;
+  }
+
+  return visitorId;
+}
+
 function cookieValue(req) {
   const cookies = String(req.headers.cookie || '').split(';');
   const item = cookies.find(value => value.trim().startsWith(COOKIE_NAME + '='));
   const value = item?.trim().slice(COOKIE_NAME.length + 1);
-  return value && /^[A-Za-z0-9_-]{40,60}$/.test(value) ? value : null;
+  return verifySignedVisitorCookie(value);
 }
 
 async function recordView(req, res) {
@@ -428,18 +819,23 @@ async function recordView(req, res) {
     res.setHeader('Retry-After', String(limit.retryAfter));
     return json(res, { error: 'Too many view requests.' }, 429);
   }
-  let visitorId = cookieValue(req);
-  if (!visitorId) {
-    visitorId = crypto.randomBytes(32).toString('base64url');
-    res.setHeader('Set-Cookie', COOKIE_NAME + '=' + visitorId + '; Max-Age=' + COOKIE_MAX_AGE + '; Path=/api/reader; HttpOnly; Secure; SameSite=Lax');
-  }
+
   try {
+    let visitorId = cookieValue(req);
+    if (!visitorId) {
+      const signedCookie = createSignedVisitorCookie();
+      visitorId = signedCookie.visitorId;
+      res.setHeader(
+        'Set-Cookie',
+        COOKIE_NAME + '=' + signedCookie.value +
+        '; Max-Age=' + COOKIE_MAX_AGE +
+        '; Path=/api/reader; HttpOnly; Secure; SameSite=Lax'
+      );
+    }
+
     const visitorHash = crypto.createHash('sha256').update(visitorId).digest('hex');
-    const recorded = await dbRequest('rpc/record_news_post_view', {
-      method: 'POST',
-      body: JSON.stringify({ p_post_id: storyId, p_visitor_hash: visitorHash })
-    });
-    return json(res, { recorded: recorded === true });
+    const recorded = await recordViewWithServiceRole(storyId, visitorHash);
+    return json(res, { recorded });
   } catch {
     return json(res, { error: 'View collection is temporarily unavailable.' }, 503);
   }
@@ -541,6 +937,10 @@ module.exports = async (req, res) => {
     'most-read': { method: 'GET', handler: mostRead },
     view: { method: 'POST', handler: recordView },
     tags: { method: 'PUT', handler: saveTags },
+    'author-save': { method: 'PUT', handler: saveAuthorProfile },
+    'story-author-assign': { method: 'PUT', handler: assignStoryAuthor },
+    'premium-brief-save': { method: 'PUT', handler: savePremiumBrief },
+    'data-visual-save': { method: 'PUT', handler: saveDataVisual },
     newsletter: { method: 'POST', handler: newsletterHandler },
     contact: { method: 'POST', handler: contactHandler }
   };

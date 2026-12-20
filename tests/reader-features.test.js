@@ -9,9 +9,9 @@ function request(method, query = {}, body = {}, headers = {}) {
   return { method, query, body, headers: { 'x-real-ip': 'reader-test-' + Math.random(), 'user-agent': 'Mozilla/5.0', ...headers } };
 }
 function withEnv(callback) {
-  const names = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'OWNER_EMAIL'];
+  const names = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'OWNER_EMAIL'];
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
-  Object.assign(process.env, { SUPABASE_URL: 'https://reader-test.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', OWNER_EMAIL: 'owner@example.test' });
+  Object.assign(process.env, { SUPABASE_URL: 'https://reader-test.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key', SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key', OWNER_EMAIL: 'owner@example.test' });
   return Promise.resolve().then(callback).finally(() => names.forEach(name => previous[name] === undefined ? delete process.env[name] : process.env[name] = previous[name]));
 }
 const ok = data => new Response(JSON.stringify(data), { status: 200 });
@@ -126,6 +126,8 @@ test('view tracking uses HttpOnly cookie, SHA-256 hash and existing RPC paramete
   const handler = require('../api/reader'), original = global.fetch, payloads = [];
   global.fetch = async (url, init = {}) => {
     assert.match(String(url), /rpc\/record_news_post_view$/);
+    assert.equal(init.headers.apikey, 'test-service-role-key');
+    assert.equal(init.headers.Authorization, 'Bearer test-service-role-key');
     payloads.push(JSON.parse(init.body));
     return ok(payloads.length === 1);
   };
@@ -135,6 +137,8 @@ test('view tracking uses HttpOnly cookie, SHA-256 hash and existing RPC paramete
     assert.match(first.headers['set-cookie'], /HttpOnly/);
     assert.match(first.headers['set-cookie'], /SameSite=Lax/);
     const cookie = first.headers['set-cookie'].split(';')[0];
+    assert.match(cookie.split('=')[1], /^[A-Za-z0-9_-]{40,60}\.[a-f0-9]{64}$/);
+
     const second = responseHarness();
     await handler(request('POST', { action: 'view' }, { storyId: '44' }, { cookie }), second);
     assert.deepEqual(payloads[0], payloads[1]);
@@ -142,6 +146,16 @@ test('view tracking uses HttpOnly cookie, SHA-256 hash and existing RPC paramete
     assert.match(payloads[0].p_visitor_hash, /^[a-f0-9]{64}$/);
     assert.equal(JSON.stringify(payloads[0]).includes(cookie.split('=')[1]), false);
     assert.equal(JSON.parse(second.body).recorded, false);
+
+    const signedValue = cookie.split('=')[1];
+    const tamperedValue = signedValue.replace(/[a-f0-9]$/, last => last === '0' ? '1' : '0');
+    const third = responseHarness();
+    await handler(
+      request('POST', { action: 'view' }, { storyId: '44' }, { cookie: 'topstorydesk_reader=' + tamperedValue }),
+      third
+    );
+    assert.notDeepEqual(payloads[0], payloads[2]);
+    assert.match(third.headers['set-cookie'], /HttpOnly/);
   } finally { global.fetch = original; }
 }));
 
@@ -307,4 +321,191 @@ test('search returns all results within the bounded 100-story result window', as
     assert.equal(data.total, 60);
     assert.equal(data.stories.length, 60);
   } finally { global.fetch = original; }
+}));
+
+
+test('owner author publishing requires bilingual approved content and a verified photo', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  const writes = [];
+
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) {
+      return ok({ id: 'owner-id', email: 'owner@example.test' });
+    }
+    if (target.includes('/authors?on_conflict=slug')) {
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      writes.push(JSON.parse(init.body));
+      return ok([{
+        id: 'author-id',
+        slug: 'verified-editor',
+        name_en: 'Verified Editor',
+        name_ur: 'تصدیق شدہ مدیر',
+        is_published: true
+      }]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+
+  try {
+    const invalid = responseHarness();
+    await handler(request('PUT', { action: 'author-save' }, {
+      slug: 'verified-editor',
+      name_en: 'Verified Editor',
+      role_en: 'Editor',
+      is_published: true
+    }, { authorization: 'Bearer owner-token' }), invalid);
+    assert.equal(invalid.statusCode, 422);
+    assert.equal(writes.length, 0);
+
+    const valid = responseHarness();
+    await handler(request('PUT', { action: 'author-save' }, {
+      slug: 'verified-editor',
+      name_en: 'Verified Editor',
+      name_ur: 'تصدیق شدہ مدیر',
+      role_en: 'Editor',
+      role_ur: 'مدیر',
+      bio_en: 'An approved editorial biography.',
+      bio_ur: 'منظور شدہ ادارتی تعارف۔',
+      photo_url: 'https://topstorydesk.tech/assets/editor.webp',
+      is_published: true
+    }, { authorization: 'Bearer owner-token' }), valid);
+
+    assert.equal(valid.statusCode, 200);
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0][0].is_published, true);
+    assert.equal(writes[0][0].photo_url, 'https://topstorydesk.tech/assets/editor.webp');
+  } finally {
+    global.fetch = original;
+  }
+}));
+
+test('owner Premium brief publishing checks the published story and writes bilingual content server-side', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  let savedBrief = null;
+
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) {
+      return ok({ id: 'owner-id', email: 'owner@example.test' });
+    }
+    if (target.includes('/news_posts?id=eq.44')) {
+      return ok([{ id: '44' }]);
+    }
+    if (target.includes('/news_premium_briefs?on_conflict=post_id')) {
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      savedBrief = JSON.parse(init.body)[0];
+      return ok([{ ...savedBrief }]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+
+  try {
+    const res = responseHarness();
+    await handler(request('PUT', { action: 'premium-brief-save' }, {
+      post_id: '44',
+      deep_brief_en: 'The complete English deep brief.',
+      deep_brief_ur: 'مکمل اردو ڈیپ بریف۔',
+      source_context_en: 'English source context.',
+      source_context_ur: 'اردو ماخذ کا پس منظر۔',
+      priority_layout: true
+    }, { authorization: 'Bearer owner-token' }), res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(savedBrief.post_id, '44');
+    assert.equal(savedBrief.priority_layout, true);
+    assert.equal(savedBrief.source_context_ur, 'اردو ماخذ کا پس منظر۔');
+  } finally {
+    global.fetch = original;
+  }
+}));
+
+test('owner data visual publishing validates source, bilingual descriptions and structured data', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  let savedVisual = null;
+
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) {
+      return ok({ id: 'owner-id', email: 'owner@example.test' });
+    }
+    if (target.includes('/news_posts?id=eq.44')) {
+      return ok([{ id: '44' }]);
+    }
+    if (target.includes('/news_data_visuals?on_conflict=slug')) {
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      savedVisual = JSON.parse(init.body)[0];
+      return ok([{ ...savedVisual }]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+
+  try {
+    const res = responseHarness();
+    await handler(request('PUT', { action: 'data-visual-save' }, {
+      post_id: '44',
+      slug: 'cpi-trend-november-2026',
+      title_en: 'CPI trend',
+      title_ur: 'مہنگائی کا رجحان',
+      description_en: 'Official monthly CPI values.',
+      description_ur: 'سرکاری ماہانہ سی پی آئی کی شرحیں۔',
+      chart_type: 'line',
+      data: { labels: ['October', 'November'], values: [8.2, 9.74] },
+      source_name: 'Pakistan Bureau of Statistics',
+      source_url: 'https://www.pbs.gov.pk/example',
+      reporting_period: 'October-November 2026',
+      units: 'Percent',
+      released_at: '2026-12-01',
+      is_published: true
+    }, { authorization: 'Bearer owner-token' }), res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(savedVisual.chart_type, 'line');
+    assert.deepEqual(savedVisual.data.values, [8.2, 9.74]);
+    assert.equal(savedVisual.is_published, true);
+  } finally {
+    global.fetch = original;
+  }
+}));
+
+
+test('owner can assign a story only to a published author profile', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  let updatePayload = null;
+
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) {
+      return ok({ id: 'owner-id', email: 'owner@example.test' });
+    }
+    if (target.includes('/news_posts?id=eq.44') && init.method === 'PATCH') {
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      updatePayload = JSON.parse(init.body);
+      return ok([{ id: '44', author_id: updatePayload.author_id }]);
+    }
+    if (target.includes('/news_posts?id=eq.44')) {
+      return ok([{ id: '44' }]);
+    }
+    if (target.includes('/authors?id=eq.11111111-1111-4111-8111-111111111111')) {
+      return ok([{ id: '11111111-1111-4111-8111-111111111111' }]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+
+  try {
+    const res = responseHarness();
+    await handler(request('PUT', { action: 'story-author-assign' }, {
+      post_id: '44',
+      author_id: '11111111-1111-4111-8111-111111111111'
+    }, { authorization: 'Bearer owner-token' }), res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(updatePayload.author_id, '11111111-1111-4111-8111-111111111111');
+  } finally {
+    global.fetch = original;
+  }
 }));

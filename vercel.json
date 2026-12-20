@@ -11,6 +11,76 @@
   },
   "redirects": [
     {
+      "source": "/data.html",
+      "destination": "/data",
+      "statusCode": 301
+    },
+    {
+      "source": "/contact.html",
+      "destination": "/contact",
+      "statusCode": 301
+    },
+    {
+      "source": "/terms.html",
+      "destination": "/terms",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/data.html",
+      "destination": "/ur/data",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/contact.html",
+      "destination": "/ur/contact",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/terms.html",
+      "destination": "/ur/terms",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/privacy.html",
+      "destination": "/ur/privacy",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/editorial-policy.html",
+      "destination": "/ur/editorial-policy",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/newsletter.html",
+      "destination": "/ur/newsletter",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/authors.html",
+      "destination": "/ur/authors",
+      "statusCode": 301
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/privacy",
+      "statusCode": 301
+    },
+    {
+      "source": "/editorial-policy.html",
+      "destination": "/editorial-policy",
+      "statusCode": 301
+    },
+    {
+      "source": "/newsletter.html",
+      "destination": "/newsletter",
+      "statusCode": 301
+    },
+    {
+      "source": "/authors.html",
+      "destination": "/authors",
+      "statusCode": 301
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -19,7 +89,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/:path*",
@@ -30,7 +100,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/:path*",
@@ -41,7 +111,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/:path*",
@@ -52,7 +122,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     },
     {
       "source": "/:path*",
@@ -63,7 +133,7 @@
         }
       ],
       "destination": "https://topstorydesk.tech/:path*",
-      "permanent": true
+      "statusCode": 301
     }
   ],
   "headers": [
@@ -131,12 +201,52 @@
   ],
   "rewrites": [
     {
-      "source": "/ur/data",
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/data",
       "destination": "/data.html"
     },
     {
-      "source": "/ur/authors",
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/editorial-policy",
+      "destination": "/editorial-policy.html"
+    },
+    {
+      "source": "/newsletter",
+      "destination": "/newsletter.html"
+    },
+    {
+      "source": "/ur/privacy",
+      "destination": "/ur/privacy.html"
+    },
+    {
+      "source": "/ur/editorial-policy",
+      "destination": "/ur/editorial-policy.html"
+    },
+    {
+      "source": "/ur/newsletter",
+      "destination": "/ur/newsletter.html"
+    },
+    {
+      "source": "/authors",
       "destination": "/authors.html"
+    },
+    {
+      "source": "/ur/data",
+      "destination": "/ur/data.html"
+    },
+    {
+      "source": "/ur/authors",
+      "destination": "/ur/authors.html"
     },
     {
       "source": "/authors/:slug",
@@ -144,15 +254,15 @@
     },
     {
       "source": "/ur/authors/:slug",
-      "destination": "/authors.html"
+      "destination": "/ur/authors.html"
     },
     {
       "source": "/ur/terms",
-      "destination": "/terms.html"
+      "destination": "/ur/terms.html"
     },
     {
       "source": "/ur/contact",
-      "destination": "/contact.html"
+      "destination": "/ur/contact.html"
     },
     {
       "source": "/ur/category/:slug",
@@ -187,12 +297,10 @@
       "destination": "/api/news?story=:id&lang=en"
     }
   ],
-  "schedules": {
-    "daily-news-publisher": {
+  "crons": [
+    {
       "path": "/api/daily-news-cron",
-      "schedule": "0 19 * * *",
-      "timezone": "Asia/Karachi",
-      "requestMethod": "GET"
+      "schedule": "0 14 * * *"
     }
-  }
+  ]
 }

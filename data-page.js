@@ -5,7 +5,7 @@
   if (!root) return;
   const isUrdu = location.pathname.startsWith('/ur/');
   if (isUrdu) {
-    document.documentElement.lang = 'ur';
+    document.documentElement.lang = 'ur-PK';
     document.documentElement.dir = 'rtl';
     document.title = 'اعداد و شمار اور انفوگرافکس | TopStoryDesk';
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/data');
@@ -23,7 +23,7 @@
     document.querySelector('main > p:nth-of-type(3)').innerHTML = '<strong>اعداد کا مطلب:</strong> سالانہ موازنہ نومبر 2026 کو نومبر 2025 سے، جبکہ ماہانہ موازنہ نومبر 2026 کو اکتوبر 2026 سے ملاتا ہے۔ PBS کا CPI بنیادی سال 2015-16 استعمال کرتا ہے۔';
     document.querySelector('main > p:nth-of-type(4) strong').textContent = 'ماخذ: ';
     document.querySelector('main > p:nth-of-type(4) a').textContent = 'پاکستان ادارۂ شماریات، نومبر 2026 کی ماہانہ مہنگائی رپورٹ';
-    document.querySelector('main > p.data-note').textContent = 'ماخذ کی اشاعت: 1 دسمبر 2026۔ TopStoryDesk کی آخری جانچ: 13 دسمبر 2026۔ یہ جامد معلومات ہیں، براہِ راست فیڈ نہیں۔ ماخذ اعداد میں نظرثانی کر سکتا ہے۔';
+    document.querySelector('main > p.data-note').textContent = 'ماخذ کی اشاعت: 1 دسمبر 2026۔ TopStoryDesk کی آخری جانچ: 20 دسمبر 2026۔ یہ جامد معلومات ہیں، براہِ راست فیڈ نہیں۔ ماخذ اعداد میں نظرثانی کر سکتا ہے۔';
     document.querySelector('main > h2:last-of-type').textContent = 'اعداد و شمار کے اصول';
     document.querySelector('main > h2:last-of-type + p').textContent = 'TopStoryDesk کے چارٹس میں ماخذ، مدت، اکائیاں، اشاعت کی تاریخ اور ضروری وضاحت شامل ہوتی ہے۔ ترجیحی ذرائع میں پاکستان ادارۂ شماریات، اسٹیٹ بینک، پاکستان اکنامک سروے اور سرکاری ادارے شامل ہیں۔';
     document.querySelector('main > h2:last-of-type + p + p').textContent = 'چارٹ کو براہِ راست فیڈ صرف اسی صورت کہا جائے گا جب وہ تکنیکی طور پر اصل ماخذ سے منسلک ہو۔ ماخذ کے اعداد تبدیل ہوں تو چارٹ اور آخری جانچ کی تاریخ اپ ڈیٹ کی جائے۔ تخمینوں کو واضح طور پر تخمینہ لکھا جائے۔';

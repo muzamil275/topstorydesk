@@ -10,7 +10,7 @@
   const config = window.PNW_CONFIG || {};
   const isUrdu = document.documentElement.lang === 'ur' || location.pathname.startsWith('/ur/');
   if (isUrdu) {
-    document.documentElement.lang = 'ur';
+    document.documentElement.lang = 'ur-PK';
     document.documentElement.dir = 'rtl';
     document.title = 'رابطہ اور معاونت | TopStoryDesk';
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/contact');
@@ -41,6 +41,13 @@
     phoneLink.href = 'https://wa.me/' + phone;
   } else if (phoneLink) {
     phoneLink.hidden = true;
+  }
+
+  if (isUrdu && emailLink && email) {
+    emailLink.textContent = 'رابطہ ای میل: ' + email;
+  }
+  if (isUrdu && phoneLink && phone) {
+    phoneLink.textContent = 'واٹس ایپ معاونت';
   }
 
   function setStatus(message, kind) {

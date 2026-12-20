@@ -383,18 +383,18 @@ test('author and data pages are connected to published-record APIs without inven
 });
 
 
-test('daily newsroom publishing has a Pakistan-time schedule and bounded transient retries', () => {
+test('daily newsroom publishing uses the supported Vercel UTC cron at 7 PM Pakistan time', () => {
   const config = JSON.parse(read('vercel.json'));
-  const schedule = config.schedules?.['daily-news-publisher'];
-  assert.ok(schedule, 'daily news schedule must be registered');
-  assert.equal(schedule.path, '/api/daily-news-cron');
-  assert.equal(schedule.schedule, '0 19 * * *');
-  assert.equal(schedule.timezone, 'Asia/Karachi');
-  assert.equal(schedule.requestMethod, 'GET');
+  const schedule = config.crons?.find(item => item.path === '/api/daily-news-cron');
+  assert.ok(schedule, 'daily news cron must be registered');
+  assert.equal(schedule.schedule, '0 14 * * *');
+  assert.equal(config.schedules, undefined);
   const cron = read('api/daily-news-cron.mjs');
   assert.match(cron, /retryableStatuses = new Set\(\[429, 500, 502, 503, 504\]\)/);
   assert.match(cron, /AbortSignal\.timeout\(22000\)/);
   assert.match(cron, /attempt <= 2/);
+  assert.match(cron, /sendDailyBriefing\(date\)/);
+  assert.match(cron, /task: 'daily-newsletter'/);
 });
 
 test('daily and popular news publisher RPCs use independent transaction locks', () => {
@@ -431,4 +431,174 @@ test('owner news administration persists section instead of relying on the datab
   assert.match(admin, /sectionForCategory, validNewsSection/);
   assert.match(admin, /section:requestedSection\|\|sectionForCategory\(category\)/);
   assert.match(admin, /section:f\.section,category:f\.category/);
+});
+
+
+test('view recording is server-only and cannot be called by anonymous or authenticated clients', () => {
+  const api = read('api/reader.js');
+  const migration = read('database/20261220_secure_view_tracking_and_delivery_privileges.sql');
+  assert.match(api, /function serviceRoleDatabaseConfig/);
+  assert.match(api, /async function recordViewWithServiceRole/);
+  assert.match(api, /recordViewWithServiceRole\(storyId, visitorHash\)/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.record_news_post_view\(bigint, text\)[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.record_news_post_view\(bigint, text\)[\s\S]*TO service_role/);
+});
+
+test('daily newsletter sends the verified bilingual edition with signed unsubscribe and delivery deduplication', () => {
+  const cron = read('api/daily-news-cron.mjs');
+  const delivery = read('lib/newsletter-delivery.js');
+  const token = read('lib/newsletter-unsubscribe-token.js');
+  const newsletter = read('lib/newsletter.js');
+  assert.match(cron, /sendDailyBriefing\(date\)/);
+  assert.match(delivery, /fetchDailyEdition/);
+  assert.match(delivery, /fetchActiveSubscribers/);
+  assert.match(delivery, /claimDelivery/);
+  assert.match(delivery, /newsletter_delivery_log\?on_conflict=subscriber_id,edition_date/);
+  assert.match(delivery, /buildDailyBriefingHtml/);
+  assert.match(delivery, /createDailyUnsubscribeToken/);
+  assert.match(token, /crypto\.timingSafeEqual/);
+  assert.match(newsletter, /verifyDailyUnsubscribeToken/);
+  assert.match(newsletter, /You have been unsubscribed\./);
+});
+
+test('story pages expose a visible alternate-language link, exact publishing time and linked data visual module', () => {
+  const news = read('api/news.js');
+  const visualRenderer = read('story-data-visuals.js');
+  assert.match(news, /const languageSwitch/);
+  assert.match(news, /hreflang="en-PK"/);
+  assert.match(news, /hreflang="ur-PK"/);
+  assert.match(news, /post\.created_at/);
+  assert.match(news, /publishedDisplay/);
+  assert.match(news, /story-data-visuals\.js/);
+  assert.match(news, /dataVisualSection/);
+  assert.match(visualRenderer, /renderBarChart/);
+  assert.match(visualRenderer, /renderLineChart/);
+  assert.match(visualRenderer, /renderPieChart/);
+  assert.match(visualRenderer, /noopener noreferrer/);
+});
+
+test('owner-only content publishing has independent author Premium and data-visual handlers', () => {
+  const api = read('api/reader.js');
+  assert.match(api, /async function saveAuthorProfile/);
+  assert.match(api, /async function assignStoryAuthor/);
+  assert.match(api, /'story-author-assign': \{ method: 'PUT', handler: assignStoryAuthor \}/);
+  assert.match(api, /async function savePremiumBrief/);
+  assert.match(api, /async function saveDataVisual/);
+  assert.match(api, /'author-save': \{ method: 'PUT', handler: saveAuthorProfile \}/);
+  assert.match(api, /'premium-brief-save': \{ method: 'PUT', handler: savePremiumBrief \}/);
+  assert.match(api, /'data-visual-save': \{ method: 'PUT', handler: saveDataVisual \}/);
+  assert.match(api, /A public author profile requires approved English and Urdu names/);
+  assert.match(api, /A published data visual requires English and Urdu descriptions/);
+});
+
+test('privacy editorial and newsletter pages have clean bilingual routes and accurate newsletter disclosures', () => {
+  const config = JSON.parse(read('vercel.json'));
+  const sources = new Set(config.rewrites.map(route => route.source));
+  for (const route of ['/privacy', '/editorial-policy', '/newsletter', '/ur/privacy', '/ur/editorial-policy', '/ur/newsletter', '/authors']) {
+    assert.ok(sources.has(route), 'missing route: ' + route);
+  }
+  const redirects = new Set(config.redirects.map(route => route.source));
+  for (const route of ['/privacy.html', '/editorial-policy.html', '/newsletter.html', '/authors.html']) {
+    assert.ok(redirects.has(route), 'missing clean URL redirect: ' + route);
+  }
+  assert.match(read('privacy.html'), /Newsletter sign-up is active/);
+  assert.match(read('privacy.html'), /Resend processes newsletter addresses/);
+  assert.match(read('trust-pages.js'), /function translatePrivacyPage/);
+  assert.match(read('trust-pages.js'), /function translateEditorialPolicyPage/);
+  assert.match(read('trust-pages.js'), /function translateNewsletterPage/);
+  assert.match(read('api/sitemap.js'), /\['\/privacy', '\/ur\/privacy'\]/);
+  assert.match(read('api/sitemap.js'), /\['\/editorial-policy', '\/ur\/editorial-policy'\]/);
+  assert.match(read('api/sitemap.js'), /\['\/privacy', '\/ur\/privacy'\]/);
+});
+
+test('newsletter delivery and owner publishing modules stay within the serverless route limit', () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? walk(full) : entry.isFile() && /\.(?:js|mjs)$/.test(entry.name) ? [full] : [];
+  });
+  const count = walk(path.join(root, 'api')).length;
+  assert.equal(count, 12);
+  assert.ok(count <= 12);
+});
+
+
+test('Urdu trust and author pages are served as server-rendered RTL documents', () => {
+  const config = JSON.parse(read('vercel.json'));
+  const routes = new Map(config.rewrites.map(route => [route.source, route.destination]));
+  assert.equal(routes.get('/ur/privacy'), '/ur/privacy.html');
+  assert.equal(routes.get('/ur/editorial-policy'), '/ur/editorial-policy.html');
+  assert.equal(routes.get('/ur/newsletter'), '/ur/newsletter.html');
+  assert.equal(routes.get('/ur/authors'), '/ur/authors.html');
+  assert.match(read('ur/privacy.html'), /<html lang="ur-PK" dir="rtl">/);
+  assert.match(read('ur/editorial-policy.html'), /<html lang="ur-PK" dir="rtl">/);
+  assert.match(read('ur/newsletter.html'), /<html lang="ur-PK" dir="rtl">/);
+  assert.match(read('ur/authors.html'), /<html lang="ur-PK" dir="rtl">/);
+  assert.match(read('ur/privacy.html'), /روزانہ کی بریفنگ ای میلز/);
+  assert.match(read('ur/editorial-policy.html'), /تصحیحات/);
+  assert.match(read('ur/newsletter.html'), /رکنیت کی درخواست بھیجیں/);
+  assert.match(read('ur/authors.html'), /مصنفین کے پروفائل کی تصدیق جاری ہے/);
+});
+
+test('Urdu newsletter confirmation and unsubscribe actions preserve retry behavior', () => {
+  const page = read('ur/newsletter.html');
+  assert.match(page, /action === 'confirm' \|\| action === 'unsubscribe'/);
+  assert.match(page, /async function submitSubscriptionAction/);
+  assert.match(page, /if \(!completed\)/);
+  assert.match(page, /actionButton\.disabled = false/);
+  assert.match(page, /api\/reader\?action=newsletter/);
+});
+
+test('author directory has one canonical alternate for each language', () => {
+  const page = read('authors.html');
+  assert.equal((page.match(/hreflang="en-PK"/g) || []).length, 1);
+  assert.equal((page.match(/hreflang="ur-PK"/g) || []).length, 1);
+  assert.match(read('authors-page.js'), /مصنفین کے پروفائل کی تصدیق جاری ہے/);
+});
+
+
+test('data contact and terms pages have clean bilingual canonical routes', () => {
+  const config = JSON.parse(read('vercel.json'));
+  const rewrites = new Map(config.rewrites.map(route => [route.source, route.destination]));
+  assert.equal(rewrites.get('/data'), '/data.html');
+  assert.equal(rewrites.get('/contact'), '/contact.html');
+  assert.equal(rewrites.get('/terms'), '/terms.html');
+  assert.equal(rewrites.get('/ur/data'), '/ur/data.html');
+  assert.equal(rewrites.get('/ur/contact'), '/ur/contact.html');
+  assert.equal(rewrites.get('/ur/terms'), '/ur/terms.html');
+
+  for (const file of ['ur/data.html', 'ur/contact.html', 'ur/terms.html']) {
+    assert.match(read(file), /<html lang="ur-PK" dir="rtl">/);
+    assert.match(read(file), /rel="canonical"/);
+    assert.match(read(file), /hreflang="en-PK"/);
+    assert.match(read(file), /hreflang="ur-PK"/);
+  }
+  assert.match(read('data-page.js'), /TopStoryDesk کی آخری جانچ: 20 دسمبر 2026/);
+  assert.match(read('terms-page.js'), /querySelectorAll\('p:not\(\.eyebrow\)'\)/);
+});
+
+
+test('static bilingual pages expose a visible language switch in both directions', () => {
+  const pages = [
+    ['privacy.html', 'ur/privacy.html', '/ur/privacy', '/privacy'],
+    ['editorial-policy.html', 'ur/editorial-policy.html', '/ur/editorial-policy', '/editorial-policy'],
+    ['newsletter.html', 'ur/newsletter.html', '/ur/newsletter', '/newsletter'],
+    ['authors.html', 'ur/authors.html', '/ur/authors', '/authors'],
+    ['data.html', 'ur/data.html', '/ur/data', '/data'],
+    ['contact.html', 'ur/contact.html', '/ur/contact', '/contact'],
+    ['terms.html', 'ur/terms.html', '/ur/terms', '/terms']
+  ];
+
+  pages.forEach(([englishFile, urduFile, urduPath, englishPath]) => {
+    assert.match(read(englishFile), new RegExp('aria-label="Language"[\\s\\S]*href="' + urduPath.replaceAll('/', '\\/') + '"'));
+    assert.match(read(urduFile), new RegExp('aria-label="زبان"[\\s\\S]*href="' + englishPath.replaceAll('/', '\\/') + '"'));
+  });
+});
+
+test('reader visitor identity cookies are cryptographically signed and verified', () => {
+  const api = read('api/reader.js');
+  assert.match(api, /function visitorCookieSecret/);
+  assert.match(api, /function createSignedVisitorCookie/);
+  assert.match(api, /function verifySignedVisitorCookie/);
+  assert.match(api, /crypto\.timingSafeEqual/);
+  assert.match(api, /visitorHash = crypto\.createHash\('sha256'\)/);
 });
