@@ -721,6 +721,7 @@ test('Most Read rejects malformed success payloads and invalid cached snapshots'
   const reader = read('reader-features.js');
   assert.match(reader, /function validMostReadPayload\(data, period = state\.period\)/);
   assert.match(reader, /if \(!validMostReadPayload\(data\)\) throw new Error/);
+  assert.match(reader, /data\.stories\.every\(story => story && typeof story === 'object'/);
   assert.match(reader, /if \(validMostReadPayload\(cached\) && cached\.stories\.length\)/);
   assert.match(reader, /Most Read is temporarily unavailable/);
 });
