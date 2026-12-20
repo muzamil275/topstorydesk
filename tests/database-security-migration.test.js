@@ -1,0 +1,52 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const migrationPath = path.join(
+  root,
+  'database/migrations/20261220135546_secure_view_tracking_and_newsletter_delivery_privileges_20261220.sql'
+);
+
+function readSecurityMigration() {
+  return fs.readFileSync(migrationPath, 'utf8');
+}
+
+test('server-only view recording revokes execution from public browser roles', () => {
+  const sql = readSecurityMigration();
+
+  assert.match(
+    sql,
+    /REVOKE\s+ALL\s+ON\s+FUNCTION\s+public\.record_news_post_view\(bigint,\s*text\)\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i
+  );
+
+  assert.match(
+    sql,
+    /GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+public\.record_news_post_view\(bigint,\s*text\)\s+TO\s+service_role/i
+  );
+});
+
+test('newsletter subscriber and delivery tables remain server-role only', () => {
+  const sql = readSecurityMigration();
+
+  for (const table of ['newsletter_delivery_log', 'newsletter_subscribers']) {
+    assert.match(
+      sql,
+      new RegExp('REVOKE\\s+ALL\\s+ON\\s+TABLE\\s+public\\.' + table + '\\s+FROM\\s+PUBLIC,\\s*anon,\\s*authenticated', 'i')
+    );
+
+    assert.match(
+      sql,
+      new RegExp('GRANT\\s+SELECT,\\s*INSERT,\\s*UPDATE,\\s*DELETE\\s+ON\\s+TABLE\\s+public\\.' + table + '\\s+TO\\s+service_role', 'i')
+    );
+  }
+});
+
+test('the public Most Read endpoint is explicitly documented as read-only aggregate data', () => {
+  const sql = readSecurityMigration();
+
+  assert.match(sql, /public\.get_most_read_news\(text,\s*integer\)/i);
+  assert.match(sql, /read-only aggregate/i);
+  assert.match(sql, /never visitor identifiers/i);
+});
