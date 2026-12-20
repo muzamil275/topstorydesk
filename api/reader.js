@@ -145,7 +145,10 @@ async function saveAuthorProfile(req, res) {
   const bioEn = cleanContentText(body.bio_en, 1600);
   const bioUr = cleanContentText(body.bio_ur, 1600);
   const photoUrl = body.photo_url ? validHttpsContentUrl(body.photo_url) : null;
-  const isPublished = body.is_published === true;
+  if (typeof body.is_published !== 'boolean') {
+    return json(res, { error: 'Choose whether the author profile should be published or kept as a draft.' }, 422);
+  }
+  const isPublished = body.is_published;
 
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     return json(res, { error: 'Provide a valid lowercase author slug.' }, 422);
@@ -258,6 +261,9 @@ async function saveDataVisual(req, res) {
   const releasedAt = body.released_at === undefined || body.released_at === null || body.released_at === ''
     ? null
     : body.released_at;
+  if (typeof body.is_published !== 'boolean') {
+    return json(res, { error: 'Choose whether the data visual should be published or kept as a draft.' }, 422);
+  }
 
   if (!validStoryId(storyId) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     return json(res, { error: 'Provide a valid published story ID and data visual slug.' }, 422);
