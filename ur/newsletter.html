@@ -126,7 +126,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'subscribe',
-          email: document.getElementById('email').value
+          email: document.getElementById('email').value,
+          consent: document.getElementById('consent').checked
         })
       });
       const data = await response.json().catch(() => ({}));
