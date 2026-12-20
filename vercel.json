@@ -95,50 +95,6 @@
       ],
       "destination": "https://topstorydesk.tech/:path*",
       "statusCode": 301
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "paknewsdesk\\.vercel\\.app"
-        }
-      ],
-      "destination": "https://topstorydesk.tech/:path*",
-      "statusCode": 301
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "punjabi-news-workspace\\.vercel\\.app"
-        }
-      ],
-      "destination": "https://topstorydesk.tech/:path*",
-      "statusCode": 301
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "topstorydesk\\.netlify\\.app"
-        }
-      ],
-      "destination": "https://topstorydesk.tech/:path*",
-      "statusCode": 301
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "www\\.topstorydesk\\.tech"
-        }
-      ],
-      "destination": "https://topstorydesk.tech/:path*",
-      "statusCode": 301
     }
   ],
   "headers": [
