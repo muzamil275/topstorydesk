@@ -509,3 +509,22 @@ test('owner can assign a story only to a published author profile', async () => 
     global.fetch = original;
   }
 }));
+
+
+test('exact phrase matching respects the selected story language', () => {
+  const { exactPhraseMatches, storySearchText } = require('../lib/reader-features');
+  const story = {
+    title_en: 'Pakistan economy update',
+    excerpt_en: 'A report on the national economy.',
+    title_ur: 'پاکستان کی معیشت کی تازہ خبر',
+    excerpt_ur: 'قومی معیشت پر ایک رپورٹ۔'
+  };
+
+  assert.equal(exactPhraseMatches(story, 'Pakistan economy', 'en'), true);
+  assert.equal(exactPhraseMatches(story, 'پاکستان کی معیشت', 'ur'), true);
+  assert.equal(exactPhraseMatches(story, 'Pakistan economy', 'ur'), false);
+  assert.equal(exactPhraseMatches(story, 'پاکستان کی معیشت', 'en'), false);
+  assert.equal(exactPhraseMatches(story, 'Pakistan economy', 'all'), true);
+  assert.match(storySearchText(story, 'ur'), /پاکستان/);
+  assert.doesNotMatch(storySearchText(story, 'ur'), /Pakistan/);
+});
