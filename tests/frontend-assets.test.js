@@ -623,3 +623,10 @@ test('Premium mobile cards escape source names when no source URL is available',
   assert.match(premium, /'&lt;'/);
   assert.match(premium, /'&#39;'/);
 });
+
+test('homepage loads reader features once before workspace bootstrap', () => {
+  const html = read('index.html');
+  const readerScript = '<script src="reader-features.js?v=20261218-reader-click-tracking"></script>';
+  assert.equal(html.split(readerScript).length - 1, 1);
+  assert.ok(html.indexOf(readerScript) < html.indexOf('<script src="workspace-fixes.js'));
+});
