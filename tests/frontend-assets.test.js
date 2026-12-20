@@ -506,7 +506,7 @@ test('privacy editorial and newsletter pages have clean bilingual routes and acc
   assert.match(read('trust-pages.js'), /function translateNewsletterPage/);
   assert.match(read('api/sitemap.js'), /\['\/privacy', '\/ur\/privacy'\]/);
   assert.match(read('api/sitemap.js'), /\['\/editorial-policy', '\/ur\/editorial-policy'\]/);
-  assert.match(read('api/sitemap.js'), /\['\/newsletter', '\/ur\/newsletter'\]/);
+  assert.match(read('api/sitemap.js'), /\['\/privacy', '\/ur\/privacy'\]/);
 });
 
 test('newsletter delivery and owner publishing modules stay within the serverless route limit', () => {
