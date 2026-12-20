@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
-const { addCalendarMonths, parseRequestBody, karachiDate, safeUrl, getUser, requireUser } = require('../lib/api');
+const { addCalendarMonths, parseRequestBody, parseJsonBody, karachiDate, safeUrl, getUser, requireUser } = require('../lib/api');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
 
 function responseHarness() {
@@ -708,3 +708,18 @@ test('story route treats malformed successful database responses as temporary fa
     global.fetch = original;
   }
 }));
+
+
+test('shared JSON body parser handles framework objects, JSON strings and malformed input', async () => {
+  assert.deepEqual(await parseJsonBody({ body: { action: 'contact' } }), { action: 'contact' });
+  assert.deepEqual(await parseJsonBody({ body: '{"action":"newsletter"}' }), { action: 'newsletter' });
+  await assert.rejects(
+    parseJsonBody({ body: '{invalid json' }, 'Invalid form data.'),
+    error => error.statusCode === 400 && error.message === 'Invalid form data.'
+  );
+
+  const stream = Readable.from(['{"email":"reader@example.com"}']);
+  stream.headers = { 'content-type': 'application/json' };
+  const parsed = await parseJsonBody(stream);
+  assert.deepEqual(parsed, { email: 'reader@example.com' });
+});
