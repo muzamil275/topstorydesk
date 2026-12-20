@@ -220,6 +220,10 @@ function installPremiumInteractionGuard() {
     if (manage) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (!localStorage.getItem('pnw_token')) {
+        qs('#accountButton')?.click();
+        return;
+      }
       loadManagementAndOpen();
       return;
     }
