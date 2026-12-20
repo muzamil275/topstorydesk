@@ -24,7 +24,7 @@ async function dbRequest(path, init = {}) {
 }
 
 function serviceRoleDatabaseConfig() {
-  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\\/+$/, '');
+  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!baseUrl || !serviceKey) {
     throw new Error('Server-side view tracking is not configured.');
@@ -111,7 +111,7 @@ function validHttpsContentUrl(value) {
 
 function cleanContentText(value, maximumLength) {
   if (typeof value !== 'string') return '';
-  return value.replace(/\\u0000/g, '').trim().slice(0, maximumLength);
+  return value.replace(/\u0000/g, '').trim().slice(0, maximumLength);
 }
 
 async function saveAuthorProfile(req, res) {
