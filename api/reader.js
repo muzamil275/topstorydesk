@@ -190,6 +190,58 @@ async function saveAuthorProfile(req, res) {
   }
 }
 
+async function assignStoryAuthor(req, res) {
+  const user = await requireContentOwner(req, res);
+  if (!user) return;
+
+  const body = req.body || {};
+  const storyId = String(body.post_id || '');
+  const authorId = body.author_id === null ? null : String(body.author_id || '');
+
+  if (!validStoryId(storyId)) {
+    return json(res, { error: 'Provide a valid published story ID.' }, 422);
+  }
+
+  if (authorId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(authorId)) {
+    return json(res, { error: 'Provide a valid approved author profile ID.' }, 422);
+  }
+
+  try {
+    const stories = await dbRequest(
+      'news_posts?id=eq.' + encodeURIComponent(storyId) + '&is_published=eq.true&select=id&limit=1'
+    );
+    if (!Array.isArray(stories) || stories.length !== 1) {
+      return json(res, { error: 'The selected published story does not exist.' }, 404);
+    }
+
+    if (authorId) {
+      const authors = await dbRequest(
+        'authors?id=eq.' + encodeURIComponent(authorId) + '&is_published=eq.true&select=id&limit=1'
+      );
+      if (!Array.isArray(authors) || authors.length !== 1) {
+        return json(res, { error: 'Only a published and approved author can be assigned to a story.' }, 422);
+      }
+    }
+
+    const rows = await writeServiceRoleDatabase(
+      'news_posts?id=eq.' + encodeURIComponent(storyId),
+      'PATCH',
+      {
+        author_id: authorId,
+        updated_at: new Date().toISOString()
+      }
+    );
+
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      throw new Error('The story-author relationship was not returned after saving.');
+    }
+
+    return json(res, { ok: true, story: rows[0] });
+  } catch {
+    return json(res, { error: 'The story author could not be updated.' }, 503);
+  }
+}
+
 async function savePremiumBrief(req, res) {
   const user = await requireContentOwner(req, res);
   if (!user) return;
@@ -835,6 +887,7 @@ module.exports = async (req, res) => {
     view: { method: 'POST', handler: recordView },
     tags: { method: 'PUT', handler: saveTags },
     'author-save': { method: 'PUT', handler: saveAuthorProfile },
+    'story-author-assign': { method: 'PUT', handler: assignStoryAuthor },
     'premium-brief-save': { method: 'PUT', handler: savePremiumBrief },
     'data-visual-save': { method: 'PUT', handler: saveDataVisual },
     newsletter: { method: 'POST', handler: newsletterHandler },
