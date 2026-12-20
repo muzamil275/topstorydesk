@@ -436,7 +436,7 @@ test('owner news administration persists section instead of relying on the datab
 
 test('view recording is server-only and cannot be called by anonymous or authenticated clients', () => {
   const api = read('api/reader.js');
-  const migration = read('database/20261220_secure_view_tracking_and_delivery_privileges.sql');
+  const migration = read('database/migrations/20261220135546_secure_view_tracking_and_newsletter_delivery_privileges_20261220.sql');
   assert.match(api, /function serviceRoleDatabaseConfig/);
   assert.match(api, /async function recordViewWithServiceRole/);
   assert.match(api, /recordViewWithServiceRole\(storyId, visitorHash\)/);
