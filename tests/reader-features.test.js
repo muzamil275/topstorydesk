@@ -163,7 +163,7 @@ test('free-text search also finds stories through topic tags', async () => withE
   global.fetch = async (url, init = {}) => {
     const value = String(url);
     requests.push(value);
-    if (value.includes('/rpc/search_news_posts')) return ok([]);
+    if (value.includes('/rpc/search_news_posts_filtered')) return ok([]);
     if (value.includes('/news_tags?or=')) {
       assert.equal((value.match(/slug\.eq\./g) || []).length, 3);
       return ok([{ id: '4' }]);
