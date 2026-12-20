@@ -20,7 +20,7 @@ function normalizeImages(posts) {
   });
 }
 
-async function dedupeEditionPosts(rows) {
+function dedupeEditionPosts(rows) {
   if (!Array.isArray(rows)) return rows;
   const seen = new Set();
   return rows.filter(row => {
