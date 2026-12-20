@@ -86,7 +86,7 @@ test('newsletter double opt-in stores only token hashes and confirms after expli
   };
   try {
     const subscribeRes = responseHarness();
-    await newsletter(request({ action: 'subscribe', email: ' Reader@Example.com ' }), subscribeRes);
+    await newsletter(request({ action: 'subscribe', email: ' Reader@Example.com ', consent: true }), subscribeRes);
     assert.equal(subscribeRes.statusCode, 202);
     assert.match(JSON.parse(subscribeRes.body).message, /if this address can be subscribed/i);
     assert.match(emailHtml, /Confirm subscription/);
@@ -142,6 +142,39 @@ test('newsletter unsubscribe requires the emailed token and changes only the mat
     assert.ok(patchUrl.includes(newsletter.digest(token)));
     assert.equal(patchBody.status, 'unsubscribed');
     assert.ok(patchBody.unsubscribed_at);
+  } finally {
+    global.fetch = originalFetch;
+    names.forEach(name => {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    });
+  }
+});
+
+
+test('newsletter subscription requires explicit server-verified consent', async () => {
+  const names = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'NEWSLETTER_FROM_EMAIL'];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  Object.assign(process.env, {
+    SUPABASE_URL: 'https://newsletter-test.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'server-only-test-key',
+    RESEND_API_KEY: 'resend-test-key',
+    NEWSLETTER_FROM_EMAIL: 'TopStoryDesk <news@example.test>'
+  });
+  const originalFetch = global.fetch;
+  let fetchCalled = false;
+  global.fetch = async () => { fetchCalled = true; throw new Error('Consent must be checked before database or email access.'); };
+  try {
+    for (const body of [
+      { action: 'subscribe', email: 'reader@example.com' },
+      { action: 'subscribe', email: 'reader@example.com', consent: false }
+    ]) {
+      const res = responseHarness();
+      await newsletter(request(body), res);
+      assert.equal(res.statusCode, 400);
+      assert.match(JSON.parse(res.body).error, /confirm that you agree/i);
+    }
+    assert.equal(fetchCalled, false);
   } finally {
     global.fetch = originalFetch;
     names.forEach(name => {
