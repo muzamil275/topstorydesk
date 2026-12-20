@@ -89,6 +89,31 @@
         label.textContent = point.label.slice(0, 12);
         svg.appendChild(label);
       });
+    } else if (chartType === 'pie' || chartType === 'infographic') {
+      const total = points.reduce((sum, point) => sum + Math.max(0, point.value), 0);
+      if (total <= 0) return;
+      const centerX = chartType === 'pie' ? 205 : 170;
+      const centerY = 120;
+      const radius = chartType === 'pie' ? 92 : 78;
+      let angle = -Math.PI / 2;
+      points.forEach((point, index) => {
+        const value = Math.max(0, point.value);
+        if (value <= 0) return;
+        const nextAngle = angle + value / total * Math.PI * 2;
+        const x1 = centerX + radius * Math.cos(angle);
+        const y1 = centerY + radius * Math.sin(angle);
+        const x2 = centerX + radius * Math.cos(nextAngle);
+        const y2 = centerY + radius * Math.sin(nextAngle);
+        const largeArc = nextAngle - angle > Math.PI ? 1 : 0;
+        const pathData = ['M', centerX, centerY, 'L', x1, y1, 'A', radius, radius, 0, largeArc, 1, x2, y2, 'Z'].join(' ');
+        svg.appendChild(svgElement('path', { d: pathData, fill: 'currentColor', opacity: .85 - (index % 5) * .12, stroke: 'white', 'stroke-width': 2 }));
+        const legendY = 32 + index * 30;
+        svg.appendChild(svgElement('rect', { x: 365, y: legendY - 10, width: 12, height: 12, rx: 2, fill: 'currentColor', opacity: .85 - (index % 5) * .12 }));
+        const label = svgElement('text', { x: 386, y: legendY, 'font-size': 13, fill: 'currentColor' });
+        label.textContent = point.label.slice(0, 22) + ': ' + value;
+        svg.appendChild(label);
+        angle = nextAngle;
+      });
     } else {
       const width = Math.min(72, 520 / points.length);
       points.forEach((point, index) => {
