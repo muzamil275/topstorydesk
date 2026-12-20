@@ -17,6 +17,12 @@ BEGIN
       OR x.daily_rank NOT BETWEEN 1 AND 5
   ) THEN RAISE EXCEPTION 'A daily news story failed validation'; END IF;
   IF (SELECT count(DISTINCT x.source_url) FROM jsonb_to_recordset(p_rows) AS x(source_url text))<>5 THEN RAISE EXCEPTION 'Source URLs must be unique'; END IF;
+  IF (
+    SELECT count(DISTINCT lower(regexp_replace(btrim(x.title_en),'[^[:alnum:]]','','g')))
+    FROM jsonb_to_recordset(p_rows) AS x(title_en text)
+  ) <> 5 THEN
+    RAISE EXCEPTION 'Daily Top 5 headlines must be unique';
+  END IF;
   UPDATE public.news_posts SET is_published=false,updated_at=now()
   WHERE published_on=v_today AND daily_rank BETWEEN 1 AND 5 AND is_published=true;
   INSERT INTO public.news_posts (id,section,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,is_published,created_at,updated_at)
