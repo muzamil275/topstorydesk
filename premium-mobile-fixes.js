@@ -4,7 +4,7 @@
 const qs = s => document.querySelector(s);
 const safeHttps = value => { try { const url = new URL(String(value || '')); return url.protocol === 'https:' && !url.username && !url.password ? url.href : ''; } catch { return ''; } };
 const safeImage = value => { const image = String(value || '').trim(); if (/^\/api\/news-image\?id=[1-9]\d{0,18}$/.test(image)) return image; return safeHttps(image); };
-function escapeHtml(value) { return String(value ?? '').replace(/[&<>\"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '\"':'&quot;', \"'\":'&#39;' }[char])); }
+function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, char => { if (char === '&') return '&amp;'; if (char === '<') return '&lt;'; if (char === '>') return '&gt;'; if (char === '"') return '&quot;'; return '&#39;'; }); }
 function karachiToday() { return new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Karachi', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
 const editionCache = new Map();
 let editionLoadSeq = 0;
