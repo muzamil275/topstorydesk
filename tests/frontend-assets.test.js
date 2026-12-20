@@ -602,3 +602,15 @@ test('reader visitor identity cookies are cryptographically signed and verified'
   assert.match(api, /crypto\.timingSafeEqual/);
   assert.match(api, /visitorHash = crypto\.createHash\('sha256'\)/);
 });
+
+
+test('homepage support overlay and footer use the central configured contact email', () => {
+  const config = read('config.js');
+  const workspace = read('workspace-fixes.js');
+  const contact = read('contact-page.js');
+
+  assert.match(config, /OWNER_EMAIL:/);
+  assert.match(workspace, /const EMAIL=String\(\(window\.PNW_CONFIG\|\|\{\}\)\.OWNER_EMAIL\|\|''\)\.trim\(\)/);
+  assert.doesNotMatch(workspace, /muzamil\.275pk@gmail\.com/);
+  assert.match(contact, /config\.OWNER_EMAIL/);
+});
