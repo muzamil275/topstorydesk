@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   if (!location.pathname.startsWith('/ur/')) return;
-  document.documentElement.lang = 'ur';
+  document.documentElement.lang = 'ur-PK';
   document.documentElement.dir = 'rtl';
   document.title = 'استعمال کی شرائط | TopStoryDesk';
   document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/terms');
