@@ -643,3 +643,35 @@ test('logged-out Premium management clicks open account sign-in first', () => {
   const premium = read('premium-mobile-fixes.js');
   assert.match(premium, /if \(!localStorage\.getItem\('pnw_token'\)\)\s*\{\s*qs\('#accountButton'\)\?\.click\(\)/);
 });
+
+test('category date filters restore from URLs and work in the Latest tab', () => {
+  const tabs = read('news-category-tabs.js');
+  assert.match(tabs, /function setSelectedCategoryDate\(date\)/);
+  assert.match(tabs, /function restoreCategoryDateFromUrl\(\)/);
+  assert.match(tabs, /if\(sectionFor\(item\)==='latest'\)loadLatest\(item,date\)/);
+  assert.match(tabs, /window\.addEventListener\('popstate'/);
+});
+
+test('search filters and results restore on browser back and forward without duplicate history entries', () => {
+  const reader = read('reader-features.js');
+  assert.match(reader, /function restoreSearchFromUrl\(modal\)/);
+  assert.match(reader, /window\.addEventListener\('popstate'/);
+  assert.match(reader, /if \(updateUrl\) syncSearchUrl\(query, tag, filters\)/);
+  assert.match(reader, /if \(nextUrl !== currentUrl\) history\.pushState/);
+});
+
+test('Premium mode selection opens the access flow for readers without active Premium access', () => {
+  const app = read('app.js');
+  assert.match(app, /function requestReadingMode\(mode\)/);
+  assert.match(app, /if\(mode==='premium'&&!hasPremiumAccess\)return subscribe\(\)/);
+});
+
+test('the canonical host redirect is declared only once', () => {
+  const config = JSON.parse(read('vercel.json'));
+  const canonicalRedirects = config.redirects.filter(route =>
+    route.source === '/:path*' &&
+    route.destination === 'https://topstorydesk.tech/:path*' &&
+    route.statusCode === 301
+  );
+  assert.equal(canonicalRedirects.length, 1);
+});
