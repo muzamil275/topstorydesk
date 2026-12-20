@@ -737,6 +737,13 @@ async function premiumBrief(req, res) {
   }
 }
 
+function assertMostReadRows(rows) {
+  if (!Array.isArray(rows)) {
+    throw new TypeError('Most Read returned an invalid data shape.');
+  }
+  return rows;
+}
+
 async function mostRead(req, res) {
   const period = validMostReadPeriod(String(req.query?.period || '24h'));
   if (!period) return json(res, { error: 'Use period=24h, 7d, or all.' }, 400);
@@ -750,7 +757,8 @@ async function mostRead(req, res) {
       method: 'POST',
       body: JSON.stringify({ p_period: period, p_limit: 5 })
     });
-    const uniqueRows = dedupeStoriesByEditionHeadline((Array.isArray(rows) ? rows : []).map(mapStory));
+    const validRows = assertMostReadRows(rows);
+    const uniqueRows = dedupeStoriesByEditionHeadline(validRows.map(mapStory));
     const stories = await enrichStories(uniqueRows);
     res.setHeader('Cache-Control', 'public, max-age=20, s-maxage=45, stale-while-revalidate=120');
     return json(res, { period, stories });
