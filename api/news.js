@@ -114,7 +114,7 @@ async function serveNewsSection(req, res) {
 
   const requestedEditionDate = String(req.query?.date || '').trim();
   let editionDate = requestedEditionDate;
-  if (!isArchive && editionDate) {
+  if (editionDate) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(editionDate);
     if (!match) return json(res, { error: 'Invalid date. Use YYYY-MM-DD.' }, 400);
     const y = Number(match[1]), m = Number(match[2]), d = Number(match[3]);
@@ -139,7 +139,7 @@ async function serveNewsSection(req, res) {
   const limit = pageSize + 1;
   const offset = (page - 1) * pageSize;
   let editionFilter = '';
-  if (!isArchive && editionDate) editionFilter += '&published_on=eq.' + encodeURIComponent(editionDate);
+  if (editionDate) editionFilter += '&published_on=eq.' + encodeURIComponent(editionDate);
   // Category views already exclude the exact daily Top 5 by story identity and headline.
   // Do not apply a rank cutoff here: every other eligible published story must remain visible.
   if (isLatest) editionFilter += '&daily_rank=gte.1&daily_rank=lte.5';
