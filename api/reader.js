@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { json, cors, supabaseFetch, dbJson, requireUser, isOwner } = require('../lib/api');
+const { json, cors, supabaseFetch, dbJson, requireUser, isOwner, safeUrl } = require('../lib/api');
 const {
   normalizeTags, searchTerm, uniqueRelatedStories, validMostReadPeriod,
   validStoryId, isObviousBot, exactPhraseMatches
@@ -101,12 +101,7 @@ async function requireContentOwner(req, res) {
 }
 
 function validHttpsContentUrl(value) {
-  try {
-    const url = new URL(String(value || ''));
-    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
-  } catch {
-    return '';
-  }
+  return safeUrl(value) || '';
 }
 
 function cleanContentText(value, maximumLength) {
