@@ -238,6 +238,37 @@ test('normal news requests fail closed when available archive dates cannot be lo
   } finally { global.fetch = original; }
 }));
 
+test('Latest date search explicitly excludes category stories ranked above five', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const selectedDate = '2026-12-19';
+  let postsUrl = '';
+  global.fetch = async url => {
+    const value = String(url);
+    if (value.includes('/rpc/get_available_news_dates')) return ok([{ published_on: selectedDate }]);
+    if (value.includes('/rest/v1/news_posts?')) {
+      postsUrl = value;
+      const allRows = [
+        { ...story(720, selectedDate), daily_rank: 1 },
+        { ...story(721, selectedDate), daily_rank: 6 },
+        { ...story(722, selectedDate), daily_rank: 12 }
+      ];
+      const rows = allRows.filter(row => row.daily_rank >= 1 && row.daily_rank <= 5);
+      return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-range': '0-0/1' } });
+    }
+    throw new Error('Unexpected request ' + value);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ date: selectedDate, lang: 'en' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.posts.length, 1);
+    assert.equal(data.posts[0].daily_rank, 1);
+    assert.ok(postsUrl.includes('daily_rank=gte.1'));
+    assert.ok(postsUrl.includes('daily_rank=lte.5'));
+  } finally { global.fetch = original; }
+}));
+
 test('Popular News rejects a malformed successful database payload instead of returning an empty feed', async () => withEnv(async () => {
   const handler = require('../api/news'), original = global.fetch;
   global.fetch = async url => {
