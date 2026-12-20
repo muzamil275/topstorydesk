@@ -25,6 +25,8 @@ BEGIN
   LEFT JOIN LATERAL (
     SELECT old.id,old.created_at FROM public.news_posts AS old
     WHERE old.published_on=v_today AND old.daily_rank BETWEEN 1 AND 5 AND old.source_url=x.source_url
+      AND lower(regexp_replace(coalesce(nullif(btrim(old.title_en),''),'story-'||old.id::text),'[^[:alnum:]]','','g'))
+          = lower(regexp_replace(btrim(x.title_en),'[^[:alnum:]]','','g'))
     ORDER BY old.updated_at DESC NULLS LAST,old.id DESC LIMIT 1
   ) AS previous_story ON true
   ORDER BY x.daily_rank
