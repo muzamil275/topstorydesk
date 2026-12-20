@@ -5,7 +5,7 @@
   if (!directory) return;
   const isUrdu = location.pathname.startsWith('/ur/');
   if (isUrdu) {
-    document.documentElement.lang = 'ur';
+    document.documentElement.lang = 'ur-PK';
     document.documentElement.dir = 'rtl';
     document.title = 'مصنفین | TopStoryDesk';
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/authors');
