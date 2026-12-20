@@ -4,6 +4,7 @@
 const qs = s => document.querySelector(s);
 const safeHttps = value => { try { const url = new URL(String(value || '')); return url.protocol === 'https:' && !url.username && !url.password ? url.href : ''; } catch { return ''; } };
 const safeImage = value => { const image = String(value || '').trim(); if (/^\/api\/news-image\?id=[1-9]\d{0,18}$/.test(image)) return image; return safeHttps(image); };
+function escapeHtml(value) { return String(value ?? '').replace(/[&<>\"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '\"':'&quot;', \"'\":'&#39;' }[char])); }
 function karachiToday() { return new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Karachi', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
 const editionCache = new Map();
 let editionLoadSeq = 0;
@@ -74,7 +75,7 @@ function renderPremiumCards(posts, lang) {
     const sourceUrl = safeHttps(p.source_url);
     const source = sourceUrl && p.source_name
       ? `<a href="${sourceUrl.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}" target="_blank" rel="noopener noreferrer">${String(p.source_name).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')}</a>`
-      : (p.source_name ? String(p.source_name).replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[x])) : '');
+      : escapeHtml(p.source_name || '');
     const loading = index < 2 ? 'eager' : 'lazy';
     const priority = index < 2 ? ' fetchpriority="high"' : '';
     const safeTitle = String(title ?? '').replace(/[&<>\"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]));
