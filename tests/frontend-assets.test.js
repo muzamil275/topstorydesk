@@ -481,7 +481,7 @@ test('owner-only content publishing has independent author Premium and data-visu
   const api = read('api/reader.js');
   assert.match(api, /async function saveAuthorProfile/);
   assert.match(api, /async function assignStoryAuthor/);
-  assert.match(api, /'story-author-assign': \\{ method: 'PUT', handler: assignStoryAuthor \\}/);
+  assert.match(api, /'story-author-assign': \{ method: 'PUT', handler: assignStoryAuthor \}/);
   assert.match(api, /async function savePremiumBrief/);
   assert.match(api, /async function saveDataVisual/);
   assert.match(api, /'author-save': \{ method: 'PUT', handler: saveAuthorProfile \}/);
