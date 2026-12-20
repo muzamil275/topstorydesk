@@ -463,6 +463,31 @@ test('historical category date search keeps all eligible stories without a daily
   } finally { global.fetch = original; }
 }));
 
+test('archive date search returns all published stories for the selected date', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const selectedDate = '2026-12-13';
+  let requestedUrl = '';
+  global.fetch = async url => {
+    requestedUrl = String(url);
+    return new Response(JSON.stringify([
+      { ...story(710, selectedDate), daily_rank: 1 },
+      { ...story(711, selectedDate), daily_rank: 8 },
+      { ...story(712, selectedDate), daily_rank: 13 }
+    ]), { status: 200, headers: { 'content-range': '0-2/3' } });
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ section: 'archive', date: selectedDate, page: '1', lang: 'en' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.date, selectedDate);
+    assert.equal(data.posts.length, 3);
+    assert.ok(requestedUrl.includes('/rest/v1/news_archive?'));
+    assert.ok(requestedUrl.includes('published_on=eq.' + selectedDate));
+    assert.ok(!requestedUrl.includes('daily_rank='));
+  } finally { global.fetch = original; }
+}));
+
 test('news archive section uses the full historical view and numbered pagination', async () => withEnv(async () => {
   const handler = require('../api/news'), original = global.fetch;
   let requestedUrl = '';
