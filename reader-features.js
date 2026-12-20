@@ -122,11 +122,16 @@
     updateMostReadLabels();
   }
 
+  function validMostReadPayload(data, period = state.period) {
+    return Boolean(data && typeof data === 'object' && !Array.isArray(data) &&
+      data.period === period && Array.isArray(data.stories));
+  }
+
   function renderMostRead(data) {
     const section = document.getElementById('mostReadSection');
     if (!section) return;
     const grid = section.querySelector('.most-read-grid');
-    const storiesData = Array.isArray(data.stories) ? data.stories : [];
+    const storiesData = data.stories;
     if (!storiesData.length) {
       grid.innerHTML = `<div class="most-read-empty">${esc(word(
         'Readership data is being collected. Most Read stories will appear as real article views are recorded.',
@@ -158,6 +163,7 @@
       const response = await fetch(`${api}/reader?action=most-read&period=${encodeURIComponent(state.period)}`, { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Most Read is temporarily unavailable.');
+      if (!validMostReadPayload(data)) throw new Error('Most Read returned an invalid response.');
       if (requestId !== mostReadRequestSeq || !section.isConnected) return;
       renderMostRead(data);
       try { localStorage.setItem('pnw_most_read_' + state.period, JSON.stringify(data)); } catch { /* Storage is optional; live data remains visible. */ }
@@ -166,7 +172,7 @@
       if (requestId !== mostReadRequestSeq || !section.isConnected) return;
       let cached = null;
       try { cached = JSON.parse(localStorage.getItem('pnw_most_read_' + state.period) || 'null'); } catch { cached = null; }
-      if (cached && Array.isArray(cached.stories) && cached.stories.length) {
+      if (validMostReadPayload(cached) && cached.stories.length) {
         renderMostRead(cached);
         status.textContent = word('Showing the last saved readership snapshot.', 'قارئین کے محفوظ کردہ تازہ ترین اعداد و شمار دکھائے جا رہے ہیں۔');
       } else {
