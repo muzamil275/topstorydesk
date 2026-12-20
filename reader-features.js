@@ -10,6 +10,7 @@
   const state = { period: '24h', tag: '' };
   let searchRequestSeq = 0;
   let mostReadRequestSeq = 0;
+  let activeSearchModal = null;
   const language = () => document.documentElement.lang === 'ur' ? 'ur' : 'en';
   const word = (en, ur) => language() === 'ur' ? ur : en;
   const categoryUrdu = {
@@ -182,6 +183,7 @@
   });
 
   function closeModal() {
+    activeSearchModal = null;
     if (!root) return;
     root.classList.add('hidden');
     root.setAttribute('aria-hidden', 'true');
@@ -189,6 +191,7 @@
   }
 
   function showModal(content, titleId) {
+    activeSearchModal = null;
     if (!root) return null;
     root.innerHTML = `<div class="modal reader-modal" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
       <button class="close" type="button" aria-label="${esc(word('Close', 'بند کریں'))}">×</button>${content}</div>`;
@@ -235,10 +238,12 @@
     if (filters.to) params.set('to', filters.to);
     if (filters.exact) params.set('exact', '1');
     const suffix = params.toString();
-    history.pushState({ readerSearch: true }, '', location.pathname + (suffix ? '?' + suffix : '') + location.hash);
+    const nextUrl = location.pathname + (suffix ? '?' + suffix : '') + location.hash;
+    const currentUrl = location.pathname + location.search + location.hash;
+    if (nextUrl !== currentUrl) history.pushState({ readerSearch: true }, '', nextUrl);
   }
 
-  async function runSearch(modal, query, tag = '', filters = {}) {
+  async function runSearch(modal, query, tag = '', filters = {}, updateUrl = true) {
     const requestId = ++searchRequestSeq;
     const results = modal.querySelector('.reader-search-results');
     const status = modal.querySelector('.reader-search-status');
@@ -256,7 +261,7 @@
     if (filters.from) params.set('from', filters.from);
     if (filters.to) params.set('to', filters.to);
     if (filters.exact) params.set('exact', '1');
-    syncSearchUrl(query, tag, filters);
+    if (updateUrl) syncSearchUrl(query, tag, filters);
     try {
       const response = await fetch(api + '/reader?action=search&' + params.toString(), { cache: 'no-store' });
       const data = await response.json().catch(() => ({}));
@@ -277,6 +282,42 @@
         esc(word('Search failed. Please try again.', 'تلاش ناکام رہی، دوبارہ کوشش کریں۔')) + '</p>';
     }
   }
+
+  function restoreSearchFromUrl(modal) {
+    if (!modal || !modal.isConnected) return;
+    const params = new URLSearchParams(location.search);
+    const query = params.get('q') || '';
+    const tag = params.get('tag') || '';
+    const filters = {
+      category: params.get('category') || '',
+      lang: params.get('lang') || 'all',
+      from: params.get('from') || '',
+      to: params.get('to') || '',
+      exact: params.get('exact') === '1'
+    };
+    modal.querySelector('#readerSearchInput').value = query;
+    modal.querySelector('#readerSearchCategory').value = filters.category;
+    modal.querySelector('#readerSearchLanguage').value = filters.lang;
+    modal.querySelector('#readerSearchFrom').value = filters.from;
+    modal.querySelector('#readerSearchTo').value = filters.to;
+    modal.querySelector('#readerSearchExact').checked = filters.exact;
+    state.tag = tag;
+    const hasSearch = Boolean(query || tag || filters.category || filters.from || filters.to);
+    if (hasSearch) {
+      runSearch(modal, query, tag, filters, false);
+      return;
+    }
+    searchRequestSeq += 1;
+    modal.querySelector('.reader-search-results').innerHTML = '';
+    modal.querySelector('.reader-search-status').textContent = word(
+      'Enter a search term or choose a filter.',
+      'تلاش کے لیے کوئی لفظ لکھیں یا فلٹر منتخب کریں۔'
+    );
+  }
+
+  window.addEventListener('popstate', () => {
+    if (activeSearchModal) restoreSearchFromUrl(activeSearchModal);
+  });
 
   function openSearch(initialQuery = '', initialTag = '') {
     const urlParams = new URLSearchParams(location.search);
@@ -321,6 +362,7 @@
       'readerSearchTitle'
     );
     if (!modal) return;
+    activeSearchModal = modal;
     const form = modal.querySelector('.reader-search-form');
     const input = modal.querySelector('#readerSearchInput');
     modal.querySelector('#readerSearchCategory').value = initialFilters.category;
