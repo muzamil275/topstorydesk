@@ -359,6 +359,21 @@ test('owner author publishing requires bilingual approved content and a verified
     assert.equal(invalid.statusCode, 422);
     assert.equal(writes.length, 0);
 
+    const insecurePhoto = responseHarness();
+    await handler(request('PUT', { action: 'author-save' }, {
+      slug: 'verified-editor',
+      name_en: 'Verified Editor',
+      name_ur: 'تصدیق شدہ مدیر',
+      role_en: 'Editor',
+      role_ur: 'مدیر',
+      bio_en: 'An approved editorial biography.',
+      bio_ur: 'منظور شدہ ادارتی تعارف۔',
+      photo_url: 'http://topstorydesk.tech/assets/editor.webp',
+      is_published: true
+    }, { authorization: 'Bearer owner-token' }), insecurePhoto);
+    assert.equal(insecurePhoto.statusCode, 422);
+    assert.equal(writes.length, 0);
+
     const valid = responseHarness();
     await handler(request('PUT', { action: 'author-save' }, {
       slug: 'verified-editor',
