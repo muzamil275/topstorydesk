@@ -580,3 +580,32 @@ test('reader search passes the selected language to Supabase and rejects cross-l
     global.fetch = original;
   }
 }));
+
+
+test('language-filtered search fails closed when the language-aware RPC is missing', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  let legacyFallbackCalled = false;
+  global.fetch = async url => {
+    const target = String(url);
+    if (target.includes('/rpc/search_news_posts_filtered')) {
+      return new Response(JSON.stringify({
+        code: 'PGRST202',
+        message: 'Could not find the function public.search_news_posts_filtered'
+      }), { status: 404 });
+    }
+    if (target.includes('/rpc/search_news_posts')) {
+      legacyFallbackCalled = true;
+      return ok([]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request('GET', { action: 'search', q: 'Pakistan', lang: 'ur' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.equal(legacyFallbackCalled, false);
+  } finally {
+    global.fetch = original;
+  }
+}));
