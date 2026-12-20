@@ -10,7 +10,7 @@
   const config = window.PNW_CONFIG || {};
   const isUrdu = document.documentElement.lang === 'ur' || location.pathname.startsWith('/ur/');
   if (isUrdu) {
-    document.documentElement.lang = 'ur';
+    document.documentElement.lang = 'ur-PK';
     document.documentElement.dir = 'rtl';
     document.title = 'رابطہ اور معاونت | TopStoryDesk';
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/contact');
