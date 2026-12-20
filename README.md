@@ -21,8 +21,8 @@ Current feature coverage, verified Supabase state, remaining dependencies and im
 - Backend: Vercel serverless functions under `api/` with shared helpers in `lib/api.js`.
 - Database/Auth/Storage: Supabase.
 - Deployment: Vercel production project `topstorydesk`.
-- The nested `TopStoryDesk/punjabi/` directory is a separate Next.js template and is not the production frontend.
-- The legacy Cloudflare Worker directory is retained as historical code and is not used by the production frontend.
+- The nested `Punjabi News Workspace/` directory is a separate project and is not the production TopStoryDesk frontend.
+- The Cloudflare Worker project under `Punjabi News Workspace/worker/` is retained separately and is not used by the production frontend.
 
 ## Modes
 
