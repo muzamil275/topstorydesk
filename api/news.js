@@ -1,5 +1,6 @@
 const { json, cors, supabaseFetch, dbJson, karachiDate, safeUrl } = require('../lib/api');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
+const { dedupeStoriesByEditionHeadline } = require('../lib/story-dedupe');
 
 const NEWS_RATE_WINDOW_MS = 60 * 1000;
 const NEWS_RATE_LIMIT = 300;
@@ -20,23 +21,6 @@ function normalizeImages(posts) {
   });
 }
 
-function dedupeEditionPosts(rows) {
-  if (!Array.isArray(rows)) return rows;
-  const seen = new Set();
-  return rows.filter(row => {
-    const headline = String(row?.title_en || row?.title_ur || '')
-      .normalize('NFKC')
-      .toLocaleLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, '');
-    const key = headline
-      ? String(row?.published_on || '') + '|' + headline
-      : String(row?.id || '');
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
 async function fetchEditionPosts(date) {
   const fields = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
   const query = select => `news_posts?published_on=eq.${encodeURIComponent(date)}&is_published=eq.true&daily_rank=gte.1&daily_rank=lte.5&select=${select}&order=daily_rank.asc&limit=5`;
@@ -47,7 +31,7 @@ async function fetchEditionPosts(date) {
     response = await supabaseFetch(query(fields));
     data = await dbJson(response);
   }
-  return { response, data: dedupeEditionPosts(data) };
+  return { response, data: dedupeStoriesByEditionHeadline(data) };
 }
 
 
