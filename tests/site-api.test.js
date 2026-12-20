@@ -694,3 +694,17 @@ test('latest section uses the archive view when a historical date is selected', 
     assert.ok(requestedUrl.includes('daily_rank=gte.1&daily_rank=lte.5'));
   } finally { global.fetch = original; }
 }));
+
+test('story route treats malformed successful database responses as temporary failures', async () => withEnv(async () => {
+  const handler = require('../api/news');
+  const original = global.fetch;
+  global.fetch = async () => ok({ unexpected: 'object instead of rows' });
+  try {
+    const res = responseHarness();
+    await handler(request({ story: '123', lang: 'en' }), res);
+    assert.equal(res.statusCode, 503);
+    assert.match(res.body, /News temporarily unavailable/);
+  } finally {
+    global.fetch = original;
+  }
+}));
