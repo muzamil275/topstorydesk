@@ -766,7 +766,8 @@ async function mostRead(req, res) {
       method: 'POST',
       body: JSON.stringify({ p_period: period, p_limit: 5 })
     });
-    const stories = await enrichStories(Array.isArray(rows) ? rows : []);
+    const uniqueRows = dedupeStoriesByEditionHeadline((Array.isArray(rows) ? rows : []).map(mapStory));
+    const stories = await enrichStories(uniqueRows);
     res.setHeader('Cache-Control', 'public, max-age=20, s-maxage=45, stale-while-revalidate=120');
     return json(res, { period, stories });
   } catch {
