@@ -518,3 +518,37 @@ test('newsletter delivery and owner publishing modules stay within the serverles
   assert.equal(count, 12);
   assert.ok(count <= 12);
 });
+
+
+test('Urdu trust and author pages are served as server-rendered RTL documents', () => {
+  const config = JSON.parse(read('vercel.json'));
+  const routes = new Map(config.rewrites.map(route => [route.source, route.destination]));
+  assert.equal(routes.get('/ur/privacy'), '/ur/privacy.html');
+  assert.equal(routes.get('/ur/editorial-policy'), '/ur/editorial-policy.html');
+  assert.equal(routes.get('/ur/newsletter'), '/ur/newsletter.html');
+  assert.equal(routes.get('/ur/authors'), '/ur/authors.html');
+  assert.match(read('ur/privacy.html'), /<html lang="ur-PK" dir="rtl">/);
+  assert.match(read('ur/editorial-policy.html'), /<html lang="ur-PK" dir="rtl">/);
+  assert.match(read('ur/newsletter.html'), /<html lang="ur-PK" dir="rtl">/);
+  assert.match(read('ur/authors.html'), /<html lang="ur-PK" dir="rtl">/);
+  assert.match(read('ur/privacy.html'), /روزانہ کی بریفنگ ای میلز/);
+  assert.match(read('ur/editorial-policy.html'), /تصحیحات/);
+  assert.match(read('ur/newsletter.html'), /رکنیت کی درخواست بھیجیں/);
+  assert.match(read('ur/authors.html'), /مصنفین کے پروفائل کی تصدیق جاری ہے/);
+});
+
+test('Urdu newsletter confirmation and unsubscribe actions preserve retry behavior', () => {
+  const page = read('ur/newsletter.html');
+  assert.match(page, /action === 'confirm' \|\| action === 'unsubscribe'/);
+  assert.match(page, /async function submitSubscriptionAction/);
+  assert.match(page, /if \(!completed\)/);
+  assert.match(page, /actionButton\.disabled = false/);
+  assert.match(page, /api\/reader\?action=newsletter/);
+});
+
+test('author directory has one canonical alternate for each language', () => {
+  const page = read('authors.html');
+  assert.equal((page.match(/hreflang="en-PK"/g) || []).length, 1);
+  assert.equal((page.match(/hreflang="ur-PK"/g) || []).length, 1);
+  assert.match(read('authors-page.js'), /مصنفین کے پروفائل کی تصدیق جاری ہے/);
+});
