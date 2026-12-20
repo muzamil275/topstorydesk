@@ -310,3 +310,151 @@ test('search returns all results within the bounded 100-story result window', as
     assert.equal(data.stories.length, 60);
   } finally { global.fetch = original; }
 }));
+
+
+test('owner author publishing requires bilingual approved content and a verified photo', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  const writes = [];
+
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) {
+      return ok({ id: 'owner-id', email: 'owner@example.test' });
+    }
+    if (target.includes('/authors?on_conflict=slug')) {
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      writes.push(JSON.parse(init.body));
+      return ok([{
+        id: 'author-id',
+        slug: 'verified-editor',
+        name_en: 'Verified Editor',
+        name_ur: 'تصدیق شدہ مدیر',
+        is_published: true
+      }]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+
+  try {
+    const invalid = responseHarness();
+    await handler(request('PUT', { action: 'author-save' }, {
+      slug: 'verified-editor',
+      name_en: 'Verified Editor',
+      role_en: 'Editor',
+      is_published: true
+    }, { authorization: 'Bearer owner-token' }), invalid);
+    assert.equal(invalid.statusCode, 422);
+    assert.equal(writes.length, 0);
+
+    const valid = responseHarness();
+    await handler(request('PUT', { action: 'author-save' }, {
+      slug: 'verified-editor',
+      name_en: 'Verified Editor',
+      name_ur: 'تصدیق شدہ مدیر',
+      role_en: 'Editor',
+      role_ur: 'مدیر',
+      bio_en: 'An approved editorial biography.',
+      bio_ur: 'منظور شدہ ادارتی تعارف۔',
+      photo_url: 'https://topstorydesk.tech/assets/editor.webp',
+      is_published: true
+    }, { authorization: 'Bearer owner-token' }), valid);
+
+    assert.equal(valid.statusCode, 200);
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0][0].is_published, true);
+    assert.equal(writes[0][0].photo_url, 'https://topstorydesk.tech/assets/editor.webp');
+  } finally {
+    global.fetch = original;
+  }
+}));
+
+test('owner Premium brief publishing checks the published story and writes bilingual content server-side', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  let savedBrief = null;
+
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) {
+      return ok({ id: 'owner-id', email: 'owner@example.test' });
+    }
+    if (target.includes('/news_posts?id=eq.44')) {
+      return ok([{ id: '44' }]);
+    }
+    if (target.includes('/news_premium_briefs?on_conflict=post_id')) {
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      savedBrief = JSON.parse(init.body)[0];
+      return ok([{ ...savedBrief }]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+
+  try {
+    const res = responseHarness();
+    await handler(request('PUT', { action: 'premium-brief-save' }, {
+      post_id: '44',
+      deep_brief_en: 'The complete English deep brief.',
+      deep_brief_ur: 'مکمل اردو ڈیپ بریف۔',
+      source_context_en: 'English source context.',
+      source_context_ur: 'اردو ماخذ کا پس منظر۔',
+      priority_layout: true
+    }, { authorization: 'Bearer owner-token' }), res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(savedBrief.post_id, '44');
+    assert.equal(savedBrief.priority_layout, true);
+    assert.equal(savedBrief.source_context_ur, 'اردو ماخذ کا پس منظر۔');
+  } finally {
+    global.fetch = original;
+  }
+}));
+
+test('owner data visual publishing validates source, bilingual descriptions and structured data', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  let savedVisual = null;
+
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.endsWith('/auth/v1/user')) {
+      return ok({ id: 'owner-id', email: 'owner@example.test' });
+    }
+    if (target.includes('/news_posts?id=eq.44')) {
+      return ok([{ id: '44' }]);
+    }
+    if (target.includes('/news_data_visuals?on_conflict=slug')) {
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      savedVisual = JSON.parse(init.body)[0];
+      return ok([{ ...savedVisual }]);
+    }
+    throw new Error('Unexpected request ' + target);
+  };
+
+  try {
+    const res = responseHarness();
+    await handler(request('PUT', { action: 'data-visual-save' }, {
+      post_id: '44',
+      slug: 'cpi-trend-november-2026',
+      title_en: 'CPI trend',
+      title_ur: 'مہنگائی کا رجحان',
+      description_en: 'Official monthly CPI values.',
+      description_ur: 'سرکاری ماہانہ سی پی آئی کی شرحیں۔',
+      chart_type: 'line',
+      data: { labels: ['October', 'November'], values: [8.2, 9.74] },
+      source_name: 'Pakistan Bureau of Statistics',
+      source_url: 'https://www.pbs.gov.pk/example',
+      reporting_period: 'October-November 2026',
+      units: 'Percent',
+      released_at: '2026-12-01',
+      is_published: true
+    }, { authorization: 'Bearer owner-token' }), res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(savedVisual.chart_type, 'line');
+    assert.deepEqual(savedVisual.data.values, [8.2, 9.74]);
+    assert.equal(savedVisual.is_published, true);
+  } finally {
+    global.fetch = original;
+  }
+}));
