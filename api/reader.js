@@ -11,6 +11,22 @@ const contactHandler = require('../lib/contact');
 const COOKIE_NAME = 'topstorydesk_reader';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 const STORY_FIELDS = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
+function dedupeStoriesByEditionHeadline(stories) {
+  const seen = new Set();
+  return stories.filter(story => {
+    const headline = String(story?.title_en || story?.title_ur || '')
+      .normalize('NFKC')
+      .toLocaleLowerCase()
+      .replace(/[^\\p{L}\\p{N}]+/gu, '');
+    const key = headline
+      ? String(story?.published_on || '') + '|' + headline
+      : String(story?.id || '');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 
 async function dbRequest(path, init = {}) {
   const response = await supabaseFetch(path, init);
@@ -569,7 +585,8 @@ async function searchStories(req, res) {
       return true;
     });
     res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
-    return json(res, { query, tag, filters: { category, language, from: fromDate, to: toDate, exact }, total: filtered.length, stories: filtered.slice(0, 100) });
+    const uniqueFiltered = dedupeStoriesByEditionHeadline(filtered);
+  return json(res, { query, tag, filters: { category, language, from: fromDate, to: toDate, exact }, total: uniqueFiltered.length, stories: uniqueFiltered.slice(0, 100) });
   } catch {
     return json(res, { error: 'Search is temporarily unavailable.' }, 503);
   }
