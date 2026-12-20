@@ -11,6 +11,26 @@
   },
   "redirects": [
     {
+      "source": "/ur/privacy.html",
+      "destination": "/ur/privacy",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/editorial-policy.html",
+      "destination": "/ur/editorial-policy",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/newsletter.html",
+      "destination": "/ur/newsletter",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/authors.html",
+      "destination": "/ur/authors",
+      "statusCode": 301
+    },
+    {
       "source": "/privacy.html",
       "destination": "/privacy",
       "statusCode": 301
@@ -164,15 +184,15 @@
     },
     {
       "source": "/ur/privacy",
-      "destination": "/privacy.html"
+      "destination": "/ur/privacy.html"
     },
     {
       "source": "/ur/editorial-policy",
-      "destination": "/editorial-policy.html"
+      "destination": "/ur/editorial-policy.html"
     },
     {
       "source": "/ur/newsletter",
-      "destination": "/newsletter.html"
+      "destination": "/ur/newsletter.html"
     },
     {
       "source": "/authors",
@@ -184,7 +204,7 @@
     },
     {
       "source": "/ur/authors",
-      "destination": "/authors.html"
+      "destination": "/ur/authors.html"
     },
     {
       "source": "/authors/:slug",
@@ -192,7 +212,7 @@
     },
     {
       "source": "/ur/authors/:slug",
-      "destination": "/authors.html"
+      "destination": "/ur/authors.html"
     },
     {
       "source": "/ur/terms",
