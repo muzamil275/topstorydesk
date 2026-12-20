@@ -13,7 +13,7 @@
 
 Production bilingual English/Urdu Pakistan news website with two deliberately separate reading modes: **Basic** (public) and **Premium** (verified subscribers).
 
-Current feature coverage, verified Supabase state, remaining dependencies and implementation notes: [System architecture audit](docs/system-architecture-audit-2026-12-18.md). The proposed missing-table schema is a review artifact only: [Architecture schema proposal](database/complete-news-architecture-proposal.sql).
+Current feature coverage, verified Supabase state, remaining dependencies and implementation notes: [System architecture audit](docs/system-architecture-audit-2026-12-18.md). The architecture reference SQL records the additive schema applied in production migration `20261218083957`; do not re-apply it: [Architecture schema reference](database/complete-news-architecture-proposal.sql).
 
 ## Actual production architecture
 
@@ -49,4 +49,4 @@ Separate reading mode for active Premium subscribers and the owner. Access is ch
 
 Public browser configuration lives in `config.js`. Server-only environment variables belong in the Vercel project environment and must not be committed to Git.
 
-The additive reader schema is already applied to the active TopStoryDesk Supabase project through migrations `20261213095639` and `20261213095706`. The reader API now targets those exact deployed tables and RPCs. It uses a first-party HttpOnly reader cookie and SHA-256 visitor hash, and does not require a service-role key. Owner-only topic management uses the signed-in owner session and existing Supabase RLS policies. Existing stories remain untagged until the owner assigns topics. No additional Supabase migration is run as part of this code fix.
+The reader schema is applied through migrations `20261213095639` and `20261213095706`. The bilingual architecture schema, including authors, Premium briefs, data visuals, newsletter subscribers/delivery log, and filtered search RPC, is applied through migration `20261218083957`. The reader API uses a first-party HttpOnly reader cookie and SHA-256 visitor hash. Owner-only topic management uses the signed-in owner session and existing Supabase RLS policies. Existing stories remain untagged until the owner assigns topics. Premium briefs and newsletter subscriber data remain server-only; the service-role key must never be exposed to browser code.
