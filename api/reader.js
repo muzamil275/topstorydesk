@@ -685,7 +685,8 @@ async function authorsDirectory(req, res) {
       'news_posts?author_id=eq.' + encodeURIComponent(author.id) + '&is_published=eq.true&select=' + STORY_FIELDS +
       '&order=published_on.desc,daily_rank.asc,id.desc&limit=100'
     );
-    return json(res, { author, stories: await enrichStories(Array.isArray(stories) ? stories : []) });
+    const uniqueAuthorStories = dedupeStoriesByEditionHeadline(Array.isArray(stories) ? stories : []);
+    return json(res, { author, stories: await enrichStories(uniqueAuthorStories) });
   } catch {
     return json(res, { error: 'Author information is temporarily unavailable.' }, 503);
   }
