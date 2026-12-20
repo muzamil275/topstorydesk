@@ -27,7 +27,7 @@ function serviceRoleDatabaseConfig() {
   const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!baseUrl || !serviceKey) {
-    throw new Error('Server-side view tracking is not configured.');
+    throw new Error('Server-side Supabase access is not configured.');
   }
   return { baseUrl, serviceKey };
 }
@@ -253,12 +253,8 @@ async function savePremiumBrief(req, res) {
   const sourceContextEn = cleanContentText(body.source_context_en, 8000);
   const sourceContextUr = cleanContentText(body.source_context_ur, 8000);
 
-  if (!validStoryId(storyId) || !deepBriefEn || !deepBriefUr) {
-    return json(res, { error: 'A published story ID and complete English and Urdu Deep Briefs are required.' }, 422);
-  }
-
-  if (Boolean(sourceContextEn) !== Boolean(sourceContextUr)) {
-    return json(res, { error: 'Source Context must be supplied in both English and Urdu.' }, 422);
+  if (!validStoryId(storyId) || !deepBriefEn || !deepBriefUr || !sourceContextEn || !sourceContextUr) {
+    return json(res, { error: 'A published story ID, bilingual Deep Briefs and bilingual Source Context are required.' }, 422);
   }
 
   try {
