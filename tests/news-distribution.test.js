@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const migrationPath = path.join(__dirname, '../database/migrations/20261220143221_restore_full_news_archive_and_dedupe_section_feeds_20261220.sql');
 const migration = fs.readFileSync(migrationPath, 'utf8');
+const categoryTabs = fs.readFileSync(path.join(__dirname, '../news-category-tabs.js'), 'utf8');
 
 test('news archive includes the full published history and keeps one same-day copy per headline', () => {
   assert.match(migration, /CREATE OR REPLACE VIEW public\.news_archive/i);
@@ -28,4 +29,11 @@ test('all category views exclude the daily Top 5 by story identity and normalize
 test('the news distribution migration preserves stored rows and changes only views', () => {
   assert.doesNotMatch(migration, /\b(?:DELETE FROM|TRUNCATE|INSERT INTO|UPDATE public\.news_posts)\b/i);
   assert.match(migration, /security_invoker = true/i);
+});
+
+test('date search is available on the archive tab and the API applies the selected date', () => {
+  assert.match(categoryTabs, /section!=='latest'\?''\s*:\s*'none'/);
+  assert.match(categoryTabs, /Search this section by date/);
+  const api = fs.readFileSync(path.join(__dirname, '../api/news.js'), 'utf8');
+  assert.match(api, /if \(editionDate\) editionFilter \+= '&published_on=eq\.'/);
 });
