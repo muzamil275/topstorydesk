@@ -707,7 +707,7 @@ test('Premium access code is cache-busted in the homepage and service worker she
   const html = read('index.html');
   const worker = read('sw.js');
   assert.match(html, /app\.js\?v=20261220-premium-access-gate/);
-  assert.match(worker, /pnw-static-v102/);
+  assert.match(worker, /pnw-static-v104/);
   assert.match(worker, /\/app\.js\?v=20261220-premium-access-gate/);
 });
 
