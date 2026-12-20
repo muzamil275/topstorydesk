@@ -675,3 +675,10 @@ test('the canonical host redirect is declared only once', () => {
   );
   assert.equal(canonicalRedirects.length, 1);
 });
+
+
+test('account modal Premium action uses the same gated access flow as the main mode switch', () => {
+  const app = read('app.js');
+  assert.match(app, /q\('\[data-account-premium\]'\)\.onclick=\(\)=>\{closeModal\(\);requestReadingMode\('premium'\)\}/);
+  assert.doesNotMatch(app, /q\('\[data-account-premium\]'\)\.onclick=\(\)=>\{closeModal\(\);setMode\('premium'\)\}/);
+});
