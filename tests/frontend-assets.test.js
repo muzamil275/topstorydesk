@@ -614,3 +614,10 @@ test('homepage support overlay and footer use the central configured contact ema
   assert.doesNotMatch(workspace, /muzamil\.275pk@gmail\.com/);
   assert.match(contact, /config\.OWNER_EMAIL/);
 });
+
+test('Premium mobile cards escape source names when no source URL is available', () => {
+  const premium = read('premium-mobile-fixes.js');
+  assert.match(premium, /p\.source_name \? String\(p\.source_name\)\.replace\(/);
+  assert.match(premium, /'&lt;'/);
+  assert.match(premium, /'&#39;'/);
+});
