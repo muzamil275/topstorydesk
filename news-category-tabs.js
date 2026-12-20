@@ -231,6 +231,7 @@ function makeCategoryDateControls(item){
 function init(){
  if(initialized||!q('#newsGrid')||!q('#premiumGrid'))return;
  initialized=true;
+ restoreCategoryDateFromUrl();
  const initialRoute=location.pathname.match(/^\/(?:ur\/)?category\/([a-z-]+)\/?$/);
  if(initialRoute){
   const value=initialRoute[1];
