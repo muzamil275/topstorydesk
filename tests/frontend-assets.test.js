@@ -701,3 +701,17 @@ test('English and Urdu newsletter forms submit the explicit consent checkbox sta
   }
   assert.match(read('lib/newsletter.js'), /if \(body\.consent !== true\)/);
 });
+
+
+test('Premium access code is cache-busted in the homepage and service worker shell', () => {
+  const html = read('index.html');
+  const worker = read('sw.js');
+  assert.match(html, /app\.js\?v=20261220-premium-access-gate/);
+  assert.match(worker, /pnw-static-v102/);
+  assert.match(worker, /\/app\.js\?v=20261220-premium-access-gate/);
+});
+
+test('example environment configuration points to the TopStoryDesk production origin', () => {
+  assert.match(read('.env.example'), /^FRONTEND_ORIGIN=https:\/\/topstorydesk\.tech$/m);
+  assert.doesNotMatch(read('.env.example'), /punjabi-news-workspace\.vercel\.app/);
+});
