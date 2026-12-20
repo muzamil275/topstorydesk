@@ -22,7 +22,7 @@ function normalizeImages(posts) {
 
 async function fetchEditionPosts(date) {
   const fields = 'id,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
-  const query = select => `news_posts?published_on=eq.${encodeURIComponent(date)}&is_published=eq.true&select=${select}&order=daily_rank.asc&limit=5`;
+  const query = select => `news_posts?published_on=eq.${encodeURIComponent(date)}&is_published=eq.true&daily_rank=gte.1&daily_rank=lte.5&select=${select}&order=daily_rank.asc&limit=5`;
   let response = await supabaseFetch(query(`${fields},news_post_tags(news_tags(slug,label_en,label_ur))`));
   let data = await dbJson(response);
   const error = `${data?.message || ''} ${data?.details || ''}`;
