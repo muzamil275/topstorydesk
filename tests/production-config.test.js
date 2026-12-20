@@ -70,3 +70,16 @@ test('the service worker is explicitly excluded from long-lived browser caching'
   assert.ok(rule, 'service worker cache-control rule must exist');
   assert.equal(findHeader(rule, 'Cache-Control')?.value, 'no-cache');
 });
+
+test('the canonical About route resolves to the tracked About page', () => {
+  const configuration = readVercelConfiguration();
+  assert.deepEqual(
+    configuration.redirects.find(rule => rule.source === '/about.html'),
+    { source: '/about.html', destination: '/about', statusCode: 301 }
+  );
+  assert.deepEqual(
+    configuration.rewrites.find(rule => rule.source === '/about'),
+    { source: '/about', destination: '/about.html' }
+  );
+  assert.match(readRepositoryFile('about.html'), /rel="canonical" href="https:\/\/topstorydesk\.tech\/about"/);
+});
