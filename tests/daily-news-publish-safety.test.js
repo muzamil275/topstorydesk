@@ -5,9 +5,10 @@ const path = require('node:path');
 
 const migration = fs.readFileSync(path.join(__dirname, '../database/migrations/20261220154500_preserve_daily_news_story_ids_and_related_data.sql'), 'utf8');
 const productionSql = fs.readFileSync(path.join(__dirname, '../database/serialize-news-publishing.sql'), 'utf8');
+const classificationSql = fs.readFileSync(path.join(__dirname, '../database/classify-daily-news-sections-20261219.sql'), 'utf8');
 
 test('daily news republishing never deletes news rows or cascades reader data', () => {
-  for (const source of [migration, productionSql]) {
+  for (const source of [migration, productionSql, classificationSql]) {
     assert.doesNotMatch(source, /DELETE\s+FROM\s+public\.news_posts/i);
     assert.match(source, /SET\s+is_published\s*=\s*false/i);
     assert.match(source, /ON\s+CONFLICT\s*\(id\)\s+DO\s+UPDATE/i);
@@ -23,4 +24,6 @@ test('the publishing SQL keeps the five-story ranking and bilingual validation',
   assert.match(migration, /title_ur/);
   assert.match(migration, /source_url/);
   assert.match(migration, /image_url/);
+  assert.match(classificationSql, /Daily Top 5 headlines must be unique/);
+  assert.match(classificationSql, /coalesce\(previous_story\.id,\s*nextval/i);
 });
