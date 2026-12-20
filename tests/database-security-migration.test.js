@@ -50,3 +50,16 @@ test('the public Most Read endpoint is explicitly documented as read-only aggreg
   assert.match(sql, /read-only aggregate/i);
   assert.match(sql, /never visitor identifiers/i);
 });
+
+
+test('language-aware search migration is stored under its applied production version', () => {
+  const migrationPath = path.join(
+    root,
+    'database/migrations/20261220164725_search_news_posts_by_selected_language_20261220.sql'
+  );
+  const sql = fs.readFileSync(migrationPath, 'utf8');
+  assert.match(sql, /WHEN p_language = 'en' THEN to_tsvector/i);
+  assert.match(sql, /WHEN p_language = 'ur' THEN to_tsvector/i);
+  assert.match(sql, /p_language IN \('all', 'en', 'ur'\)/i);
+  assert.match(sql, /p_exact/i);
+});
