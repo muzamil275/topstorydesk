@@ -682,3 +682,12 @@ test('account modal Premium action uses the same gated access flow as the main m
   assert.match(app, /q\('\[data-account-premium\]'\)\.onclick=\(\)=>\{closeModal\(\);requestReadingMode\('premium'\)\}/);
   assert.doesNotMatch(app, /q\('\[data-account-premium\]'\)\.onclick=\(\)=>\{closeModal\(\);setMode\('premium'\)\}/);
 });
+
+
+test('Premium access is verified before an unverified signed-in session can enter payment flow', () => {
+  const app = read('app.js');
+  assert.match(app, /accessReady:false/);
+  assert.match(app, /mode==='premium'&&S\.token&&!S\.accessReady/);
+  assert.match(app, /Checking your account access/);
+  assert.match(app, /S\.accessReady=true/);
+});
