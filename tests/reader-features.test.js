@@ -543,3 +543,40 @@ test('exact phrase matching respects the selected story language', () => {
   assert.match(storySearchText(story, 'ur'), /پاکستان/);
   assert.doesNotMatch(storySearchText(story, 'ur'), /Pakistan/);
 });
+
+
+test('reader search passes the selected language to Supabase and rejects cross-language exact matches', async () => withEnv(async () => {
+  const handler = require('../api/reader');
+  const original = global.fetch;
+  let rpcPayload = null;
+  global.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.includes('/rpc/search_news_posts_filtered')) {
+      rpcPayload = JSON.parse(init.body);
+      return ok([{ post_id: 8, relevance: 1 }]);
+    }
+    if (target.includes('/news_tags?or=')) return ok([]);
+    if (target.includes('/news_posts?id=in.(8)')) {
+      return ok([{
+        id: 8,
+        title_en: 'Pakistan economy update',
+        excerpt_en: 'A report on the national economy.',
+        title_ur: 'پاکستان کی معیشت کی تازہ خبر',
+        excerpt_ur: 'قومی معیشت پر ایک رپورٹ۔',
+        published_on: '2026-12-20'
+      }]);
+    }
+    if (target.includes('/news_post_tags?post_id=in.(8)')) return ok([]);
+    throw new Error('Unexpected request ' + target);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request('GET', { action: 'search', q: 'Pakistan economy', lang: 'ur', exact: '1' }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(rpcPayload.p_language, 'ur');
+    assert.equal(rpcPayload.p_exact, true);
+    assert.deepEqual(JSON.parse(res.body).stories, []);
+  } finally {
+    global.fetch = original;
+  }
+}));
