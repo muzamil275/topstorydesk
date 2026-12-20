@@ -14,7 +14,7 @@ function storyUrl(id, language) {
 async function publishedStories() {
   const all = [];
   for (let offset = 0; offset < 50000; offset += PAGE_SIZE) {
-    const query = 'news_posts?is_published=eq.true&select=id,published_on&order=published_on.desc,id.desc&limit=' + PAGE_SIZE + '&offset=' + offset;
+    const query = 'news_archive?select=id,published_on&order=published_on.desc,id.desc&limit=' + PAGE_SIZE + '&offset=' + offset;
     const response = await supabaseFetch(query);
     const rows = await dbJson(response);
     if (!response.ok || !Array.isArray(rows)) throw new Error('Published news could not be loaded.');
@@ -38,7 +38,7 @@ async function recentStories() {
   const yesterday = new Date(today + 'T00:00:00Z');
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
   const start = yesterday.toISOString().slice(0, 10);
-  const query = 'news_posts?is_published=eq.true&published_on=gte.' + start +
+  const query = 'news_archive?published_on=gte.' + start +
     '&published_on=lte.' + today + '&select=id,published_on,title_en,title_ur&order=published_on.desc,id.desc&limit=1000';
   const response = await supabaseFetch(query);
   const rows = await dbJson(response);
