@@ -1,6 +1,8 @@
 import newsSectionHelpers from '../lib/news-sections.js';
+import newsletterDelivery from '../lib/newsletter-delivery.js';
 
 const { validNewsSection } = newsSectionHelpers;
+const { sendDailyBriefing } = newsletterDelivery;
 const MODEL = 'gemini-3.5-flash-lite';
 const FEEDS = [
   ['https://www.dawn.com/feeds/pakistan/', 'Dawn'],
@@ -296,15 +298,63 @@ export default async function handler(req, res) {
     return res.end('Unauthorized');
   }
   const date = datePKT();
-  const results = await Promise.allSettled([dailyNews(date), popularNews(date)]);
-  const summary = results.map((r, i) => {
-    if (r.status === 'fulfilled') return { task: i ? 'popular-news' : 'daily-news', status: 'published', details: r.value };
-    const reason = String(r.reason?.message || 'Unknown failure').slice(0, 180);
-    console.error('[daily-news] ' + (i ? 'popular-news' : 'daily-news') + ' failed: ' + reason);
-    return { task: i ? 'popular-news' : 'daily-news', status: 'failed', reason };
+  const publisherResults = await Promise.allSettled([
+    dailyNews(date),
+    popularNews(date)
+  ]);
+
+  const summary = publisherResults.map((result, index) => {
+    const task = index === 0 ? 'daily-news' : 'popular-news';
+    if (result.status === 'fulfilled') {
+      return {
+        task,
+        status: 'published',
+        details: result.value
+      };
+    }
+
+    const reason = String(result.reason?.message || 'Unknown failure').slice(0, 180);
+    console.error('[daily-news] ' + task + ' failed: ' + reason);
+    return {
+      task,
+      status: 'failed',
+      reason
+    };
   });
+
+  if (publisherResults[0].status === 'fulfilled') {
+    try {
+      const delivery = await sendDailyBriefing(date);
+      summary.push({
+        task: 'daily-newsletter',
+        status: delivery.failed > 0 ? 'partially_sent' : 'completed',
+        details: delivery
+      });
+    } catch (error) {
+      const reason = String(error?.message || 'Newsletter delivery failed.').slice(0, 180);
+      console.error('[daily-newsletter] failed: ' + reason);
+      summary.push({
+        task: 'daily-newsletter',
+        status: 'failed',
+        reason
+      });
+    }
+  } else {
+    summary.push({
+      task: 'daily-newsletter',
+      status: 'skipped',
+      reason: 'The daily Top 5 edition was not published successfully.'
+    });
+  }
+
+  const allTasksSucceeded = summary.every(item =>
+    item.status === 'published' ||
+    item.status === 'completed' ||
+    item.status === 'partially_sent' && item.details?.failed === 0 ||
+    item.status === 'skipped' && item.reason.includes('not published')
+  );
   console.log('[daily-news] ' + date + ' ' + JSON.stringify(summary));
-  res.statusCode = results.every(x => x.status === 'fulfilled') ? 200 : 207;
+  res.statusCode = allTasksSucceeded ? 200 : 207;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   return res.end(JSON.stringify({ date, results: summary }));
