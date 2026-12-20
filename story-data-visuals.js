@@ -50,7 +50,10 @@
     }
 
     const labels = Array.isArray(data.labels) ? data.labels : null;
-    const values = Array.isArray(data.values) ? data.values : null;
+    const firstDataset = Array.isArray(data.datasets) ? data.datasets[0] : null;
+    const datasetValues = Array.isArray(firstDataset?.data) ? firstDataset.data : null;
+    const values = Array.isArray(data.values) ? data.values : datasetValues;
+
     if (labels && values && labels.length === values.length) {
       return labels.map((label, index) => ({
         label: String(label),
@@ -122,6 +125,91 @@
     return chart;
   }
 
+  function renderLineChart(rows) {
+    const numericRows = numericChartRows(rows);
+    if (numericRows.length < 2) return null;
+
+    const width = 640;
+    const height = 220;
+    const padding = 24;
+    const maximum = Math.max(...numericRows.map(row => row.value), 1);
+    const minimum = Math.min(...numericRows.map(row => row.value), 0);
+    const range = Math.max(1, maximum - minimum);
+    const points = numericRows.map((row, index) => {
+      const x = padding + index * ((width - padding * 2) / (numericRows.length - 1));
+      const y = height - padding - ((row.value - minimum) / range) * (height - padding * 2);
+      return { x, y, row };
+    });
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', language === 'ur' ? 'اعداد و شمار کا لائن چارٹ' : 'Data trend line chart');
+    svg.setAttribute('class', 'story-data-visual-line-chart');
+
+    const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    polyline.setAttribute('points', points.map(point => point.x + ',' + point.y).join(' '));
+    polyline.setAttribute('fill', 'none');
+    polyline.setAttribute('stroke', '#98733f');
+    polyline.setAttribute('stroke-width', '4');
+    polyline.setAttribute('stroke-linecap', 'round');
+    polyline.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(polyline);
+
+    points.forEach(point => {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', point.x);
+      circle.setAttribute('cy', point.y);
+      circle.setAttribute('r', '5');
+      circle.setAttribute('fill', '#98733f');
+      svg.appendChild(circle);
+    });
+
+    return svg;
+  }
+
+  function renderPieChart(rows) {
+    const numericRows = numericChartRows(rows);
+    const total = numericRows.reduce((sum, row) => sum + row.value, 0);
+    if (!numericRows.length || total <= 0) return null;
+
+    let currentAngle = 0;
+    const segments = numericRows.map((row, index) => {
+      const nextAngle = currentAngle + (row.value / total) * 360;
+      const segment = 'hsl(' + ((index * 67 + 28) % 360) + ' 42% 52%) ' +
+        currentAngle + 'deg ' + nextAngle + 'deg';
+      currentAngle = nextAngle;
+      return segment;
+    });
+
+    const wrapper = createElement('div', 'story-data-visual-pie-layout');
+    const pie = createElement('div', 'story-data-visual-pie');
+    pie.style.background = 'conic-gradient(' + segments.join(',') + ')';
+    pie.setAttribute('role', 'img');
+    pie.setAttribute('aria-label', language === 'ur' ? 'اعداد و شمار کا پائی چارٹ' : 'Data distribution pie chart');
+
+    const legend = createElement('ul', 'story-data-visual-legend');
+    numericRows.forEach((row, index) => {
+      const item = createElement('li');
+      const marker = createElement('span', 'story-data-visual-legend-marker');
+      marker.style.backgroundColor = 'hsl(' + ((index * 67 + 28) % 360) + ' 42% 52%)';
+      const label = createElement('span', '', row.label);
+      const value = createElement('strong', '', row.value.toLocaleString());
+      item.append(marker, label, value);
+      legend.appendChild(item);
+    });
+
+    wrapper.append(pie, legend);
+    return wrapper;
+  }
+
+  function renderChart(record, rows) {
+    if (record.chart_type === 'bar') return renderBarChart(rows);
+    if (record.chart_type === 'line') return renderLineChart(rows);
+    if (record.chart_type === 'pie') return renderPieChart(rows);
+    return null;
+  }
+
   function renderSourceLink(record) {
     const sourceUrl = safeExternalUrl(record.source_url);
     if (!sourceUrl) return null;
@@ -158,9 +246,9 @@
 
     const rows = normalizeChartRows(record.data);
     if (rows.length) {
-      const barChart = record.chart_type === 'bar' ? renderBarChart(rows) : null;
-      if (barChart) {
-        card.appendChild(barChart);
+      const chart = renderChart(record, rows);
+      if (chart) {
+        card.appendChild(chart);
       }
       card.appendChild(renderDataTable(rows));
     }
