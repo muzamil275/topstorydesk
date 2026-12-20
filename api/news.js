@@ -132,7 +132,7 @@ async function serveNewsSection(req, res) {
 
   const page = requestedPage;
   const pageSize = isLatest ? 5 : 10;
-  const view = 'news_' + section;
+  const view = isLatest && editionDate ? 'news_archive' : 'news_' + section;
   const order = 'published_on.desc,daily_rank.asc,id.desc';
   const select = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
   const limit = pageSize + 1;
