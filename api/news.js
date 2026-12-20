@@ -112,7 +112,8 @@ async function serveNewsSection(req, res) {
   const requestedPage = Number.parseInt(String(req.query?.page || '1'), 10);
   if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 10000) return json(res, { error: 'Page must be a positive integer.' }, 400);
 
-  let editionDate = String(req.query?.date || '').trim();
+  const requestedEditionDate = String(req.query?.date || '').trim();
+  let editionDate = requestedEditionDate;
   if (!isArchive && editionDate) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(editionDate);
     if (!match) return json(res, { error: 'Invalid date. Use YYYY-MM-DD.' }, 400);
@@ -132,7 +133,7 @@ async function serveNewsSection(req, res) {
 
   const page = requestedPage;
   const pageSize = isLatest ? 5 : 10;
-  const view = isLatest && editionDate ? 'news_archive' : 'news_' + section;
+  const view = isLatest && requestedEditionDate ? 'news_archive' : 'news_' + section;
   const order = 'published_on.desc,daily_rank.asc,id.desc';
   const select = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
   const limit = pageSize + 1;
