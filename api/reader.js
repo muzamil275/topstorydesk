@@ -114,6 +114,24 @@ function cleanContentText(value, maximumLength) {
   return value.replace(/\u0000/g, '').trim().slice(0, maximumLength);
 }
 
+function validContentDate(value) {
+  if (value === null || value === undefined || value === '') return true;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00.000Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validVisualData(value) {
+  if (!value || typeof value !== 'object') return false;
+  if (!Array.isArray(value) && Object.keys(value).length === 0) return false;
+
+  try {
+    return JSON.stringify(value).length <= 100000;
+  } catch {
+    return false;
+  }
+}
+
 async function saveAuthorProfile(req, res) {
   const user = await requireContentOwner(req, res);
   if (!user) return;
@@ -236,15 +254,16 @@ async function saveDataVisual(req, res) {
   const sourceUrl = validHttpsContentUrl(body.source_url);
   const chartType = String(body.chart_type || '');
   const validChartTypes = new Set(['bar', 'line', 'pie', 'table', 'infographic']);
-  const hasStructuredData = body.data !== null &&
-    typeof body.data === 'object' &&
-    (Array.isArray(body.data) || Object.keys(body.data).length > 0);
+  const hasStructuredData = validVisualData(body.data);
+  const releasedAt = body.released_at === undefined || body.released_at === null || body.released_at === ''
+    ? null
+    : body.released_at;
 
   if (!validStoryId(storyId) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     return json(res, { error: 'Provide a valid published story ID and data visual slug.' }, 422);
   }
 
-  if (!titleEn || !titleUr || !sourceName || !sourceUrl || !validChartTypes.has(chartType) || !hasStructuredData) {
+  if (!titleEn || !titleUr || !sourceName || !sourceUrl || !validChartTypes.has(chartType) || !hasStructuredData || !validContentDate(releasedAt)) {
     return json(res, { error: 'Provide bilingual titles, an HTTPS source, a supported chart type and structured data.' }, 422);
   }
 
@@ -276,7 +295,7 @@ async function saveDataVisual(req, res) {
         source_url: sourceUrl,
         reporting_period: cleanContentText(body.reporting_period, 120) || null,
         units: cleanContentText(body.units, 80) || null,
-        released_at: body.released_at || null,
+        released_at: releasedAt,
         last_checked_at: new Date().toISOString(),
         is_published: body.is_published === true,
         updated_at: new Date().toISOString()
