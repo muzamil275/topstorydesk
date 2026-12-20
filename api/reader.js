@@ -17,7 +17,7 @@ function dedupeStoriesByEditionHeadline(stories) {
     const headline = String(story?.title_en || story?.title_ur || '')
       .normalize('NFKC')
       .toLocaleLowerCase()
-      .replace(/[^\\p{L}\\p{N}]+/gu, '');
+      .replace(/[^\p{L}\p{N}]+/gu, '');
     const key = headline
       ? String(story?.published_on || '') + '|' + headline
       : String(story?.id || '');
