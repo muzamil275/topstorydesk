@@ -432,8 +432,34 @@ test('category section API returns a paginated published feed with generated ima
     assert.equal(data.totalPages, 3);
     assert.equal(data.posts[0].image_url, '/api/news-image?id=500');
     assert.ok(requestedUrl.includes('/rest/v1/news_pakistan?'));
-    assert.ok(requestedUrl.includes('daily_rank=gt.5'));
+    assert.ok(!requestedUrl.includes('daily_rank=gt.5'));
+    assert.ok(data.posts.every(post => post.daily_rank > 5));
     assert.ok(requestedUrl.includes('limit=11&offset=0'));
+  } finally { global.fetch = original; }
+}));
+
+test('historical category date search keeps all eligible stories without a daily-rank cutoff', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const selectedDate = '2026-12-19';
+  let requestedUrl = '';
+  global.fetch = async url => {
+    requestedUrl = String(url);
+    return new Response(JSON.stringify([{ ...story(650, selectedDate), section: 'sports', daily_rank: 10 }]), {
+      status: 200,
+      headers: { 'content-range': '0-0/1' }
+    });
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ section: 'sports', date: selectedDate, page: '1', lang: 'en' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.date, selectedDate);
+    assert.equal(data.posts.length, 1);
+    assert.equal(data.posts[0].daily_rank, 10);
+    assert.ok(requestedUrl.includes('/rest/v1/news_sports?'));
+    assert.ok(requestedUrl.includes('published_on=eq.' + selectedDate));
+    assert.ok(!requestedUrl.includes('daily_rank='));
   } finally { global.fetch = original; }
 }));
 
@@ -454,7 +480,7 @@ test('news archive section uses the full historical view and numbered pagination
     assert.equal(data.totalPages, 52);
     assert.ok(requestedUrl.includes('/rest/v1/news_archive?'));
     assert.ok(requestedUrl.includes('limit=11&offset=10'));
-    assert.ok(!requestedUrl.includes('daily_rank=gt.5'));
+    assert.ok(!requestedUrl.includes('daily_rank='));
   } finally { global.fetch = original; }
 }));
 
