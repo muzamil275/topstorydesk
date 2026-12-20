@@ -11,6 +11,21 @@
   },
   "redirects": [
     {
+      "source": "/privacy.html",
+      "destination": "/privacy",
+      "statusCode": 301
+    },
+    {
+      "source": "/editorial-policy.html",
+      "destination": "/editorial-policy",
+      "statusCode": 301
+    },
+    {
+      "source": "/newsletter.html",
+      "destination": "/newsletter",
+      "statusCode": 301
+    },
+    {
       "source": "/authors.html",
       "destination": "/authors",
       "statusCode": 301
@@ -135,6 +150,30 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/editorial-policy",
+      "destination": "/editorial-policy.html"
+    },
+    {
+      "source": "/newsletter",
+      "destination": "/newsletter.html"
+    },
+    {
+      "source": "/ur/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/ur/editorial-policy",
+      "destination": "/editorial-policy.html"
+    },
+    {
+      "source": "/ur/newsletter",
+      "destination": "/newsletter.html"
+    },
     {
       "source": "/authors",
       "destination": "/authors.html"
