@@ -27,7 +27,7 @@ async function dedupeEditionPosts(rows) {
     const headline = String(row?.title_en || row?.title_ur || '')
       .normalize('NFKC')
       .toLocaleLowerCase()
-      .replace(/[^\\p{L}\\p{N}]+/gu, '');
+      .replace(/[^\p{L}\p{N}]+/gu, '');
     const key = headline
       ? String(row?.published_on || '') + '|' + headline
       : String(row?.id || '');
