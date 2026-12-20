@@ -5,7 +5,7 @@
   if (!root) return;
   const isUrdu = location.pathname.startsWith('/ur/');
   if (isUrdu) {
-    document.documentElement.lang = 'ur';
+    document.documentElement.lang = 'ur-PK';
     document.documentElement.dir = 'rtl';
     document.title = 'اعداد و شمار اور انفوگرافکس | TopStoryDesk';
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/data');
