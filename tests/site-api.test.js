@@ -570,3 +570,35 @@ test('owner news publishing stores the explicit section derived from its categor
     assert.equal(inserted.category, 'World');
   } finally { global.fetch = original; }
 }));
+
+test('latest section uses the archive view when a historical date is selected', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const selectedDate = '2026-12-12';
+  const selectedEdition = Array.from({ length: 5 }, (_, index) => ({
+    ...story(900 + index, selectedDate),
+    section: 'pakistan',
+    daily_rank: index + 1
+  }));
+  let requestedUrl = '';
+  global.fetch = async url => {
+    requestedUrl = String(url);
+    if (requestedUrl.includes('/rest/v1/news_archive?')) {
+      return new Response(JSON.stringify(selectedEdition), {
+        status: 200,
+        headers: { 'content-range': '0-4/5' }
+      });
+    }
+    throw new Error('Unexpected request ' + requestedUrl);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ section: 'latest', date: selectedDate, lang: 'en' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.equal(data.date, selectedDate);
+    assert.equal(data.posts.length, 5);
+    assert.ok(requestedUrl.includes('/rest/v1/news_archive?'));
+    assert.ok(requestedUrl.includes('published_on=eq.' + selectedDate));
+    assert.ok(requestedUrl.includes('daily_rank=gte.1&daily_rank=lte.5'));
+  } finally { global.fetch = original; }
+}));
