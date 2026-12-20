@@ -122,8 +122,8 @@ async function serveNewsSection(req, res) {
     if (parsed.getUTCFullYear() !== y || parsed.getUTCMonth() !== m - 1 || parsed.getUTCDate() !== d || editionDate > karachiDate()) return json(res, { error: 'Invalid or future edition date.' }, 400);
   }
 
-  // Latest is the five-story daily lead edition. Category tabs are independent feeds
-  // made only from category-only records (daily_rank > 5), across available dates.
+  // Latest is the five-story daily lead edition. Category tabs show every other
+  // eligible published story, with the database views excluding the lead stories by identity.
   if (isLatest && !editionDate) {
     const latestResponse = await supabaseFetch('news_latest?select=published_on&order=daily_rank.asc&limit=1');
     const latestRows = await dbJson(latestResponse);
