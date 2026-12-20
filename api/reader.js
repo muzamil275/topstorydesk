@@ -158,8 +158,8 @@ async function saveAuthorProfile(req, res) {
     return json(res, { error: 'Provide an English name, role and a valid HTTPS photo URL.' }, 422);
   }
 
-  if (isPublished && (!nameUr || !roleUr || !bioEn || !bioUr)) {
-    return json(res, { error: 'A public author profile requires approved English and Urdu names, roles and biographies.' }, 422);
+  if (isPublished && (!nameUr || !roleUr || !bioEn || !bioUr || !photoUrl)) {
+    return json(res, { error: 'A public author profile requires approved English and Urdu names, roles, biographies and a verified HTTPS profile photograph.' }, 422);
   }
 
   try {
