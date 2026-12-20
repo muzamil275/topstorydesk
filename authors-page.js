@@ -95,11 +95,11 @@
   async function load() {
     const match = location.pathname.match(/^\/(?:ur\/)?authors\/([a-z0-9-]+)\/?$/);
     const slug = match?.[1] || new URLSearchParams(location.search).get('slug') || '';
-    const canonicalPath = slug ? (isUrdu ? '/ur/authors/' : '/authors/') + slug : (isUrdu ? '/ur/authors' : '/authors.html');
+    const canonicalPath = slug ? (isUrdu ? '/ur/authors/' : '/authors/') + slug : (isUrdu ? '/ur/authors' : '/authors');
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech' + canonicalPath);
     const englishAlternate = document.querySelector('link[hreflang="en-PK"]');
     const urduAlternate = document.querySelector('link[hreflang="ur-PK"]');
-    if (englishAlternate) englishAlternate.href = 'https://topstorydesk.tech' + (slug ? '/authors/' + slug : '/authors.html');
+    if (englishAlternate) englishAlternate.href = 'https://topstorydesk.tech' + (slug ? '/authors/' + slug : '/authors');
     if (urduAlternate) urduAlternate.href = 'https://topstorydesk.tech' + (slug ? '/ur/authors/' + slug : '/ur/authors');
     const url = '/api/reader?action=authors' + (slug ? '&slug=' + encodeURIComponent(slug) : '');
     try {
