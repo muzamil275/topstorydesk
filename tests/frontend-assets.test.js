@@ -691,3 +691,13 @@ test('Premium access is verified before an unverified signed-in session can ente
   assert.match(app, /Checking your account access/);
   assert.match(app, /S\.accessReady=true/);
 });
+
+
+test('English and Urdu newsletter forms submit the explicit consent checkbox state', () => {
+  for (const file of ['newsletter.html', 'ur/newsletter.html']) {
+    const page = read(file);
+    assert.match(page, /consent: document\.getElementById\('consent'\)\.checked/);
+    assert.match(page, /id="consent" required/);
+  }
+  assert.match(read('lib/newsletter.js'), /if \(body\.consent !== true\)/);
+});
