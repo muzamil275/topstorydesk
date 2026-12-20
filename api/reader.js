@@ -5,29 +5,13 @@ const {
   validStoryId, isObviousBot
 } = require('../lib/reader-features');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
+const { dedupeStoriesByEditionHeadline } = require('../lib/story-dedupe');
 const newsletterHandler = require('../lib/newsletter');
 const contactHandler = require('../lib/contact');
 
 const COOKIE_NAME = 'topstorydesk_reader';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 const STORY_FIELDS = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
-function dedupeStoriesByEditionHeadline(stories) {
-  const seen = new Set();
-  return stories.filter(story => {
-    const headline = String(story?.title_en || story?.title_ur || '')
-      .normalize('NFKC')
-      .toLocaleLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, '');
-    const key = headline
-      ? String(story?.published_on || '') + '|' + headline
-      : String(story?.id || '');
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
-
 async function dbRequest(path, init = {}) {
   const response = await supabaseFetch(path, init);
   const data = await dbJson(response);
