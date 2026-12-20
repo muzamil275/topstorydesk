@@ -10,7 +10,11 @@
     document.title = 'مصنفین | TopStoryDesk';
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', 'https://topstorydesk.tech/ur/authors');
     document.querySelector('h1').textContent = 'مصنفین';
+    document.querySelector('main > p:first-of-type').textContent = 'افراد اور جواب دہی';
     document.querySelector('main > p:nth-of-type(2)').textContent = 'TopStoryDesk انگریزی اور اردو میں اصل ذرائع سے منسلک مختصر خبری خلاصے شائع کرتا ہے۔ مصنفین کی معلومات صرف متعلقہ افراد کی منظوری کے بعد شائع کی جاتی ہیں۔';
+    directory.querySelector('h2').textContent = 'مصنفین کے پروفائل کی تصدیق جاری ہے';
+    directory.querySelector('p').textContent = 'فی الحال کسی انفرادی مصنف کا پروفائل شائع نہیں۔ نام، عہدہ، تعارف اور تصویر کی تصدیق اور منظوری کے بعد ہی پروفائل شائع کیا جاتا ہے۔ غیر مصدقہ نام یا فرضی تصاویر استعمال نہیں کی جاتیں۔';
+    document.querySelector('main > p:last-of-type a').textContent = 'آج کی خبروں پر واپس جائیں';
   }
 
   const word = (en, ur) => isUrdu ? ur : en;
