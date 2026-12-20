@@ -194,8 +194,8 @@ async function serveStory(req, res) {
       response = await supabaseFetch(storyQuery.replace(',author_id', ''));
       rows = await dbJson(response);
     }
-    if (!response.ok) { res.statusCode = 503; res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.end(storyStatusPage(lang, 503, lang === 'ur' ? 'خبر عارضی طور پر دستیاب نہیں' : 'News temporarily unavailable', lang === 'ur' ? 'براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔' : 'Please try again in a little while.')); }
-    const post = Array.isArray(rows) ? rows[0] : null;
+    if (!response.ok || !Array.isArray(rows)) { res.statusCode = 503; res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.end(storyStatusPage(lang, 503, lang === 'ur' ? 'خبر عارضی طور پر دستیاب نہیں' : 'News temporarily unavailable', lang === 'ur' ? 'براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔' : 'Please try again in a little while.')); }
+    const post = rows[0] || null;
     if (!post) { res.statusCode = 404; res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.end(storyStatusPage(lang, 404, lang === 'ur' ? 'خبر نہیں ملی' : 'Story not found', lang === 'ur' ? 'یہ خبر دستیاب نہیں۔' : 'This story is no longer available.')); }
     const title = String((lang === 'ur' ? post.title_ur : post.title_en) || post.title_en || 'TopStoryDesk News');
     const description = String((lang === 'ur' ? post.excerpt_ur : post.excerpt_en) || post.excerpt_en || title);
