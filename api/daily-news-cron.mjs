@@ -141,7 +141,7 @@ async function gemini(prompt) {
   const requestBody = JSON.stringify({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
-      temperature: 0.2,
+      // Gemini 3.5 Flash-Lite ignores custom temperature overrides.
       maxOutputTokens: 3000,
       responseMimeType: 'application/json',
       responseSchema: schema
