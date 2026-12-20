@@ -43,6 +43,13 @@
     phoneLink.hidden = true;
   }
 
+  if (isUrdu && emailLink && email) {
+    emailLink.textContent = 'رابطہ ای میل: ' + email;
+  }
+  if (isUrdu && phoneLink && phone) {
+    phoneLink.textContent = 'واٹس ایپ معاونت';
+  }
+
   function setStatus(message, kind) {
     status.textContent = message;
     status.dataset.kind = kind || '';
