@@ -1,3 +1,10 @@
+-- Historical section-classification deployment script, updated to the current
+-- non-destructive publisher implementation. It preserves existing story IDs and
+-- related data while correcting the verified 19 December lead-story sections.
+
+-- Production definitions for serialized daily and popular-news publishing.
+-- These definitions match the Supabase migration serialize_news_publishing.
+
 CREATE OR REPLACE FUNCTION private.publish_daily_news(p_secret text, p_rows jsonb)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public', 'private'
@@ -23,8 +30,10 @@ BEGIN
   ) <> 5 THEN
     RAISE EXCEPTION 'Daily Top 5 headlines must be unique';
   END IF;
+
   UPDATE public.news_posts SET is_published=false,updated_at=now()
   WHERE published_on=v_today AND daily_rank BETWEEN 1 AND 5 AND is_published=true;
+
   INSERT INTO public.news_posts (id,section,category,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,is_published,created_at,updated_at)
   SELECT coalesce(previous_story.id,nextval('public.news_posts_id_seq')),x.section,x.category,x.title_en,x.title_ur,x.excerpt_en,x.excerpt_ur,x.image_url,x.source_name,x.source_url,v_today,x.daily_rank,true,coalesce(previous_story.created_at,now()),now()
   FROM jsonb_to_recordset(p_rows) AS x(section text,category text,title_en text,title_ur text,excerpt_en text,excerpt_ur text,image_url text,source_name text,source_url text,daily_rank integer)
@@ -36,21 +45,14 @@ BEGIN
     ORDER BY old.updated_at DESC NULLS LAST,old.id DESC LIMIT 1
   ) AS previous_story ON true
   ORDER BY x.daily_rank
-  ON CONFLICT (id) DO UPDATE SET section=excluded.section,category=excluded.category,title_en=excluded.title_en,title_ur=excluded.title_ur,
-    excerpt_en=excluded.excerpt_en,excerpt_ur=excluded.excerpt_ur,image_url=excluded.image_url,source_name=excluded.source_name,
-    source_url=excluded.source_url,published_on=excluded.published_on,daily_rank=excluded.daily_rank,is_published=true,updated_at=now();
+  ON CONFLICT (id) DO UPDATE SET
+    section=excluded.section,category=excluded.category,title_en=excluded.title_en,title_ur=excluded.title_ur,
+    excerpt_en=excluded.excerpt_en,excerpt_ur=excluded.excerpt_ur,image_url=excluded.image_url,
+    source_name=excluded.source_name,source_url=excluded.source_url,published_on=excluded.published_on,
+    daily_rank=excluded.daily_rank,is_published=true,updated_at=now();
   RETURN 5;
 END;
 $function$;
-
-REVOKE ALL ON FUNCTION private.publish_daily_news(text,jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION private.publish_daily_news(text,jsonb) TO anon,authenticated;
-
-CREATE OR REPLACE FUNCTION public.publish_daily_news(p_secret text,p_rows jsonb)
-RETURNS integer LANGUAGE sql
-SET search_path TO 'pg_catalog','public','private'
-AS $function$ SELECT private.publish_daily_news(p_secret,p_rows); $function$;
-GRANT EXECUTE ON FUNCTION public.publish_daily_news(text,jsonb) TO anon,authenticated;
 
 -- The current 19 December edition was published before section was passed to the
 -- RPC. Correct only the five verified lead stories from that edition.
