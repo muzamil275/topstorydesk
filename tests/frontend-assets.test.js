@@ -383,18 +383,18 @@ test('author and data pages are connected to published-record APIs without inven
 });
 
 
-test('daily newsroom publishing has a Pakistan-time schedule and bounded transient retries', () => {
+test('daily newsroom publishing uses the supported Vercel UTC cron at 7 PM Pakistan time', () => {
   const config = JSON.parse(read('vercel.json'));
-  const schedule = config.schedules?.['daily-news-publisher'];
-  assert.ok(schedule, 'daily news schedule must be registered');
-  assert.equal(schedule.path, '/api/daily-news-cron');
-  assert.equal(schedule.schedule, '0 19 * * *');
-  assert.equal(schedule.timezone, 'Asia/Karachi');
-  assert.equal(schedule.requestMethod, 'GET');
+  const schedule = config.crons?.find(item => item.path === '/api/daily-news-cron');
+  assert.ok(schedule, 'daily news cron must be registered');
+  assert.equal(schedule.schedule, '0 14 * * *');
+  assert.equal(config.schedules, undefined);
   const cron = read('api/daily-news-cron.mjs');
   assert.match(cron, /retryableStatuses = new Set\(\[429, 500, 502, 503, 504\]\)/);
   assert.match(cron, /AbortSignal\.timeout\(22000\)/);
   assert.match(cron, /attempt <= 2/);
+  assert.match(cron, /sendDailyBriefing\(date\)/);
+  assert.match(cron, /task: 'daily-newsletter'/);
 });
 
 test('daily and popular news publisher RPCs use independent transaction locks', () => {
