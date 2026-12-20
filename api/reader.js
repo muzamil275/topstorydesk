@@ -23,6 +23,41 @@ async function dbRequest(path, init = {}) {
   return data;
 }
 
+function serviceRoleDatabaseConfig() {
+  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\\/+$/, '');
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!baseUrl || !serviceKey) {
+    throw new Error('Server-side view tracking is not configured.');
+  }
+  return { baseUrl, serviceKey };
+}
+
+async function recordViewWithServiceRole(storyId, visitorHash) {
+  const config = serviceRoleDatabaseConfig();
+  const response = await fetch(config.baseUrl + '/rest/v1/rpc/record_news_post_view', {
+    method: 'POST',
+    headers: {
+      apikey: config.serviceKey,
+      Authorization: 'Bearer ' + config.serviceKey,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      p_post_id: storyId,
+      p_visitor_hash: visitorHash
+    }),
+    signal: AbortSignal.timeout(10000)
+  });
+
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(result?.message || 'View recording failed.');
+    error.status = response.status;
+    throw error;
+  }
+
+  return result === true;
+}
+
 function mapStory(row) {
   const {
     post_id: postId,
@@ -435,11 +470,8 @@ async function recordView(req, res) {
   }
   try {
     const visitorHash = crypto.createHash('sha256').update(visitorId).digest('hex');
-    const recorded = await dbRequest('rpc/record_news_post_view', {
-      method: 'POST',
-      body: JSON.stringify({ p_post_id: storyId, p_visitor_hash: visitorHash })
-    });
-    return json(res, { recorded: recorded === true });
+    const recorded = await recordViewWithServiceRole(storyId, visitorHash);
+    return json(res, { recorded });
   } catch {
     return json(res, { error: 'View collection is temporarily unavailable.' }, 503);
   }
