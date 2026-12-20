@@ -184,6 +184,7 @@ function selectTab(item,id){
  if(!tabs.some(c=>c.id===id))return;
  if(item.id==='basic')document.dispatchEvent(new Event('pnw:basic-date-search-cancel'));
  selected[item.id]=id;pages[item.id]=1;selectedDates[item.id]='';
+ if(item.id==='basic')localStorage.removeItem('pnw_selected_news_date');
  const languagePrefix=ur()?'/ur':'';
  const route=id==='latest'?(ur()?'/ur/':'/'):(languagePrefix+'/category/'+id);
  history.pushState({newsSection:id},'',route);
@@ -204,6 +205,18 @@ function placeCategoryNav(item){
  if(date&&date.parentNode===grid.parentNode)date.insertAdjacentElement('beforebegin',nav);
  else grid.parentNode.insertBefore(nav,grid);
 }
+function syncCategoryDateUrl(date){
+ const url=new URL(location.href);
+ if(date)url.searchParams.set('date',date);else url.searchParams.delete('date');
+ history.pushState({categoryDate:date||null},'',url.pathname+url.search+url.hash);
+}
+function restoreCategoryDateFromUrl(){
+ const requestedDate=new URLSearchParams(location.search).get('date')||'';
+ const date=validCategoryDate(requestedDate)&&requestedDate>=MIN_CATEGORY_DATE&&requestedDate<=karachiToday()?requestedDate:'';
+ selectedDates.basic=date;selectedDates.premium=date;
+ grids.forEach(item=>{const input=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium')+' input');if(input)input.value=date;});
+ if(date)localStorage.setItem('pnw_selected_news_date',date);else localStorage.removeItem('pnw_selected_news_date');
+}
 function makeCategoryDateControls(item){
  const grid=q(item.grid);if(!grid)return;
  const id='pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium');if(q('#'+id))return;
@@ -212,8 +225,8 @@ function makeCategoryDateControls(item){
  const searchLabel=ur()?'تلاش':'Search';const clearLabel=ur()?'تاریخ ہٹائیں':'Clear date';
  wrap.innerHTML='<label>'+dateLabel+'<input type="date" min="'+MIN_CATEGORY_DATE+'" max="'+karachiToday()+'"></label><button type="button" class="secondary" data-category-date-search>'+searchLabel+'</button><button type="button" class="text-button" data-category-date-clear>'+clearLabel+'</button>';
  grid.parentNode.insertBefore(wrap,grid);const input=wrap.querySelector('input');input.addEventListener('focus',()=>{input.max=karachiToday()});
- wrap.querySelector('[data-category-date-search]').addEventListener('click',()=>{const date=input.value;if(!date){input.setCustomValidity(ur()?'براہِ کرم تاریخ منتخب کریں۔':'Please choose a date first.');input.reportValidity();return;}if(!validCategoryDate(date)||date<MIN_CATEGORY_DATE||date>karachiToday()){input.setCustomValidity(ur()?'1 ستمبر 2026 سے آج تک کی درست تاریخ منتخب کریں۔':'Choose a valid date from 1 September 2026 through today.');input.reportValidity();return;}input.setCustomValidity('');selectedDates[item.id]=date;pages[item.id]=1;loadSection(item,1);});
- wrap.querySelector('[data-category-date-clear]').addEventListener('click',()=>{input.value='';input.setCustomValidity('');selectedDates[item.id]='';pages[item.id]=1;loadSection(item,1);});
+ wrap.querySelector('[data-category-date-search]').addEventListener('click',()=>{const date=input.value;if(!date){input.setCustomValidity(ur()?'براہِ کرم تاریخ منتخب کریں۔':'Please choose a date first.');input.reportValidity();return;}if(!validCategoryDate(date)||date<MIN_CATEGORY_DATE||date>karachiToday()){input.setCustomValidity(ur()?'1 ستمبر 2026 سے آج تک کی درست تاریخ منتخب کریں۔':'Choose a valid date from 1 September 2026 through today.');input.reportValidity();return;}input.setCustomValidity('');selectedDates[item.id]=date;pages[item.id]=1;syncCategoryDateUrl(date);if(item.id==='basic')localStorage.setItem('pnw_selected_news_date',date);if(sectionFor(item)==='latest')loadLatest(item,date);else loadSection(item,1);});
+ wrap.querySelector('[data-category-date-clear]').addEventListener('click',()=>{input.value='';input.setCustomValidity('');selectedDates[item.id]='';pages[item.id]=1;syncCategoryDateUrl('');if(item.id==='basic')localStorage.removeItem('pnw_selected_news_date');if(sectionFor(item)==='latest')loadLatest(item);else loadSection(item,1);});
 }
 function init(){
  if(initialized||!q('#newsGrid')||!q('#premiumGrid'))return;
@@ -225,6 +238,7 @@ function init(){
   if(premiumTabs.some(item=>item.id===value))selected.premium=value;
  }
  window.addEventListener('popstate',()=>{
+  restoreCategoryDateFromUrl();
   const match=location.pathname.match(/^\/(?:ur\/)?category\/([a-z-]+)\/?$/);
   const value=match?.[1]||'latest';
   selected.basic=categoryTabs.some(item=>item.id===value)?value:'latest';
