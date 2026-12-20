@@ -137,6 +137,8 @@ test('view tracking uses HttpOnly cookie, SHA-256 hash and existing RPC paramete
     assert.match(first.headers['set-cookie'], /HttpOnly/);
     assert.match(first.headers['set-cookie'], /SameSite=Lax/);
     const cookie = first.headers['set-cookie'].split(';')[0];
+    assert.match(cookie.split('=')[1], /^[A-Za-z0-9_-]{40,60}\.[a-f0-9]{64}$/);
+
     const second = responseHarness();
     await handler(request('POST', { action: 'view' }, { storyId: '44' }, { cookie }), second);
     assert.deepEqual(payloads[0], payloads[1]);
@@ -144,6 +146,16 @@ test('view tracking uses HttpOnly cookie, SHA-256 hash and existing RPC paramete
     assert.match(payloads[0].p_visitor_hash, /^[a-f0-9]{64}$/);
     assert.equal(JSON.stringify(payloads[0]).includes(cookie.split('=')[1]), false);
     assert.equal(JSON.parse(second.body).recorded, false);
+
+    const signedValue = cookie.split('=')[1];
+    const tamperedValue = signedValue.replace(/[a-f0-9]$/, last => last === '0' ? '1' : '0');
+    const third = responseHarness();
+    await handler(
+      request('POST', { action: 'view' }, { storyId: '44' }, { cookie: 'topstorydesk_reader=' + tamperedValue }),
+      third
+    );
+    assert.notDeepEqual(payloads[0], payloads[2]);
+    assert.match(third.headers['set-cookie'], /HttpOnly/);
   } finally { global.fetch = original; }
 }));
 
