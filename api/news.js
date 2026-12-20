@@ -140,8 +140,9 @@ async function serveNewsSection(req, res) {
   const offset = (page - 1) * pageSize;
   let editionFilter = '';
   if (!isArchive && editionDate) editionFilter += '&published_on=eq.' + encodeURIComponent(editionDate);
+  // Category views already exclude the exact daily Top 5 by story identity and headline.
+  // Do not apply a rank cutoff here: every other eligible published story must remain visible.
   if (isLatest) editionFilter += '&daily_rank=gte.1&daily_rank=lte.5';
-  else if (!isArchive) editionFilter += '&daily_rank=gt.5';
 
   const response = await supabaseFetch(view + '?select=' + select + editionFilter + '&order=' + order + '&limit=' + limit + '&offset=' + offset, { headers: { Prefer: 'count=exact' } });
   const rows = await dbJson(response);
