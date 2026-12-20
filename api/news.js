@@ -126,8 +126,14 @@ async function serveNewsSection(req, res) {
   if (!allowed.has(section)) return json(res, { error: 'Unknown news section.' }, 400);
   const isArchive = section === 'archive';
   const isLatest = section === 'latest';
-  const requestedPage = Number.parseInt(String(req.query?.page || '1'), 10);
-  if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 10000) return json(res, { error: 'Page must be a positive integer.' }, 400);
+  const requestedPageValue = String(req.query?.page || '1').trim();
+  if (!/^[1-9]\d*$/.test(requestedPageValue)) {
+    return json(res, { error: 'Page must be a positive integer.' }, 400);
+  }
+  const requestedPage = Number(requestedPageValue);
+  if (!Number.isSafeInteger(requestedPage) || requestedPage > 10000) {
+    return json(res, { error: 'Page must be a positive integer no greater than 10000.' }, 400);
+  }
 
   const requestedEditionDate = String(req.query?.date || '').trim();
   let editionDate = requestedEditionDate;
