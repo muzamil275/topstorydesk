@@ -11,6 +11,36 @@
   },
   "redirects": [
     {
+      "source": "/data.html",
+      "destination": "/data",
+      "statusCode": 301
+    },
+    {
+      "source": "/contact.html",
+      "destination": "/contact",
+      "statusCode": 301
+    },
+    {
+      "source": "/terms.html",
+      "destination": "/terms",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/data.html",
+      "destination": "/ur/data",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/contact.html",
+      "destination": "/ur/contact",
+      "statusCode": 301
+    },
+    {
+      "source": "/ur/terms.html",
+      "destination": "/ur/terms",
+      "statusCode": 301
+    },
+    {
       "source": "/ur/privacy.html",
       "destination": "/ur/privacy",
       "statusCode": 301
@@ -171,6 +201,18 @@
   ],
   "rewrites": [
     {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/data",
+      "destination": "/data.html"
+    },
+    {
       "source": "/privacy",
       "destination": "/privacy.html"
     },
@@ -200,7 +242,7 @@
     },
     {
       "source": "/ur/data",
-      "destination": "/data.html"
+      "destination": "/ur/data.html"
     },
     {
       "source": "/ur/authors",
@@ -216,11 +258,11 @@
     },
     {
       "source": "/ur/terms",
-      "destination": "/terms.html"
+      "destination": "/ur/terms.html"
     },
     {
       "source": "/ur/contact",
-      "destination": "/contact.html"
+      "destination": "/ur/contact.html"
     },
     {
       "source": "/ur/category/:slug",
