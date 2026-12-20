@@ -480,6 +480,8 @@ test('story pages expose a visible alternate-language link, exact publishing tim
 test('owner-only content publishing has independent author Premium and data-visual handlers', () => {
   const api = read('api/reader.js');
   assert.match(api, /async function saveAuthorProfile/);
+  assert.match(api, /async function assignStoryAuthor/);
+  assert.match(api, /'story-author-assign': \\{ method: 'PUT', handler: assignStoryAuthor \\}/);
   assert.match(api, /async function savePremiumBrief/);
   assert.match(api, /async function saveDataVisual/);
   assert.match(api, /'author-save': \{ method: 'PUT', handler: saveAuthorProfile \}/);
@@ -551,4 +553,25 @@ test('author directory has one canonical alternate for each language', () => {
   assert.equal((page.match(/hreflang="en-PK"/g) || []).length, 1);
   assert.equal((page.match(/hreflang="ur-PK"/g) || []).length, 1);
   assert.match(read('authors-page.js'), /مصنفین کے پروفائل کی تصدیق جاری ہے/);
+});
+
+
+test('data contact and terms pages have clean bilingual canonical routes', () => {
+  const config = JSON.parse(read('vercel.json'));
+  const rewrites = new Map(config.rewrites.map(route => [route.source, route.destination]));
+  assert.equal(rewrites.get('/data'), '/data.html');
+  assert.equal(rewrites.get('/contact'), '/contact.html');
+  assert.equal(rewrites.get('/terms'), '/terms.html');
+  assert.equal(rewrites.get('/ur/data'), '/ur/data.html');
+  assert.equal(rewrites.get('/ur/contact'), '/ur/contact.html');
+  assert.equal(rewrites.get('/ur/terms'), '/ur/terms.html');
+
+  for (const file of ['ur/data.html', 'ur/contact.html', 'ur/terms.html']) {
+    assert.match(read(file), /<html lang="ur-PK" dir="rtl">/);
+    assert.match(read(file), /rel="canonical"/);
+    assert.match(read(file), /hreflang="en-PK"/);
+    assert.match(read(file), /hreflang="ur-PK"/);
+  }
+  assert.match(read('data-page.js'), /TopStoryDesk کی آخری جانچ: 20 دسمبر 2026/);
+  assert.match(read('terms-page.js'), /querySelectorAll\('p:not\(\.eyebrow\)'\)/);
 });
