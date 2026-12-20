@@ -94,7 +94,7 @@
     try {
       const response = await fetch('/api/reader?action=newsletter', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'subscribe', email: document.getElementById('email').value })
+        body: JSON.stringify({ action: 'subscribe', email: document.getElementById('email').value, consent: document.getElementById('consent').checked })
       });
       const data = await response.json();
       status.textContent = data.message || data.error || 'Request could not be completed.';
