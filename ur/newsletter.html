@@ -70,6 +70,7 @@
       'A subscription request has already been submitted. Check your inbox.': 'رکنیت کی درخواست پہلے ہی جمع ہو چکی ہے۔ اپنا ان باکس چیک کریں۔',
       'Request submitted. Please check your inbox for the confirmation email.': 'درخواست جمع ہو گئی۔ تصدیقی ای میل کے لیے اپنا ان باکس چیک کریں۔',
       'Connection error. Please try again.': 'کنکشن میں مسئلہ ہے۔ دوبارہ کوشش کریں۔',
+      'Submitting your request...': 'آپ کی درخواست جمع ہو رہی ہے...',
       'Request could not be completed.': 'درخواست مکمل نہیں ہو سکی۔'
     };
     return translations[message] || message;
@@ -101,7 +102,11 @@
       actionButton.disabled = true;
       actionButton.textContent = action === 'confirm' ? 'رکنیت کی تصدیق ہو گئی' : 'رکنیت ختم ہو گئی';
       history.replaceState(null, document.title, location.pathname);
+      return true;
     }
+
+    actionButton.disabled = false;
+    return false;
   }
 
   async function submitNewSubscription(event) {
@@ -155,7 +160,11 @@
       showStatus('Submitting your request...');
 
       try {
-        await submitSubscriptionAction();
+        const completed = await submitSubscriptionAction();
+        if (!completed) {
+          actionButton.disabled = false;
+          actionInFlight = false;
+        }
       } catch {
         showStatus('Connection error. Please try again.');
         actionButton.disabled = false;
