@@ -346,7 +346,9 @@ module.exports = async (req, res) => {
     }
     let { response: r, data } = await fetchEditionPosts(queryDate);
     if (!r.ok) return json(res, { error: 'News is temporarily unavailable.' }, 503);
-    if (!Array.isArray(data)) data = [];
+    if (!Array.isArray(data)) {
+      return json(res, { error: 'News data is temporarily unavailable.' }, 503);
+    }
     let effectiveDate = queryDate;
     if (!hasExplicitDate && data.length !== 5) {
       const latestDateResponse = await supabaseFetch('rpc/get_latest_complete_news_date');
