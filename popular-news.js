@@ -16,7 +16,7 @@ function applyLabels() {
  root.querySelector("#popularNewsHeading").textContent = ur ? "مقبول ترین خبریں" : "Most Popular News";
  root.querySelector(".popular-news-subtitle").textContent = ur ? "پاکستان اور بھارت میں سب سے زیادہ تلاش کی جانے والی خبریں۔" : "The stories people are searching for in Pakistan and India.";
  root.querySelector(".popular-news-source-note").textContent = ur ? "گوگل ٹرینڈز + معتبر خبروں سے تصدیق" : "Google Trends + newsroom verification";
- buttons[0].textContent = ur ? "گزشتہ 24 گھنٹے" : "Last 24 Hours";
+ buttons[0].textContent = ur ? "آج کے رجحانات" : "Today";
  buttons[1].textContent = ur ? "گزشتہ 7 دن" : "Last 7 Days";
  root.querySelector(".popular-news-foot span").textContent = ur ? "گوگل پر تلاش کے رجحانات کو معتبر نیوز پبلشرز سے جانچا جاتا ہے۔" : "Google Search trend signals, checked against trusted news publishers.";
  root.querySelector(".popular-news-foot a").textContent = ur ? "گوگل ٹرینڈز دیکھیں ↗" : "Explore Google Trends ↗";
