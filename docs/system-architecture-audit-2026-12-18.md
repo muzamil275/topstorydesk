@@ -73,7 +73,8 @@ The applied production architecture migration is `20261218083957_complete_biling
 
 ## 5. Security and verification notes
 
-- Supabase lint reported that the public Most Read and view-recording RPCs are callable by `anon` as SECURITY DEFINER functions. The existing hardening SQL deliberately sets an empty search path and revokes PUBLIC/authenticated execution while granting the required anonymous reader access. Keep this intentional exposure under review.
+- Direct `anon` and `authenticated` table privileges on `public.news_post_views` were revoked in migration `20261220121617`; the public reader uses only the narrowly validated view-recording and Most Read RPCs. The two RPCs remain executable by `anon` by design, use a locked search path and validate their inputs. Supabase's SECURITY DEFINER lint warning is therefore intentional and should not be cleared by disabling the public reader functions.
+- Supabase Auth leaked-password protection remains disabled. This is an Auth dashboard setting and is not exposed by the connected database tools. The service-side schema and RLS checks are complete, but this dashboard-only security setting remains outstanding.
 - Supabase Auth leaked-password protection is currently disabled and needs an owner-level Auth setting change.
 - Static source checks and JavaScript/JSON syntax checks are not a substitute for the full Node test suite or real-browser checks.
 - The Supabase architecture migration is applied and its tables, relationships, RLS and search RPC have been inspected. Full real-browser testing and real Resend delivery remain unverified.
