@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { json, cors, supabaseFetch, dbJson, requireUser, isOwner } = require('../lib/api');
 const {
   normalizeTags, searchTerm, uniqueRelatedStories, validMostReadPeriod,
-  validStoryId, isObviousBot
+  validStoryId, isObviousBot, exactPhraseMatches
 } = require('../lib/reader-features');
 const { clientIp, rateLimit } = require('../lib/rate-limit');
 const { dedupeStoriesByEditionHeadline } = require('../lib/story-dedupe');
@@ -516,6 +516,7 @@ async function searchStories(req, res) {
       } catch (error) {
         const missingFilteredSearch = error.status === 404 || (error.status === 400 && /search_news_posts_filtered|schema cache/i.test(error.message));
         if (!missingFilteredSearch) throw error;
+        if (language !== 'all') throw new Error('Language-specific search is temporarily unavailable.');
         rows = await dbRequest('rpc/search_news_posts', {
           method: 'POST',
           body: JSON.stringify({ p_query: query, p_limit: 50 })
@@ -561,11 +562,7 @@ async function searchStories(req, res) {
       if (language === 'ur' && !String(story.title_ur || '').trim()) return false;
       if (fromDate && String(story.published_on || '') < fromDate) return false;
       if (toDate && String(story.published_on || '') > toDate) return false;
-      if (exact && normalizedExactQuery) {
-        const searchable = [story.title_en, story.title_ur, story.excerpt_en, story.excerpt_ur]
-          .filter(Boolean).join(' ').normalize('NFKC').toLocaleLowerCase();
-        if (!searchable.includes(normalizedExactQuery)) return false;
-      }
+      if (exact && normalizedExactQuery && !exactPhraseMatches(story, normalizedExactQuery, language)) return false;
       return true;
     });
     res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
