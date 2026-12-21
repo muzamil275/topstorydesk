@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const migration = fs.readFileSync(path.join(__dirname, '../database/migrations/20261220154500_preserve_daily_news_story_ids_and_related_data.sql'), 'utf8');
+const migration = fs.readFileSync(path.join(__dirname, '../database/migrations/20261220144158_preserve_daily_news_story_ids_and_related_data_20261220.sql'), 'utf8');
 const productionSql = fs.readFileSync(path.join(__dirname, '../database/serialize-news-publishing.sql'), 'utf8');
 const classificationSql = fs.readFileSync(path.join(__dirname, '../database/classify-daily-news-sections-20261219.sql'), 'utf8');
 
