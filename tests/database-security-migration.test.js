@@ -63,3 +63,14 @@ test('language-aware search migration is stored under its applied production ver
   assert.match(sql, /p_language IN \('all', 'en', 'ur'\)/i);
   assert.match(sql, /p_exact/i);
 });
+
+
+test('Most Read SECURITY DEFINER RPC is executable only by the server role', () => {
+  const migrationPath = path.join(
+    root,
+    'supabase/migrations/20261221174348_restrict_public_most_read_rpc.sql'
+  );
+  const sql = fs.readFileSync(migrationPath, 'utf8');
+  assert.match(sql, /REVOKE EXECUTE ON FUNCTION public\.get_most_read_news\(text, integer\) FROM PUBLIC, anon, authenticated/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.get_most_read_news\(text, integer\) TO service_role/i);
+});
