@@ -12,8 +12,8 @@ const contactHandler = require('../lib/contact');
 const COOKIE_NAME = 'topstorydesk_reader';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 const STORY_FIELDS = 'id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,updated_at';
-async function dbRequest(path, init = {}) {
-  const response = await supabaseFetch(path, init);
+async function databaseRequest(fetcher, path, init = {}) {
+  const response = await fetcher(path, init);
   const data = await dbJson(response);
   if (!response.ok) {
     const error = new Error(data?.message || data?.hint || 'Reader data is temporarily unavailable.');
@@ -21,6 +21,14 @@ async function dbRequest(path, init = {}) {
     throw error;
   }
   return data;
+}
+
+async function dbRequest(path, init = {}) {
+  return databaseRequest(supabaseFetch, path, init);
+}
+
+async function serviceRoleDbRequest(path, init = {}) {
+  return databaseRequest(serviceRoleFetch, path, init);
 }
 
 function serviceRoleDatabaseConfig() {
@@ -32,15 +40,18 @@ function serviceRoleDatabaseConfig() {
   return { baseUrl, serviceKey };
 }
 
+async function serviceRoleFetch(path, init = {}) {
+  const { baseUrl, serviceKey } = serviceRoleDatabaseConfig();
+  const headers = Object.fromEntries(new Headers(init.headers || {}).entries());
+  headers.apikey = serviceKey;
+  headers.Authorization = 'Bearer ' + serviceKey;
+  if (init.body && !headers['content-type']) headers['Content-Type'] = 'application/json';
+  return fetch(baseUrl + '/rest/v1/' + path, { ...init, headers });
+}
+
 async function recordViewWithServiceRole(storyId, visitorHash) {
-  const config = serviceRoleDatabaseConfig();
-  const response = await fetch(config.baseUrl + '/rest/v1/rpc/record_news_post_view', {
+  const response = await serviceRoleFetch('rpc/record_news_post_view', {
     method: 'POST',
-    headers: {
-      apikey: config.serviceKey,
-      Authorization: 'Bearer ' + config.serviceKey,
-      'Content-Type': 'application/json'
-    },
     body: JSON.stringify({
       p_post_id: storyId,
       p_visitor_hash: visitorHash
@@ -745,7 +756,7 @@ async function mostRead(req, res) {
     return json(res, { error: 'Too many requests. Please try again in a minute.' }, 429);
   }
   try {
-    const rows = await dbRequest('rpc/get_most_read_news', {
+    const rows = await serviceRoleDbRequest('rpc/get_most_read_news', {
       method: 'POST',
       body: JSON.stringify({ p_period: period, p_limit: 5 })
     });
