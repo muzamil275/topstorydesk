@@ -97,7 +97,7 @@ test('published historical editions remain publicly readable in Basic mode', asy
   const requested = shiftDate(karachiDate(), -20);
   global.fetch = async url => {
     const value = String(url);
-    if (value.includes('/rest/v1/news_latest?')) return ok([story(101, requested)]);
+    if (value.includes('/rest/v1/news_archive?')) return ok([story(101, requested)]);
     throw new Error('Unexpected request ' + value);
   };
   try {
@@ -140,8 +140,8 @@ test('latest complete edition remains publicly readable', async () => withEnv(as
   const today = karachiDate(), latest = shiftDate(today, -1);
   global.fetch = async url => {
     const value = String(url);
-    if (value.includes('/rpc/get_latest_complete_news_date')) return ok([{ published_on: latest }]);
-    if (value.includes('/rest/v1/news_posts?')) return ok(Array.from({ length: 5 }, (_, index) => story(102 + index, latest)));
+    if (value.includes('/rest/v1/news_latest?') && value.includes('select=published_on')) return ok([{ published_on: latest }]);
+    if (value.includes('/rest/v1/news_latest?') && value.includes('select=id,')) return ok(Array.from({ length: 5 }, (_, index) => story(102 + index, latest)));
     throw new Error('Unexpected request ' + value);
   };
   try {
