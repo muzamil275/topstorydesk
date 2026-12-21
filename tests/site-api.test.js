@@ -97,7 +97,7 @@ test('published historical editions remain publicly readable in Basic mode', asy
   const requested = shiftDate(karachiDate(), -20);
   global.fetch = async url => {
     const value = String(url);
-    if (value.includes('/rest/v1/news_posts?')) return ok([story(101, requested)]);
+    if (value.includes('/rest/v1/news_latest?')) return ok([story(101, requested)]);
     throw new Error('Unexpected request ' + value);
   };
   try {
@@ -382,7 +382,7 @@ test('owner news update returns 404 when the requested story was not updated', a
     await handler({
       method: 'PATCH', query: { id: '77' },
       headers: { authorization: 'Bearer owner-token' },
-      body: { category: 'World', titleEn: 'Title', titleUr: 'عنوان', excerptEn: 'Summary', excerptUr: 'خلاصہ', imageUrl: '', sourceName: 'Dawn', sourceUrl: '', dailyRank: 1 }
+      body: { category: 'World', titleEn: 'Title', titleUr: 'عنوان', excerptEn: 'Summary', excerptUr: 'خلاصہ', imageUrl: '', sourceName: 'Dawn', sourceUrl: 'https://www.dawn.com/news/1', dailyRank: 1 }
     }, res);
     assert.equal(res.statusCode, 404);
   } finally { global.fetch = original; }
