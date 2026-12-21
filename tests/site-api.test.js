@@ -141,7 +141,7 @@ test('latest complete edition remains publicly readable', async () => withEnv(as
   global.fetch = async url => {
     const value = String(url);
     if (value.includes('/rpc/get_latest_complete_news_date')) return ok([{ published_on: latest }]);
-    if (value.includes('/rest/v1/news_posts?')) return ok(Array.from({ length: 5 }, (_, index) => story(102 + index, latest)));
+    if (value.includes('/rest/v1/news_posts?')) return ok(Array.from({ length: 5 }, (_, index) => ({ ...story(102 + index, latest), title_en: 'Latest story ' + index, title_ur: 'تازہ خبر ' + index })));
     throw new Error('Unexpected request ' + value);
   };
   try {
