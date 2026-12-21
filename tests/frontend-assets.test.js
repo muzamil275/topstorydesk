@@ -726,3 +726,15 @@ test('Most Read rejects malformed success payloads and invalid cached snapshots'
   assert.match(reader, /if \(validMostReadPayload\(cached\) && cached\.stories\.length\)/);
   assert.match(reader, /Most Read is temporarily unavailable/);
 });
+
+
+test('homepage asset URLs remain root-relative on nested bilingual and category routes', () => {
+  const html = read('index.html');
+  const assetReferences = [...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+)"/gi)]
+    .map(match => match[1]);
+  const localAssets = assetReferences.filter(value => !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value));
+  assert.ok(localAssets.length > 0);
+  assert.ok(localAssets.every(value => value.startsWith('/')));
+  assert.ok(localAssets.some(value => value.startsWith('/app.js?')));
+  assert.ok(localAssets.some(value => value.startsWith('/styles.css?')));
+});
