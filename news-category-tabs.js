@@ -198,6 +198,10 @@ function loadActive(){
  if(section==='latest')loadLatest(item);
  else loadSection(item,pages[item.id]||1);
 }
+function loadInitialGrid(){
+ if(document.body?.dataset.mode==='premium'&&!premiumAccess())return loadLatest(grids[0]);
+ return loadActive();
+}
 function placeCategoryNav(item){
  const grid=q(item.grid),nav=q('#'+item.nav),date=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));
  if(!grid||!nav)return;
@@ -281,8 +285,7 @@ function init(){
   placeCategoryNav(item);
  });
  syncNavigation();
- if(document.body?.dataset.mode==='premium'&&premiumAccess())loadActive();
- else loadLatest(grids[0]);
+ loadInitialGrid();
  document.addEventListener('pnw:basic-date-search-start',()=>{
   requestSeq.basic++;
   selected.basic='latest';
