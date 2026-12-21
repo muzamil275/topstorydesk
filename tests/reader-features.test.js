@@ -106,6 +106,8 @@ test('related and Most Read use the exact deployed RPC contracts', async () => w
     }
     if (value.includes('/rpc/get_most_read_news')) {
       assert.deepEqual(JSON.parse(init.body), { p_period: '7d', p_limit: 5 });
+      assert.equal(init.headers.apikey, 'test-service-role-key');
+      assert.equal(init.headers.Authorization, 'Bearer test-service-role-key');
       return ok([{ post_id: 7, view_count: 12 }]);
     }
     if (value.includes('/news_posts?')) return ok(value.includes('in.(3,5,6)') ? [{ id: 3, title_en: 'Story' }, { id: 5, title_en: 'Story' }, { id: 6, title_en: 'Story' }] : [{ id: 7, title_en: 'Story', published_on: '2026-12-13' }]);
