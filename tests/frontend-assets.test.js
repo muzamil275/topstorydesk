@@ -747,3 +747,13 @@ test('direct category routes load their selected section in Basic mode', () => {
   assert.match(tabs, /function loadActive\(\)/);
   assert.match(tabs, /loadInitialGrid\(\);/);
 });
+
+
+test('browser default favicon requests resolve to the canonical site icon', () => {
+  const config = JSON.parse(read('vercel.json'));
+  assert.ok(config.redirects.some(route =>
+    route.source === '/favicon.ico' &&
+    route.destination === '/favicon.svg' &&
+    route.statusCode === 301
+  ));
+});
