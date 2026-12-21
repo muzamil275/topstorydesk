@@ -71,7 +71,8 @@ test('Premium manager escapes apostrophes and never labels an absent subscriptio
 test('changing language preserves the selected archive date in Basic and Premium sections', () => {
   const tabs = read('news-category-tabs.js');
   assert.match(tabs, /const selectedDates=\{basic:'',premium:''\}/);
-  assert.match(tabs, /selectedDates\.basic=selectedDate/);\n  assert.match(tabs, /selectedDates\.premium=selectedDate/);
+  assert.match(tabs, /selectedDates\.basic=selectedDate/);
+  assert.match(tabs, /selectedDates\.premium=selectedDate/);
   assert.match(tabs, /function loadActive\(\)[\s\S]*?if\(section==='latest'\)loadLatest\(item\);\s*else loadSection\(item,pages\[item\.id\]\|\|1\)/);
   assert.match(tabs, /document\.addEventListener\('pnw:language-changed',[\s\S]*?loadActive\(\)/);
   const workspace = read('workspace-fixes.js');
@@ -309,7 +310,7 @@ test('bilingual homepage routes and category tabs keep shareable route state', (
   const parsed = JSON.parse(config);
   assert.ok(parsed.rewrites.some(route => route.source === '/ur'));
   assert.ok(parsed.rewrites.some(route => route.source === '/ur/category/:slug'));
-  assert.ok(parsed.redirects.some(route => route.has?.some(host => host.value === 'topstorydesk\\\\.vercel\\\\.app') && route.destination === 'https://topstorydesk.tech/:path*'));
+  assert.ok(parsed.redirects.some(route => route.has?.some(host => host.type === 'host' && /topstorydesk.*vercel/.test(host.value)) && route.destination === 'https://topstorydesk.tech/:path*'));
   const app = read('app.js');
   assert.match(app, /routeLanguage=location\.pathname/);
   assert.match(app, /history\.replaceState\(\{language:S\.lang\}/);
@@ -626,7 +627,7 @@ test('Premium mobile cards escape source names when no source URL is available',
 
 test('homepage loads reader features once before workspace bootstrap', () => {
   const html = read('index.html');
-  const readerScripts = html.match(/<script src="reader-features\\.js\\?v=[^"]+"><\\/script>/g) || [];
+  const readerScripts = html.match(/<script src="reader-features\.js\?v=[^"]+"><\/script>/g) || [];
   assert.equal(readerScripts.length, 1);
   assert.ok(html.indexOf(readerScripts[0]) < html.indexOf('<script src="workspace-fixes.js'));
 });
