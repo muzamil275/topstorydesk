@@ -11,6 +11,11 @@
   },
   "redirects": [
     {
+      "source": "/favicon.ico",
+      "destination": "/favicon.svg",
+      "statusCode": 301
+    },
+    {
       "source": "/data.html",
       "destination": "/data",
       "statusCode": 301
