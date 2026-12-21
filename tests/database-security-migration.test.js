@@ -74,3 +74,17 @@ test('Most Read SECURITY DEFINER RPC is executable only by the server role', () 
   assert.match(sql, /REVOKE EXECUTE ON FUNCTION public\.get_most_read_news\(text, integer\) FROM PUBLIC, anon, authenticated/i);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.get_most_read_news\(text, integer\) TO service_role/i);
 });
+
+
+test('published Urdu headline correction is reproducible and narrowly scoped', () => {
+  const migrationPath = path.join(
+    root,
+    'supabase/migrations/20261221174843_correct_urdu_headline_1541.sql'
+  );
+  const sql = fs.readFileSync(migrationPath, 'utf8');
+  assert.match(sql, /UPDATE public\.news_posts/i);
+  assert.match(sql, /WHERE id = 1541/i);
+  assert.match(sql, /is_published = true/i);
+  assert.match(sql, /भारतीय/);
+  assert.match(sql, /بھارتی سرحدی فورسز کے ہاتھوں پاکستانی شہری کی ہلاکت نے کشیدگی بڑھا دی/);
+});
