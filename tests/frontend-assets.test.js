@@ -627,9 +627,9 @@ test('Premium mobile cards escape source names when no source URL is available',
 
 test('homepage loads reader features once before workspace bootstrap', () => {
   const html = read('index.html');
-  const readerScripts = html.match(/<script src="reader-features\.js\?v=[^"]+"><\/script>/g) || [];
+  const readerScripts = html.match(/<script src="\/reader-features\.js\?v=[^"]+"><\/script>/g) || [];
   assert.equal(readerScripts.length, 1);
-  assert.ok(html.indexOf(readerScripts[0]) < html.indexOf('<script src="workspace-fixes.js'));
+  assert.ok(html.indexOf(readerScripts[0]) < html.indexOf('<script src="/workspace-fixes.js'));
 });
 
 test('homepage support and Premium preview clicks have one overlay owner', () => {
