@@ -738,3 +738,12 @@ test('homepage asset URLs remain root-relative on nested bilingual and category 
   assert.ok(localAssets.some(value => value.startsWith('/app.js?')));
   assert.ok(localAssets.some(value => value.startsWith('/styles.css?')));
 });
+
+
+test('direct category routes load their selected section in Basic mode', () => {
+  const tabs = read('news-category-tabs.js');
+  assert.match(tabs, /function loadInitialGrid\(\)/);
+  assert.match(tabs, /if\(document\.body\?\.dataset\.mode==='premium'&&!premiumAccess\(\)\)return loadLatest\(grids\[0\]\)/);
+  assert.match(tabs, /function loadActive\(\)/);
+  assert.match(tabs, /loadInitialGrid\(\);/);
+});
