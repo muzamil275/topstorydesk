@@ -423,6 +423,24 @@ export async function gemini(prompt, outputSchema = schema, options = {}) {
   throw lastError ||
     new Error('Gemini generation failed after all configured model attempts');
 }
+const DEVANAGARI_PATTERN = /[\u0900-\u097F]/u;
+
+export function containsDevanagari(value) {
+  return DEVANAGARI_PATTERN.test(String(value ?? ''));
+}
+
+export function validateUrduScript(story, context = 'news story') {
+  const invalidFields = ['title_ur', 'excerpt_ur'].filter(field =>
+    containsDevanagari(story?.[field])
+  );
+
+  if (invalidFields.length > 0) {
+    throw new Error(
+      context + ' contains Devanagari script in ' + invalidFields.join(', ')
+    );
+  }
+}
+
 function selectFive(output, candidates) {
   if (!Array.isArray(output?.stories) || output.stories.length !== 5) throw new Error('AI did not return exactly five stories');
   const used = new Set();
@@ -433,6 +451,7 @@ function selectFive(output, candidates) {
     for (const f of ['category','title_en','title_ur','excerpt_en','excerpt_ur']) {
       if (typeof s[f] !== 'string' || !s[f].trim()) throw new Error('AI omitted ' + f);
     }
+    validateUrduScript(s, 'daily news story ' + (i + 1));
     const section = validNewsSection(s.section);
     if (!section) throw new Error('AI returned an invalid news section');
     return { ...s, section, candidate: candidates[n], daily_rank: i + 1 };
@@ -457,6 +476,7 @@ function selectMany(output, candidates, minItems, maxItems, firstRank) {
     for (const field of ['category','title_en','title_ur','excerpt_en','excerpt_ur']) {
       if (typeof story[field] !== 'string' || !story[field].trim()) throw new Error('AI omitted category field: ' + field);
     }
+    validateUrduScript(story, 'category news story ' + (index + 1));
     const section = validNewsSection(story.section);
     if (!section) throw new Error('AI returned an invalid category section');
     sections.add(section);
@@ -480,6 +500,7 @@ function selectTrendStories(output, candidates) {
     for (const field of ['category','title_en','title_ur','excerpt_en','excerpt_ur']) {
       if (typeof story[field] !== 'string' || !story[field].trim()) throw new Error('AI omitted Google Trends field: ' + field);
     }
+    validateUrduScript(story, 'Google Trends story ' + (candidateIndex + 1));
     const section = validNewsSection(story.section);
     if (!section) throw new Error('AI returned an invalid Google Trends section');
     const candidate = candidates[candidateIndex];

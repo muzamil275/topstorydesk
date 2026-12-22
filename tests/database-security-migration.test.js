@@ -88,3 +88,25 @@ test('published Urdu headline correction is reproducible and narrowly scoped', (
   assert.match(sql, /भारतीय/);
   assert.match(sql, /بھارتی سرحدی فورسز کے ہاتھوں پاکستانی شہری کی ہلاکت نے کشیدگی بڑھا دی/);
 });
+
+
+test('the historical Google Trends Urdu headline correction is tracked and narrowly scoped', () => {
+  const migration = fs.readFileSync(
+    path.join(
+      __dirname,
+      '..',
+      'supabase',
+      'migrations',
+      '20261222170400_correct_popular_news_urdu_headline_20261222.sql'
+    ),
+    'utf8'
+  );
+
+  assert.match(migration, /UPDATE public\.popular_news/);
+  assert.match(migration, /trend_date = DATE '2026-12-17'/);
+  assert.match(migration, /country = 'India'/);
+  assert.match(migration, /google_query = 'ipl 2027 auction 2027'/);
+  assert.match(migration, /MI''s Pathirana bet backed/);
+  assert.match(migration, /ممبئی انڈینز کا متھیشا پتھیرانا پر داؤ مضبوط ہو گیا/);
+  assert.match(migration, /ممبئی انڈینز کی پथिرانا پر شرط کی حمایت/);
+});

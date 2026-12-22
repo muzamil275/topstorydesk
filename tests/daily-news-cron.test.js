@@ -194,3 +194,32 @@ test('Gemini does not retry permanent request errors', async () => {
     else process.env.GEMINI_API_KEY = previousKey;
   }
 });
+
+
+test('Urdu news publishing rejects Devanagari characters in titles and excerpts', async () => {
+  const { containsDevanagari, validateUrduScript } =
+    await import('../api/daily-news-cron.mjs');
+
+  assert.equal(containsDevanagari('پاکستان اور بھارت کی خبریں'), false);
+  assert.equal(containsDevanagari('मुंबई इंडियंस'), true);
+  assert.equal(containsDevanagari('Matheesha Pathirana'), false);
+
+  assert.doesNotThrow(() => validateUrduScript({
+    title_ur: 'فٹنس کی یقین دہانیوں کے بعد ممبئی انڈینز کا داؤ مضبوط ہو گیا',
+    excerpt_ur: 'یہ ایک درست پاکستانی اردو خلاصہ ہے۔'
+  }, 'test story'));
+
+  assert.throws(
+    () => validateUrduScript({
+      title_ur: 'ممبئی انڈینز کا داؤ مضبوط',
+      excerpt_ur: 'یہ پथिرانا کے بارے میں خبر ہے۔'
+    }, 'Popular News test'),
+    /Popular News test contains Devanagari script in excerpt_ur/
+  );
+
+  assert.equal(
+    (cron.match(/validateUrduScript(/g) || []).length,
+    4,
+    'daily, category and Google Trends publishers must all validate Urdu script'
+  );
+});

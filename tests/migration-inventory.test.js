@@ -14,17 +14,18 @@ test('tracked migration inventory matches the documented production counts', () 
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
 
   assert.equal(databaseMigrations.length, 13);
-  assert.equal(cliMigrations.length, 2);
-  assert.equal(databaseMigrations.length + cliMigrations.length, 15);
+  assert.equal(cliMigrations.length, 3);
+  assert.equal(databaseMigrations.length + cliMigrations.length, 16);
   assert.ok(databaseMigrations.some(file => file.startsWith('20261222160255_')));
   assert.ok(databaseMigrations.some(file => file.startsWith('20261222160613_')));
   assert.ok(cliMigrations.some(file => file.startsWith('20261221174348_')));
   assert.ok(cliMigrations.some(file => file.startsWith('20261221174843_')));
+  assert.ok(cliMigrations.some(file => file.startsWith('20261222170400_')));
 
-  assert.match(readme, /58 applied migration versions/);
+  assert.match(readme, /59 applied migration versions/);
   assert.match(readme, /13 SQL migration files/);
-  assert.match(readme, /two Supabase CLI migration files/);
-  assert.match(readme, /15 files total/);
+  assert.match(readme, /three Supabase CLI migration files/);
+  assert.match(readme, /16 files total/);
   assert.match(readme, /43 applied historical migration versions/);
   assert.match(readme, /20261222160548/);
 });
