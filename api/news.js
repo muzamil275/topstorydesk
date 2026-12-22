@@ -48,6 +48,26 @@ function popularTraffic(value) {
 function popularNormalize(value) {
   return String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
+function dedupeTrendSnapshot(rows) {
+  const sorted = [...rows].filter(row =>
+    ['Pakistan', 'India'].includes(row.country) &&
+    Number.isInteger(Number(row.daily_rank)) &&
+    Number(row.daily_rank) >= 1 && Number(row.daily_rank) <= 5
+  ).sort((a, b) =>
+    String(b.trend_date).localeCompare(String(a.trend_date)) ||
+    String(a.country).localeCompare(String(b.country)) ||
+    Number(a.daily_rank) - Number(b.daily_rank) ||
+    (Date.parse(b.updated_at || b.created_at || '') || 0) -
+      (Date.parse(a.updated_at || a.created_at || '') || 0)
+  );
+  const seen = new Set();
+  return sorted.filter(row => {
+    const key = [row.trend_date, row.country, row.daily_rank].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 function aggregatePopularNews(rows) {
   const groups = new Map();
   for (const row of rows) {
@@ -77,28 +97,29 @@ async function servePopularNews(req, res) {
   const window = String(req.query?.window || '24h');
   if (!['24h', '7d'].includes(window)) return json(res, { error: 'Use window=24h or window=7d.' }, 400);
   try {
-    const today = karachiDate(), start = popularShiftDate(today, -6);
-    const response = await supabaseFetch('popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) + '&trend_date=lte.' + encodeURIComponent(today) +
+    const today = karachiDate();
+    const yesterday = popularShiftDate(today, -1);
+    const start = popularShiftDate(yesterday, -6);
+    const response = await supabaseFetch('popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) + '&trend_date=lte.' + encodeURIComponent(yesterday) +
       '&select=trend_date,country,google_query,approx_traffic,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,image_url,daily_rank,created_at,updated_at&order=trend_date.desc,daily_rank.asc&limit=100');
     const rows = await dbJson(response);
     if (!response.ok || !Array.isArray(rows)) {
       return json(res, { error: 'Popular news is temporarily unavailable.' }, 503);
     }
-    const records = rows;
-    if (!records.length) return json(res, { window, stories: [], updated_at: null, date: null });
+    const records = dedupeTrendSnapshot(rows);
+    if (!records.length) return json(res, { window, stories: [], updated_at: null, date: null, range_start: window === '7d' ? start : yesterday, range_end: yesterday });
     const latest = records[0].trend_date;
-    const currentRecords = records.filter(row => row.trend_date === today);
-    if (window === '24h' && !currentRecords.length) {
-      return json(res, { window, stories: [], updated_at: null, date: null, range_start: today, range_end: today });
+    const yesterdayRecords = records.filter(row => row.trend_date === yesterday);
+    if (window === '24h' && !yesterdayRecords.length) {
+      return json(res, { window, stories: [], updated_at: null, date: null, range_start: yesterday, range_end: yesterday });
     }
-    const relevantRecords = window === '24h' ? currentRecords : records;
+    const relevantRecords = window === '24h' ? yesterdayRecords : records;
     const stories = window === '24h'
-      ? currentRecords.sort((a, b) => Number(a.daily_rank) - Number(b.daily_rank))
-        .slice(0, 5).map(row => ({ ...row, countries: [row.country], trend_count: 1 }))
+      ? yesterdayRecords.map(row => ({ ...row, countries: [row.country], trend_count: 1 }))
       : aggregatePopularNews(records);
     const timestamp = relevantRecords.reduce((max, row) => Math.max(max, Date.parse(row.updated_at || row.created_at || '') || 0), 0);
-    return json(res, { window, stories, date: window === '24h' ? today : latest, updated_at: timestamp ? new Date(timestamp).toISOString() : null,
-      range_start: window === '7d' ? start : today, range_end: window === '7d' ? latest : today });
+    return json(res, { window, stories, date: window === '24h' ? yesterday : latest, updated_at: timestamp ? new Date(timestamp).toISOString() : null,
+      range_start: window === '7d' ? start : yesterday, range_end: yesterday });
   } catch (error) {
     return json(res, { error: error.message || 'Popular news request failed.' }, 500);
   }
