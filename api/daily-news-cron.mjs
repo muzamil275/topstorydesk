@@ -427,7 +427,11 @@ async function popularNews(date) {
     unique.add(key);
     return Boolean(item.news?.url);
   });
-  const candidatesWithImages = await Promise.all(clean.map(async item => {
+  const trendPool = [
+    ...clean.filter(item => item.country === 'Pakistan').sort((a,b) => score(b.traffic)-score(a.traffic)).slice(0,10),
+    ...clean.filter(item => item.country === 'India').sort((a,b) => score(b.traffic)-score(a.traffic)).slice(0,10)
+  ];
+  const candidatesWithImages = await Promise.all(trendPool.map(async item => {
     const enriched = await ogImage({
       title: item.news.title,
       description: item.news.snippet,
