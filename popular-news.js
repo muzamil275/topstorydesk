@@ -10,6 +10,12 @@ const categoryLabel=(value,ur)=>ur?(categoryUrdu[value]||({"Punjab & Industry":"
 const countryLabel=(value,ur)=>ur?({"Pakistan":"پاکستان","India":"بھارت"}[value]||value||""):(value||"");
 const sourceLabel=(value,ur)=>ur?({"Dawn":"ڈان","The News":"دی نیوز","Reuters":"رائٹرز","Associated Press":"ایسوسی ایٹڈ پریس","Dunya News":"دنیا نیوز","HEC":"اعلیٰ تعلیمی کمیشن","GSMArena":"جی ایس ایم ایرینا","CareerIndia":"کیرئیر انڈیا","Investing.com India":"انویسٹنگ ڈاٹ کام بھارت","Google Trends":"گوگل کے مقبول تلاش کے رجحانات"}[value]||value||""):(value||"");
 const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return''}};
+function expectedSnapshotDate(){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+ const date=new Date(Date.UTC(Number(values.year),Number(values.month)-1,Number(values.day)-1));
+ return date.toISOString().slice(0,10);
+}
 function applyLabels() {
  const ur = state.lang === "ur";
  root.querySelector(".popular-news-kicker").textContent = ur ? "گوگل پر تلاش کے رجحانات" : "SEARCH TRENDS";
@@ -40,7 +46,7 @@ function render(data){
 }
 async function load(){const requestId=++requestSequence,requestedWindow=state.window;grid.setAttribute("aria-busy","true");message(state.lang==="ur"?"گزشتہ روز کے رجحانات لوڈ ہو رہے ہیں...":"Loading yesterday's verified trends…");
  try{const r=await fetch("/api/news?popular=1&window="+encodeURIComponent(requestedWindow),{cache:"no-store"}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Popular news unavailable.");if(requestId!==requestSequence)return;render(d);try{localStorage.setItem("pnw_popular_news_"+requestedWindow,JSON.stringify(d))}catch(error){}}
- catch(e){if(requestId!==requestSequence)return;let cached=null;try{cached=JSON.parse(localStorage.getItem("pnw_popular_news_"+requestedWindow)||"null")}catch(error){cached=null}if(cached&&Array.isArray(cached.stories)&&cached.stories.length){render(cached);message(state.lang==="ur"?"محفوظ شدہ تازہ ترین رجحانات دکھائے جا رہے ہیں":"Showing the last saved trend snapshot","muted")}else{grid.innerHTML='<div class="popular-news-empty"><strong>'+esc(state.lang==="ur"?"رجحانات عارضی طور پر دستیاب نہیں":"Trends are temporarily unavailable")+'</strong><p>'+esc(state.lang==="ur"?"براہِ کرم دوبارہ کوشش کریں۔":"Please try again.")+'</p><button type="button" class="secondary" data-popular-retry>'+esc(state.lang==="ur"?"دوبارہ کوشش کریں":"Try again")+'</button></div>';message(state.lang==="ur"?"کنکشن کا مسئلہ":"Connection issue","muted")}}
+ catch(e){if(requestId!==requestSequence)return;let cached=null;try{cached=JSON.parse(localStorage.getItem("pnw_popular_news_"+requestedWindow)||"null")}catch(error){cached=null}if(cached&&cached.date===expectedSnapshotDate()&&Array.isArray(cached.stories)&&cached.stories.length){render(cached);message(state.lang==="ur"?"گزشتہ روز کا محفوظ شدہ رجحان دکھایا جا رہا ہے":"Showing yesterday's saved trend snapshot","muted")}else{grid.innerHTML='<div class="popular-news-empty"><strong>'+esc(state.lang==="ur"?"رجحانات عارضی طور پر دستیاب نہیں":"Trends are temporarily unavailable")+'</strong><p>'+esc(state.lang==="ur"?"براہِ کرم دوبارہ کوشش کریں۔":"Please try again.")+'</p><button type="button" class="secondary" data-popular-retry>'+esc(state.lang==="ur"?"دوبارہ کوشش کریں":"Try again")+'</button></div>';message(state.lang==="ur"?"کنکشن کا مسئلہ":"Connection issue","muted")}}
  finally{if(requestId===requestSequence)grid.setAttribute("aria-busy","false")}}
 buttons.forEach(b=>b.addEventListener("click",()=>{if(state.window===b.dataset.popularWindow)return;state.window=b.dataset.popularWindow;applyLabels();load()}));
 root.addEventListener("click",event=>{if(event.target.closest("[data-popular-retry]"))load()});
