@@ -5,8 +5,36 @@ const path = require('node:path');
 
 const cron = fs.readFileSync(path.join(__dirname, '..', 'api', 'daily-news-cron.mjs'), 'utf8');
 
-test('Gemini Flash-Lite request avoids unsupported temperature overrides', () => {
+test('Gemini uses supported JSON output and a retryable model fallback chain', () => {
   assert.doesNotMatch(cron, /temperature\s*:/);
   assert.match(cron, /responseMimeType:\s*'application\/json'/);
-  assert.match(cron, /responseSchema:\s*schema/);
+  assert.match(cron, /responseSchema:\s*outputSchema/);
+  assert.match(cron, /gemini-3\.8-flash/);
+  assert.match(cron, /gemini-3\.5-flash-lite/);
+  assert.match(cron, /AbortSignal\.timeout\(15000\)/);
+  assert.match(cron, /retryableStatuses/);
+});
+
+test('each newsroom feed has its own publisher function and database RPC', () => {
+  for (const fn of ['dailyNews', 'categoryNews', 'popularNews']) {
+    assert.match(cron, new RegExp('async function ' + fn + '\\('));
+  }
+  assert.match(cron, /publish\('publish_daily_news', rows\)/);
+  assert.match(cron, /publish\('publish_category_news', rows\)/);
+  assert.match(cron, /publish\('publish_popular_news', rows\)/);
+});
+
+test('category publisher is limited to ranks 6 through 25 and all eight sections', () => {
+  assert.match(cron, /selectMany\(await gemini\(prompt, makeStorySchema\(8, 20\)\), candidates, 8, 20, 6\)/);
+  assert.match(cron, /sections\.size !== 8/);
+  assert.match(cron, /daily_rank: story\.daily_rank/);
+});
+
+test('failed newsroom tasks return an HTTP error instead of a false-success partial status', () => {
+  assert.match(cron, /res\.statusCode = allTasksSucceeded \? 200 : 500/);
+  assert.doesNotMatch(cron, /item\.status === 'skipped'.*not published/);
+});
+
+test('Most Read remains view-driven and is not written by the daily newsroom publisher', () => {
+  assert.doesNotMatch(cron, /publish_most_read|insert.*news_post_views/i);
 });
