@@ -4,6 +4,11 @@ import newsletterDelivery from '../lib/newsletter-delivery.js';
 const { validNewsSection } = newsSectionHelpers;
 const { sendDailyBriefing } = newsletterDelivery;
 const MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+const GEMINI_RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+const GEMINI_REQUEST_TIMEOUT_MS = 12000;
+const GEMINI_RETRY_BASE_DELAY_MS = 1000;
+const GEMINI_RETRY_MAX_DELAY_MS = 5000;
+const GEMINI_RETRY_JITTER_MS = 250;
 const FEEDS = [
   ['https://www.dawn.com/feeds/pakistan/', 'Dawn'],
   ['https://www.dawn.com/feeds/home', 'Dawn'],
@@ -177,8 +182,122 @@ function makeStorySchema(minItems, maxItems) {
     required: ['stories']
   };
 }
-async function gemini(prompt, outputSchema = schema) {
+export function parseGeminiRetryAfter(value, now = Date.now()) {
+  const header = String(value || '').trim();
+  if (!header) return 0;
+
+  const seconds = Number(header);
+  if (Number.isFinite(seconds)) {
+    return Math.min(
+      GEMINI_RETRY_MAX_DELAY_MS,
+      Math.max(0, Math.ceil(seconds * 1000))
+    );
+  }
+
+  const retryAt = Date.parse(header);
+  if (!Number.isFinite(retryAt)) return 0;
+
+  return Math.min(
+    GEMINI_RETRY_MAX_DELAY_MS,
+    Math.max(0, retryAt - now)
+  );
+}
+
+export function isRetryableGeminiError(error) {
+  const status = Number(error?.status);
+  if (GEMINI_RETRYABLE_STATUSES.has(status)) return true;
+
+  const errorName = String(error?.name || '');
+  const errorCode = String(error?.cause?.code || '');
+  const errorMessage = String(error?.message || '');
+
+  const retryableNames = new Set([
+    'AbortError',
+    'TimeoutError',
+    'ConnectTimeoutError'
+  ]);
+  const retryableNetworkCodes = new Set([
+    'ECONNRESET',
+    'ETIMEDOUT',
+    'EAI_AGAIN',
+    'ECONNREFUSED',
+    'UND_ERR_CONNECT_TIMEOUT'
+  ]);
+
+  return retryableNames.has(errorName) ||
+    retryableNetworkCodes.has(errorCode) ||
+    /fetch failed|network|timeout|socket hang up|connection reset/i.test(errorMessage);
+}
+
+export function calculateGeminiRetryDelay(attempt, retryAfterMs = 0, random = Math.random) {
+  const normalizedAttempt = Math.max(1, Math.floor(Number(attempt) || 1));
+  const exponentialDelay = Math.min(
+    GEMINI_RETRY_MAX_DELAY_MS,
+    GEMINI_RETRY_BASE_DELAY_MS * (2 ** (normalizedAttempt - 1))
+  );
+
+  const randomValue = Number(random());
+  const boundedRandom = Number.isFinite(randomValue)
+    ? Math.max(0, Math.min(1, randomValue))
+    : 0;
+  const jitter = Math.floor(boundedRandom * GEMINI_RETRY_JITTER_MS);
+
+  const providerDelay = Math.min(
+    GEMINI_RETRY_MAX_DELAY_MS,
+    Math.max(0, Number(retryAfterMs) || 0)
+  );
+
+  return Math.min(
+    GEMINI_RETRY_MAX_DELAY_MS,
+    Math.max(exponentialDelay + jitter, providerDelay)
+  );
+}
+
+async function waitForGeminiRetry(delayMs, sleepImplementation = null) {
+  if (!Number.isFinite(delayMs) || delayMs <= 0) return;
+
+  const sleep = sleepImplementation || (milliseconds =>
+    new Promise(resolve => setTimeout(resolve, milliseconds))
+  );
+
+  await sleep(delayMs);
+}
+
+function createGeminiHttpError(status, model, attempt, retryAfterMs = 0) {
+  const error = new Error(
+    'Gemini generation failed: HTTP ' + status + ' (' + model + ')'
+  );
+
+  error.status = status;
+  error.model = model;
+  error.attempt = attempt;
+  error.retryAfterMs = retryAfterMs;
+
+  return error;
+}
+
+function extractGeminiErrorCode(body) {
+  return body?.error?.status ||
+    body?.error?.message ||
+    body?.promptFeedback?.blockReason ||
+    'unknown';
+}
+
+function extractGeminiGeneratedText(body) {
+  return body?.candidates?.[0]?.content?.parts
+    ?.map(part => part.text || '')
+    .join('') || '';
+}
+
+export async function gemini(prompt, outputSchema = schema, options = {}) {
   const apiKey = env('GEMINI_API_KEY');
+  const fetchImplementation = options.fetchImpl || fetch;
+  const sleepImplementation = options.sleepImpl || null;
+  const randomImplementation = options.random || Math.random;
+  const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
+    ? options.timeoutMs
+    : GEMINI_REQUEST_TIMEOUT_MS;
+
   const requestBody = JSON.stringify({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
@@ -187,57 +306,122 @@ async function gemini(prompt, outputSchema = schema) {
       responseSchema: outputSchema
     }
   });
-  const retryableStatuses = new Set([408, 429, 500, 502, 503, 504]);
-  let lastError;
+
+  let lastError = null;
 
   for (let modelIndex = 0; modelIndex < MODEL_FALLBACKS.length; modelIndex += 1) {
     const model = MODEL_FALLBACKS[modelIndex];
     const attempts = modelIndex === 0 ? 2 : 1;
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+      model + ':generateContent';
+
+    if (modelIndex > 0 && lastError && isRetryableGeminiError(lastError)) {
+      const fallbackDelayMs = calculateGeminiRetryDelay(
+        modelIndex + 1,
+        lastError.retryAfterMs,
+        randomImplementation
+      );
+
+      console.warn(
+        '[daily-news] Gemini model fallback scheduled; next_model=' + model +
+        ' delay_ms=' + fallbackDelayMs
+      );
+
+      await waitForGeminiRetry(fallbackDelayMs, sleepImplementation);
+    }
 
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
-        const response = await fetch(url, {
+        const response = await fetchImplementation(url, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'x-goog-api-key': apiKey
           },
           body: requestBody,
-          signal: AbortSignal.timeout(12000)
+          signal: AbortSignal.timeout(timeoutMs)
         });
 
         if (!response.ok) {
-          let code = 'unknown';
+          let errorCode = 'unknown';
+
           try {
             const errorBody = await response.json();
-            code = errorBody.error?.status || errorBody.error?.message || code;
-          } catch {}
-          const error = new Error('Gemini generation failed: HTTP ' + response.status + ' (' + model + ')');
-          error.status = response.status;
+            errorCode = extractGeminiErrorCode(errorBody);
+          } catch {
+            errorCode = 'unreadable_error_response';
+          }
+
+          const retryAfterMs = parseGeminiRetryAfter(
+            response.headers?.get?.('retry-after')
+          );
+          const error = createGeminiHttpError(
+            response.status,
+            model,
+            attempt,
+            retryAfterMs
+          );
+
           lastError = error;
-          console.error('[daily-news] Gemini HTTP ' + response.status + ' code=' + String(code).slice(0, 100) +
-            ' model=' + model + ' attempt=' + attempt);
-          if (!retryableStatuses.has(response.status)) throw error;
+
+          console.error(
+            '[daily-news] Gemini HTTP ' + response.status +
+            ' code=' + String(errorCode).slice(0, 100) +
+            ' model=' + model +
+            ' attempt=' + attempt +
+            ' retry_after_ms=' + retryAfterMs
+          );
+
+          if (!isRetryableGeminiError(error)) {
+            throw error;
+          }
         } else {
-          const body = await response.json();
-          const generatedText = body.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
+          const responseBody = await response.json();
+          const generatedText = extractGeminiGeneratedText(responseBody);
+
+          if (!generatedText.trim()) {
+            const reason = responseBody?.promptFeedback?.blockReason ||
+              responseBody?.candidates?.[0]?.finishReason ||
+              'no generated text';
+            throw new Error('Gemini returned no generated text: ' + reason);
+          }
+
           return parseModelJson(generatedText);
         }
       } catch (error) {
         lastError = error;
-        const retryableNetworkError = error?.name === 'AbortError' || error?.name === 'TimeoutError' ||
-          error?.cause?.code === 'ECONNRESET' || error?.cause?.code === 'ETIMEDOUT' ||
-          /fetch failed|network|timeout/i.test(String(error?.message || ''));
-        if (!retryableStatuses.has(error?.status) && !retryableNetworkError) throw error;
-        console.error('[daily-news] Gemini retryable failure; model=' + model + ' attempt=' + attempt);
+
+        if (!isRetryableGeminiError(error)) {
+          throw error;
+        }
+
+        console.error(
+          '[daily-news] Gemini retryable failure; model=' + model +
+          ' attempt=' + attempt +
+          ' status=' + (error.status || 'network')
+        );
       }
 
-      if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, 600 * attempt));
+      if (attempt < attempts) {
+        const retryDelayMs = calculateGeminiRetryDelay(
+          attempt,
+          lastError?.retryAfterMs,
+          randomImplementation
+        );
+
+        console.warn(
+          '[daily-news] Gemini retry scheduled; model=' + model +
+          ' next_attempt=' + (attempt + 1) +
+          ' delay_ms=' + retryDelayMs
+        );
+
+        await waitForGeminiRetry(retryDelayMs, sleepImplementation);
+      }
     }
   }
 
-  throw lastError || new Error('Gemini generation failed after all configured model attempts');
+  throw lastError ||
+    new Error('Gemini generation failed after all configured model attempts');
 }
 function selectFive(output, candidates) {
   if (!Array.isArray(output?.stories) || output.stories.length !== 5) throw new Error('AI did not return exactly five stories');

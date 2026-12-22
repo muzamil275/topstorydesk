@@ -11,8 +11,12 @@ test('Gemini uses supported JSON output and a retryable model fallback chain', (
   assert.match(cron, /responseSchema:\s*outputSchema/);
   assert.match(cron, /gemini-3\.8-flash/);
   assert.match(cron, /gemini-3\.5-flash-lite/);
-  assert.match(cron, /AbortSignal\.timeout\(12000\)/);
-  assert.match(cron, /retryableStatuses/);
+  assert.match(cron, /GEMINI_REQUEST_TIMEOUT_MS = 12000/);
+  assert.match(cron, /AbortSignal\.timeout\(timeoutMs\)/);
+  assert.match(cron, /GEMINI_RETRYABLE_STATUSES/);
+  assert.match(cron, /parseGeminiRetryAfter/);
+  assert.match(cron, /calculateGeminiRetryDelay/);
+  assert.match(cron, /retry_after_ms/);
 });
 
 test('each newsroom feed has its own publisher function and database RPC', () => {
@@ -47,7 +51,7 @@ test('category publishing waits for the lead edition to prevent cross-section du
 
 test('category publishing uses a dedicated database function without changing the site UI', () => {
   const migration = fs.readFileSync(
-    path.join(__dirname, '..', 'database', 'migrations', '20261222160000_add_separate_daily_category_news_publisher.sql'),
+    path.join(__dirname, '..', 'database', 'migrations', '20261222160255_add_separate_daily_category_news_publisher_20261222.sql'),
     'utf8'
   );
   assert.match(migration, /CREATE OR REPLACE FUNCTION private\.publish_category_news/);
@@ -62,11 +66,131 @@ test('Google Trends publishes up to five verified cards per country and supports
   assert.match(cron, /publish\('publish_popular_news', \[\]\)/);
   assert.match(cron, /makeStorySchema\(candidates\.length, candidates\.length\)/);
   const migration = fs.readFileSync(
-    path.join(__dirname, '..', 'database', 'migrations', '20261222170000_allow_variable_country_specific_google_trends.sql'),
+    path.join(__dirname, '..', 'database', 'migrations', '20261222160613_allow_variable_country_specific_daily_google_trends_20261222.sql'),
     'utf8'
   );
   assert.match(migration, /At most ten daily trend stories are allowed/);
   assert.match(migration, /Each country can have at most five trends/);
   assert.match(migration, /country-specific ranks must be unique/);
   assert.doesNotMatch(migration, /jsonb_array_length\(p_rows\) <> 5/);
+});
+
+ 
+test('Gemini applies bounded exponential backoff and respects Retry-After', async () => {
+  const { calculateGeminiRetryDelay, parseGeminiRetryAfter } =
+    await import('../api/daily-news-cron.mjs');
+
+  assert.equal(calculateGeminiRetryDelay(1, 0, () => 0), 1000);
+  assert.equal(calculateGeminiRetryDelay(2, 0, () => 0), 2000);
+  assert.equal(calculateGeminiRetryDelay(3, 0, () => 0), 4000);
+  assert.equal(calculateGeminiRetryDelay(5, 0, () => 0), 5000);
+  assert.equal(calculateGeminiRetryDelay(1, 3000, () => 0), 3000);
+  assert.equal(calculateGeminiRetryDelay(1, 9000, () => 0), 5000);
+  assert.equal(parseGeminiRetryAfter('1.5'), 1500);
+  assert.equal(
+    parseGeminiRetryAfter(
+      'Wed, 21 Oct 2015 07:28:00 GMT',
+      Date.parse('Wed, 21 Oct 2015 07:27:58 GMT')
+    ),
+    2000
+  );
+  assert.equal(parseGeminiRetryAfter('not-a-date'), 0);
+});
+
+test('Gemini retries transient overload and then uses its configured fallback model', async () => {
+  const { gemini } = await import('../api/daily-news-cron.mjs');
+  const previousKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test-gemini-key';
+
+  const calls = [];
+  const delays = [];
+  const unavailable = () => new Response(
+    JSON.stringify({
+      error: {
+        status: 'UNAVAILABLE',
+        message: 'The model is temporarily overloaded.'
+      }
+    }),
+    {
+      status: 503,
+      headers: { 'Retry-After': '1' }
+    }
+  );
+  const successful = new Response(
+    JSON.stringify({
+      candidates: [
+        {
+          content: {
+            parts: [{ text: '{"stories":[]}' }]
+          }
+        }
+      ]
+    }),
+    { status: 200 }
+  );
+  const responses = [unavailable(), unavailable(), successful];
+
+  try {
+    const result = await gemini('test prompt', undefined, {
+      fetchImpl: async url => {
+        calls.push(String(url));
+        return responses.shift();
+      },
+      sleepImpl: async milliseconds => {
+        delays.push(milliseconds);
+      },
+      random: () => 0,
+      timeoutMs: 1000
+    });
+
+    assert.deepEqual(result, { stories: [] });
+    assert.equal(calls.length, 3);
+    assert.match(calls[0], /gemini-3\.8-flash:generateContent$/);
+    assert.match(calls[1], /gemini-3\.8-flash:generateContent$/);
+    assert.match(calls[2], /gemini-3\.5-flash-lite:generateContent$/);
+    assert.deepEqual(delays, [1000, 2000]);
+  } finally {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  }
+});
+
+test('Gemini does not retry permanent request errors', async () => {
+  const { gemini } = await import('../api/daily-news-cron.mjs');
+  const previousKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test-gemini-key';
+
+  const calls = [];
+  const delays = [];
+
+  try {
+    await assert.rejects(
+      gemini('test prompt', undefined, {
+        fetchImpl: async url => {
+          calls.push(String(url));
+          return new Response(
+            JSON.stringify({
+              error: {
+                status: 'INVALID_ARGUMENT',
+                message: 'The request is invalid.'
+              }
+            }),
+            { status: 400 }
+          );
+        },
+        sleepImpl: async milliseconds => {
+          delays.push(milliseconds);
+        },
+        random: () => 0,
+        timeoutMs: 1000
+      }),
+      error => error.status === 400
+    );
+
+    assert.equal(calls.length, 1);
+    assert.deepEqual(delays, []);
+  } finally {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  }
 });

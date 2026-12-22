@@ -391,8 +391,9 @@ test('daily newsroom publishing uses the supported Vercel UTC cron at 7 PM Pakis
   assert.equal(schedule.schedule, '0 14 * * *');
   assert.equal(config.schedules, undefined);
   const cron = read('api/daily-news-cron.mjs');
-  assert.match(cron, /retryableStatuses = new Set\(\[408, 429, 500, 502, 503, 504\]\)/);
-  assert.match(cron, /AbortSignal\.timeout\(12000\)/);
+  assert.match(cron, /GEMINI_RETRYABLE_STATUSES = new Set\(\[408, 429, 500, 502, 503, 504\]\)/);
+  assert.match(cron, /GEMINI_REQUEST_TIMEOUT_MS = 12000/);
+  assert.match(cron, /AbortSignal\.timeout\(timeoutMs\)/);
   assert.match(cron, /const attempts = modelIndex === 0 \? 2 : 1/);
   assert.match(cron, /attempt <= attempts/);
   assert.match(cron, /sendDailyBriefing\(date\)/);
