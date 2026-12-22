@@ -55,3 +55,18 @@ test('category publishing uses a dedicated database function without changing th
   assert.match(migration, /Every one of the eight news sections must be represented/);
   assert.match(migration, /Category stories must not duplicate a lead story/);
 });
+
+test('Google Trends publishes up to five verified cards per country and supports empty feeds', () => {
+  assert.match(cron, /slice\(0,5\)/);
+  assert.match(cron, /selectTrendStories/);
+  assert.match(cron, /publish\('publish_popular_news', \[\]\)/);
+  assert.match(cron, /makeStorySchema\(candidates\.length, candidates\.length\)/);
+  const migration = fs.readFileSync(
+    path.join(__dirname, '..', 'database', 'migrations', '20261222170000_allow_variable_country_specific_google_trends.sql'),
+    'utf8'
+  );
+  assert.match(migration, /At most ten daily trend stories are allowed/);
+  assert.match(migration, /Each country can have at most five trends/);
+  assert.match(migration, /country-specific ranks must be unique/);
+  assert.doesNotMatch(migration, /jsonb_array_length\(p_rows\) <> 5/);
+});
