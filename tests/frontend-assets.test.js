@@ -293,7 +293,7 @@ test('sign-in button uses one direct capture handler instead of competing docume
  assert.doesNotMatch(auth, /const a=e\.target\.closest\?\.\('#accountButton'\)/);
  assert.ok(html.includes('otp-session-upgrade.js?v=20261218-account-button-direct'));
  assert.ok(sw.includes('/otp-session-upgrade.js?v=20261218-account-button-direct'));
- assert.ok(sw.includes('pnw-static-v106'));
+ assert.ok(sw.includes('pnw-static-v107'));
 });
 
 test('header search control opens the search dialog and submits through the search handler', () => {
@@ -714,7 +714,7 @@ test('Premium access code is cache-busted in the homepage and service worker she
   const html = read('index.html');
   const worker = read('sw.js');
   assert.match(html, /app\.js\?v=20261220-premium-access-gate/);
-  assert.match(worker, /pnw-static-v106/);
+  assert.match(worker, /pnw-static-v107/);
   assert.match(worker, /\/app\.js\?v=20261220-premium-access-gate/);
 });
 
