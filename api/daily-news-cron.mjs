@@ -204,7 +204,7 @@ async function gemini(prompt, outputSchema = schema) {
             'x-goog-api-key': apiKey
           },
           body: requestBody,
-          signal: AbortSignal.timeout(15000)
+          signal: AbortSignal.timeout(12000)
         });
 
         if (!response.ok) {
@@ -260,12 +260,16 @@ function selectMany(output, candidates, minItems, maxItems, firstRank) {
   }
   const used = new Set();
   const sections = new Set();
+  const titles = new Set();
   const selected = output.stories.map((story, index) => {
     const candidateIndex = Number(story.candidate_index);
     if (!Number.isInteger(candidateIndex) || candidateIndex < 0 || candidateIndex >= candidates.length || used.has(candidateIndex)) {
       throw new Error('AI returned an invalid or duplicate category source index');
     }
     used.add(candidateIndex);
+    const normalizedTitle = String(story.title_en || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!normalizedTitle || titles.has(normalizedTitle)) throw new Error('AI returned a duplicate category headline');
+    titles.add(normalizedTitle);
     for (const field of ['category','title_en','title_ur','excerpt_en','excerpt_ur']) {
       if (typeof story[field] !== 'string' || !story[field].trim()) throw new Error('AI omitted category field: ' + field);
     }
@@ -282,7 +286,7 @@ async function publish(name, rows) {
   const r = await fetch(base + '/rest/v1/rpc/' + name, { method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
     body: JSON.stringify({ p_secret: env('DAILY_NEWS_PUBLISH_SECRET'), p_rows: rows }),
-    signal: AbortSignal.timeout(12000) });
+    signal: AbortSignal.timeout(8000) });
   if (!r.ok) {
     let code = 'unknown'; try { const e = await r.json(); code = e.code || e.message || code; } catch {}
     console.error('[daily-news] Supabase ' + name + ' HTTP ' + r.status + ' code=' + String(code).slice(0, 100));
@@ -334,12 +338,12 @@ async function categoryNews(date) {
     seenUrls.add(item.url);
     return (!item.publishedAt || Date.now() - item.publishedAt < 72 * 3600 * 1000) &&
       item.title && item.description && item.description.length >= 35;
-  }).slice(0, 60);
+  }).slice(0, 36);
 
   if (candidates.length < 8) throw new Error('Fewer than eight recent category RSS candidates were available');
   candidates = (await Promise.all(candidates.map(ogImage)))
     .filter(item => item.image && /^https:\/\//i.test(item.image))
-    .slice(0, 40);
+    .slice(0, 30);
   if (candidates.length < 8) throw new Error('Fewer than eight category stories had genuine HTTPS images');
 
   const sourceData = candidates.map((item, index) => ({
@@ -432,11 +436,13 @@ export default async function handler(req, res) {
     return res.end('Unauthorized');
   }
   const date = datePKT();
-  const publisherResults = await Promise.allSettled([
-    dailyNews(date),
-    categoryNews(date),
-    popularNews(date)
-  ]);
+  const popularPromise = popularNews(date);
+  const leadResults = await Promise.allSettled([dailyNews(date)]);
+  const categoryPromise = leadResults[0].status === 'fulfilled'
+    ? categoryNews(date)
+    : Promise.reject(new Error('Category publishing withheld because the daily Top 5 edition failed'));
+  const remainingResults = await Promise.allSettled([categoryPromise, popularPromise]);
+  const publisherResults = [leadResults[0], ...remainingResults];
 
   const summary = publisherResults.map((result, index) => {
     const task = ['daily-news', 'category-news', 'popular-news'][index];
