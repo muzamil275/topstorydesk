@@ -11,7 +11,7 @@ test('Gemini uses supported JSON output and a retryable model fallback chain', (
   assert.match(cron, /responseSchema:\s*outputSchema/);
   assert.match(cron, /gemini-3\.8-flash/);
   assert.match(cron, /gemini-3\.5-flash-lite/);
-  assert.match(cron, /AbortSignal\.timeout\(15000\)/);
+  assert.match(cron, /AbortSignal\.timeout\(12000\)/);
   assert.match(cron, /retryableStatuses/);
 });
 
