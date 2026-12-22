@@ -38,3 +38,20 @@ test('failed newsroom tasks return an HTTP error instead of a false-success part
 test('Most Read remains view-driven and is not written by the daily newsroom publisher', () => {
   assert.doesNotMatch(cron, /publish_most_read|insert.*news_post_views/i);
 });
+
+test('category publishing waits for the lead edition to prevent cross-section duplicates', () => {
+  assert.match(cron, /const leadResults = await Promise\.allSettled\(\[dailyNews\(date\)\]\)/);
+  assert.match(cron, /leadResults\[0\]\.status === 'fulfilled'/);
+  assert.match(cron, /Category publishing withheld because the daily Top 5 edition failed/);
+});
+
+test('category publishing uses a dedicated database function without changing the site UI', () => {
+  const migration = fs.readFileSync(
+    path.join(__dirname, '..', 'database', 'migrations', '20261222160000_add_separate_daily_category_news_publisher.sql'),
+    'utf8'
+  );
+  assert.match(migration, /CREATE OR REPLACE FUNCTION private\.publish_category_news/);
+  assert.match(migration, /daily_rank NOT BETWEEN 6 AND 25/);
+  assert.match(migration, /Every one of the eight news sections must be represented/);
+  assert.match(migration, /Category stories must not duplicate a lead story/);
+});
