@@ -312,7 +312,8 @@ export async function gemini(prompt, outputSchema = schema, options = {}) {
 
   for (let modelIndex = 0; modelIndex < MODEL_FALLBACKS.length; modelIndex += 1) {
     const model = MODEL_FALLBACKS[modelIndex];
-    // Give every configured model one retry; transient 503s can affect individual model routes independently.\n    const attempts = 2;
+    // Give every configured model one retry; transient 503s can affect individual model routes independently.
+    const attempts = 2;
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
       model + ':generateContent';
 
