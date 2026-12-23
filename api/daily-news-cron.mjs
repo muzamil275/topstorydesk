@@ -722,13 +722,30 @@ export default async function handler(req, res) {
     return res.end('Unauthorized');
   }
   const date = datePKT();
-  const popularPromise = popularNews(date);
-  const leadResults = await Promise.allSettled([dailyNews(date)]);
-  const categoryPromise = leadResults[0].status === 'fulfilled'
-    ? categoryNews(date)
-    : Promise.reject(new Error('Category publishing withheld because the daily Top 5 edition failed'));
-  const remainingResults = await Promise.allSettled([categoryPromise, popularPromise]);
-  const publisherResults = [leadResults[0], ...remainingResults];
+
+  // Attach rejection handlers immediately. The previous flow started Google Trends,
+  // awaited the lead edition, and only then attached Promise.allSettled. A fast Trends
+  // failure could therefore become an unhandled rejection while the lead edition ran.
+  const settlePublisher = promise => promise.then(
+    value => ({ status: 'fulfilled', value }),
+    reason => ({ status: 'rejected', reason })
+  );
+
+  const popularPromise = settlePublisher(popularNews(date));
+  const leadPromise = settlePublisher(dailyNews(date));
+
+  // Wait until the lead edition has finished before publishing category stories.
+  // This preserves the database's lead-story de-duplication check, but category
+  // publishing must not be disabled merely because the Top 5 generation failed.
+  const leadResult = await leadPromise;
+  const categoryPromise = settlePublisher(categoryNews(date));
+
+  const [categoryResult, popularResult] = await Promise.all([
+    categoryPromise,
+    popularPromise
+  ]);
+
+  const publisherResults = [leadResult, categoryResult, popularResult];
 
   const summary = publisherResults.map((result, index) => {
     const task = ['daily-news', 'category-news', 'popular-news'][index];
