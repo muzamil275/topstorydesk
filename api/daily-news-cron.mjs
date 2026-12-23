@@ -3,7 +3,8 @@ import newsletterDelivery from '../lib/newsletter-delivery.js';
 
 const { validNewsSection } = newsSectionHelpers;
 const { sendDailyBriefing } = newsletterDelivery;
-const MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+// Keep a distinct, supported third model available when either Flash endpoint is overloaded.
+const MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 const GEMINI_RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const GEMINI_REQUEST_TIMEOUT_MS = 12000;
 const GEMINI_RETRY_BASE_DELAY_MS = 1000;
