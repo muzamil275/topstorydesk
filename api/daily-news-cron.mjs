@@ -6,10 +6,10 @@ const { sendDailyBriefing } = newsletterDelivery;
 // Keep a distinct, supported third model available when either Flash endpoint is overloaded.
 const MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 const GEMINI_RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
-const GEMINI_REQUEST_TIMEOUT_MS = 12000;
+const GEMINI_REQUEST_TIMEOUT_MS = 30000;
 const GEMINI_RETRY_BASE_DELAY_MS = 1000;
-const GEMINI_RETRY_MAX_DELAY_MS = 5000;
-const GEMINI_RETRY_JITTER_MS = 250;
+const GEMINI_RETRY_MAX_DELAY_MS = 10000;
+const GEMINI_RETRY_JITTER_MS = 500;
 const FEEDS = [
   ['https://www.dawn.com/feeds/pakistan/', 'Dawn'],
   ['https://www.dawn.com/feeds/home', 'Dawn'],
@@ -312,7 +312,7 @@ export async function gemini(prompt, outputSchema = schema, options = {}) {
 
   for (let modelIndex = 0; modelIndex < MODEL_FALLBACKS.length; modelIndex += 1) {
     const model = MODEL_FALLBACKS[modelIndex];
-    const attempts = modelIndex === 0 ? 2 : 1;
+    // Give every configured model one retry; transient 503s can affect individual model routes independently.\n    const attempts = 2;
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
       model + ':generateContent';
 
@@ -784,4 +784,4 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   return res.end(JSON.stringify({ date, results: summary }));
 }
-export const config = { maxDuration: 60 };
+// The cron runs the lead edition first, then category and trend generation in parallel.\n// Allow the bounded multi-model retry sequence to finish before Vercel terminates it.\nexport const config = { maxDuration: 300 };
