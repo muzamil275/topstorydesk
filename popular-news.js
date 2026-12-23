@@ -25,7 +25,7 @@ function shiftSnapshotDate(date,days){
 function isUsableCachedSnapshot(cached,requestedWindow){
  if(!cached||cached.window!==requestedWindow||!Array.isArray(cached.stories)||cached.stories.length===0)return false;
  const snapshotDate=String(cached.date||"");
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(snapshotDate))return false;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(snapshotDate))return false;
  const rangeEnd=expectedSnapshotDate();
  if(requestedWindow==="24h")return snapshotDate===rangeEnd&&(!cached.range_end||cached.range_end===rangeEnd);
  if(requestedWindow!=="7d")return false;
