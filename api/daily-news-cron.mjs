@@ -519,9 +519,33 @@ async function publish(name, rows) {
     body: JSON.stringify({ p_secret: env('DAILY_NEWS_PUBLISH_SECRET'), p_rows: rows }),
     signal: AbortSignal.timeout(8000) });
   if (!r.ok) {
-    let code = 'unknown'; try { const e = await r.json(); code = e.code || e.message || code; } catch {}
-    console.error('[daily-news] Supabase ' + name + ' HTTP ' + r.status + ' code=' + String(code).slice(0, 100));
-    throw new Error('Supabase publish failed: ' + name + ' HTTP ' + r.status);
+    let errorCode = 'unknown';
+    let errorMessage = 'No database error message was returned.';
+    let errorDetails = '';
+    try {
+      const errorBody = await r.json();
+      errorCode = String(errorBody.code || 'unknown');
+      errorMessage = String(errorBody.message || errorMessage);
+      errorDetails = String(errorBody.details || '');
+    } catch {
+      errorMessage = 'The database returned an unreadable error response.';
+    }
+
+    const safeMessage = errorMessage.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240);
+    const safeDetails = errorDetails.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 160);
+    console.error(
+      '[daily-news] Supabase ' + name +
+      ' HTTP ' + r.status +
+      ' code=' + errorCode +
+      ' message=' + safeMessage +
+      (safeDetails ? ' details=' + safeDetails : '')
+    );
+
+    throw new Error(
+      'Supabase publish failed: ' + name +
+      ' HTTP ' + r.status +
+      ' (' + errorCode + '): ' + safeMessage
+    );
   }
   return r.json();
 }
