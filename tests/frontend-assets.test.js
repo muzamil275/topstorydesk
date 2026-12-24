@@ -384,20 +384,9 @@ test('author and data pages are connected to published-record APIs without inven
 });
 
 
-test('daily newsroom publishing uses the supported Vercel UTC cron at 7 PM Pakistan time', () => {
+test('daily newsroom is not registered as a Vercel cron', () => {
   const config = JSON.parse(read('vercel.json'));
-  const schedule = config.crons?.find(item => item.path === '/api/daily-news-cron');
-  assert.ok(schedule, 'daily news cron must be registered');
-  assert.equal(schedule.schedule, '0 14 * * *');
-  assert.equal(config.schedules, undefined);
-  const cron = read('api/daily-news-cron.mjs');
-  assert.match(cron, /GEMINI_RETRYABLE_STATUSES = new Set\(\[408, 429, 500, 502, 503, 504\]\)/);
-  assert.match(cron, /GEMINI_REQUEST_TIMEOUT_MS = 12000/);
-  assert.match(cron, /AbortSignal\.timeout\(timeoutMs\)/);
-  assert.match(cron, /const attempts = modelIndex === 0 \? 2 : 1/);
-  assert.match(cron, /attempt <= attempts/);
-  assert.match(cron, /sendDailyBriefing\(date\)/);
-  assert.match(cron, /task: 'daily-newsletter'/);
+  assert.equal(config.crons, undefined);
 });
 
 test('daily and popular news publisher RPCs use independent transaction locks', () => {
