@@ -266,11 +266,5 @@
       "source": "/story/:id",
       "destination": "/api/news?story=:id&lang=en"
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/daily-news-cron",
-      "schedule": "0 14 * * *"
-    }
   ]
 }
