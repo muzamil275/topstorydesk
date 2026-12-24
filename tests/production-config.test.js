@@ -52,15 +52,9 @@ test('API responses remain non-cacheable by shared browser and CDN caches', () =
   assert.equal(findHeader(rule, 'X-Robots-Tag')?.value, 'noindex, nofollow, noarchive');
 });
 
-test('the daily TopStoryDesk cron remains scheduled for 7 PM Pakistan time', () => {
+test('Vercel does not register a second daily news scheduler', () => {
   const configuration = readVercelConfiguration();
-
-  assert.deepEqual(configuration.crons, [
-    {
-      path: '/api/daily-news-cron',
-      schedule: '0 14 * * *'
-    }
-  ]);
+  assert.equal(configuration.crons, undefined);
 });
 
 test('the service worker is explicitly excluded from long-lived browser caching', () => {
