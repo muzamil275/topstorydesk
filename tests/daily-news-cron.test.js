@@ -11,7 +11,7 @@ test('Gemini uses supported JSON output and a retryable model fallback chain', (
   assert.match(cron, /responseSchema:\s*outputSchema/);
   assert.match(cron, /gemini-3\.8-flash/);
   assert.match(cron, /gemini-3\.5-flash-lite/);
-  assert.match(cron, /GEMINI_REQUEST_TIMEOUT_MS = 12000/);
+  assert.match(cron, /GEMINI_REQUEST_TIMEOUT_MS = 30000/);
   assert.match(cron, /AbortSignal\.timeout\(timeoutMs\)/);
   assert.match(cron, /GEMINI_RETRYABLE_STATUSES/);
   assert.match(cron, /parseGeminiRetryAfter/);
@@ -43,10 +43,12 @@ test('Most Read remains view-driven and is not written by the daily newsroom pub
   assert.doesNotMatch(cron, /publish_most_read|insert.*news_post_views/i);
 });
 
-test('category publishing waits for the lead edition to prevent cross-section duplicates', () => {
-  assert.match(cron, /const leadResults = await Promise\.allSettled\(\[dailyNews\(date\)\]\)/);
-  assert.match(cron, /leadResults\[0\]\.status === 'fulfilled'/);
-  assert.match(cron, /Category publishing withheld because the daily Top 5 edition failed/);
+test('category publishing starts only after the lead edition settles and survives lead failure', () => {
+  assert.match(cron, /const leadPromise = settlePublisher\(dailyNews\(date\)\)/);
+  assert.match(cron, /const leadResult = await leadPromise/);
+  assert.match(cron, /const categoryPromise = settlePublisher\(categoryNews\(date\)\)/);
+  assert.match(cron, /const \[categoryResult, popularResult\] = await Promise\.all\(\[/);
+  assert.doesNotMatch(cron, /Category publishing withheld because the daily Top 5 edition failed/);
 });
 
 test('category publishing uses a dedicated database function without changing the site UI', () => {
@@ -83,9 +85,9 @@ test('Gemini applies bounded exponential backoff and respects Retry-After', asyn
   assert.equal(calculateGeminiRetryDelay(1, 0, () => 0), 1000);
   assert.equal(calculateGeminiRetryDelay(2, 0, () => 0), 2000);
   assert.equal(calculateGeminiRetryDelay(3, 0, () => 0), 4000);
-  assert.equal(calculateGeminiRetryDelay(5, 0, () => 0), 5000);
+  assert.equal(calculateGeminiRetryDelay(5, 0, () => 0), 10000);
   assert.equal(calculateGeminiRetryDelay(1, 3000, () => 0), 3000);
-  assert.equal(calculateGeminiRetryDelay(1, 9000, () => 0), 5000);
+  assert.equal(calculateGeminiRetryDelay(1, 9000, () => 0), 9000);
   assert.equal(parseGeminiRetryAfter('1.5'), 1500);
   assert.equal(
     parseGeminiRetryAfter(
