@@ -25,7 +25,7 @@ test('mutable first-party assets must revalidate instead of remaining immutable 
   const configuration = readVercelConfiguration();
   const rule = findHeaderRule(
     configuration,
-    '/(styles.css|enhancements.css|app.js|config.js|manifest.webmanifest|favicon.svg)'
+    '/(styles.css|enhancements.css|app.js|config.js|seo-route.js|manifest.webmanifest|favicon.svg)'
   );
 
   assert.ok(rule, 'mutable first-party asset cache rule must exist');

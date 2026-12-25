@@ -1,6 +1,138 @@
-const CACHE_NAME='pnw-static-v108';
-const APP_SHELL=["/","/index.html","/styles.css?v=20261218-urdu-rtl","/enhancements.css","/mobile-fixes.css?v=20260914a","/premium-motion.css?v=20260919a","/workspace-fixes.css?v=20260920a","/ux-polish.css?v=20260918a","/visual-refinement.css?v=20260915a","/header-compact.css?v=20261217-css-repair","/free-editorial.css?v=20261106d","/popular-news.css?v=20261213a","/news-category-tabs.css?v=20261218-category-layout","/layout-tune.css?v=20261124c","/config.js?v=20261222-support-email","/otp-session-upgrade.js?v=20261218-account-button-direct","/app.js?v=20261220-premium-access-gate","/premium-motion.js?v=20260919a","/urdu-ui.js?v=20261218-urdu-interface","/workspace-fixes.js?v=20261222-support-email","/premium-management-v2.js?v=20261217-payment-review","/premium-mobile-fixes.js?v=20261217-premium-preview-bootstrap","/popular-news.js?v=20261223-weekly-cache-window","/news-category-tabs.js?v=20261221-category-route-init","/reader-features.js?v=20261220-most-read-record-validation","/manifest.webmanifest?v=20261124-topstorydesk","/favicon.svg?v=20261124-topstorydesk","/logo.svg?v=20261124-logo2","/header-logo.svg?v=20261124-logo3","/reader-features.css?v=20261213-reader","/date-search.js?v=20261217-date-reconnect-race","/news-images/fallback.svg"];
-const STATIC_EXT=/\.(?:css|js|svg|png|jpg|jpeg|webp|ico|webmanifest)$/i;
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',event=>{const req=event.request,url=new URL(req.url);if(req.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/')||url.pathname==='/sw.js'||['token','token_hash','access_token','refresh_token','code','confirmation_token','reset_token'].some(key=>url.searchParams.has(key)))return;if(url.pathname==='/'||url.pathname.endsWith('.html')||STATIC_EXT.test(url.pathname)){event.respondWith(caches.match(req).then(cached=>fetch(req).then(async res=>{if(res.ok){try{const cache=await caches.open(CACHE_NAME);await cache.put(req,res.clone())}catch{}return res}return cached||res}).catch(()=>cached)))}});
+const CACHE_NAME = 'pnw-static-v109';
+const APP_SHELL=[
+  "/",
+  "/index.html",
+  "/styles.css?v=20261218-urdu-rtl",
+  "/enhancements.css",
+  "/mobile-fixes.css?v=20260914a",
+  "/premium-motion.css?v=20260919a",
+  "/workspace-fixes.css?v=20260920a",
+  "/ux-polish.css?v=20260918a",
+  "/visual-refinement.css?v=20260915a",
+  "/header-compact.css?v=20261217-css-repair",
+  "/free-editorial.css?v=20261106d",
+  "/popular-news.css?v=20261213a",
+  "/news-category-tabs.css?v=20261218-category-layout",
+  "/layout-tune.css?v=20261124c",
+  "/config.js?v=20261222-support-email",
+  "/otp-session-upgrade.js?v=20261218-account-button-direct",
+  "/app.js?v=20261220-premium-access-gate",
+  "/seo-route.js?v=20261225-canonical-route",
+  "/premium-motion.js?v=20260919a",
+  "/urdu-ui.js?v=20261218-urdu-interface",
+  "/workspace-fixes.js?v=20261222-support-email",
+  "/premium-management-v2.js?v=20261217-payment-review",
+  "/premium-mobile-fixes.js?v=20261217-premium-preview-bootstrap",
+  "/popular-news.js?v=20261223-weekly-cache-window",
+  "/news-category-tabs.js?v=20261221-category-route-init",
+  "/reader-features.js?v=20261220-most-read-record-validation",
+  "/manifest.webmanifest?v=20261124-topstorydesk",
+  "/favicon.svg?v=20261124-topstorydesk",
+  "/logo.svg?v=20261124-logo2",
+  "/header-logo.svg?v=20261124-logo3",
+  "/reader-features.css?v=20261213-reader",
+  "/date-search.js?v=20261217-date-reconnect-race",
+  "/news-images/fallback.svg"
+];
+
+const STATIC_EXT = /\.(?:css|js|svg|png|jpg|jpeg|webp|ico|webmanifest)$/i;
+
+const SENSITIVE_QUERY_PARAMETERS = [
+  'token',
+  'token_hash',
+  'access_token',
+  'refresh_token',
+  'code',
+  'confirmation_token',
+  'reset_token'
+];
+
+function isSensitiveRequest(url) {
+  return SENSITIVE_QUERY_PARAMETERS.some(parameter =>
+    url.searchParams.has(parameter)
+  );
+}
+
+function shouldHandleRequest(request, url) {
+  if (request.method !== 'GET') {
+    return false;
+  }
+
+  if (url.origin !== self.location.origin) {
+    return false;
+  }
+
+  if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') {
+    return false;
+  }
+
+  if (isSensitiveRequest(url)) {
+    return false;
+  }
+
+  return url.pathname === '/' ||
+    url.pathname.endsWith('.html') ||
+    STATIC_EXT.test(url.pathname);
+}
+
+async function fetchWithCacheFallback(request) {
+  const cachedResponse = await caches.match(request);
+
+  try {
+    const networkResponse = await fetch(request);
+
+    if (networkResponse.ok) {
+      try {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, networkResponse.clone());
+      } catch {
+        // Keep the successful network response usable if cache storage is unavailable.
+      }
+
+      return networkResponse;
+    }
+
+    return cachedResponse || networkResponse;
+  } catch (error) {
+    if (cachedResponse) {
+      return cachedResponse;
+    }
+
+    throw error;
+  }
+}
+
+function handleInstallEvent(event) {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
+  );
+}
+
+function handleActivateEvent(event) {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys
+          .filter(key => key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+}
+
+function handleFetchEvent(event) {
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (!shouldHandleRequest(request, url)) {
+    return;
+  }
+
+  event.respondWith(fetchWithCacheFallback(request));
+}
+
+self.addEventListener('install', handleInstallEvent);
+self.addEventListener('activate', handleActivateEvent);
+self.addEventListener('fetch', handleFetchEvent);

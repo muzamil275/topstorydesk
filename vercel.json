@@ -138,7 +138,7 @@
       ]
     },
     {
-      "source": "/(styles.css|enhancements.css|app.js|config.js|manifest.webmanifest|favicon.svg)",
+      "source": "/(styles.css|enhancements.css|app.js|config.js|seo-route.js|manifest.webmanifest|favicon.svg)",
       "headers": [
         {
           "key": "Cache-Control",

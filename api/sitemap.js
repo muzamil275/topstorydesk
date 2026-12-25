@@ -8,13 +8,44 @@ const STATIC_PATHS = ['/about'];
 function xml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
 }
+
+function isValidSitemapDate(value) {
+  const date = String(value || '').slice(0, 10);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+
+  const parsed = new Date(date + 'T00:00:00.000Z');
+
+  return Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date;
+}
+
+function sitemapLastModified(post) {
+  const updatedDate = String(post.updated_at || '').slice(0, 10);
+  const publishedDate = String(post.published_on || '').slice(0, 10);
+
+  const lastModifiedDate = isValidSitemapDate(updatedDate)
+    ? updatedDate
+    : isValidSitemapDate(publishedDate)
+      ? publishedDate
+      : '';
+
+  if (!lastModifiedDate) {
+    return '';
+  }
+
+  return '<lastmod>' + xml(lastModifiedDate) + '</lastmod>';
+}
+
 function storyUrl(id, language) {
   return SITE + (language === 'ur' ? '/ur/story/' : '/story/') + encodeURIComponent(String(id));
 }
 async function publishedStories() {
   const all = [];
   for (let offset = 0; offset < 50000; offset += PAGE_SIZE) {
-    const query = 'news_archive?select=id,published_on&order=published_on.desc,id.desc&limit=' + PAGE_SIZE + '&offset=' + offset;
+    const query = 'news_archive?select=id,published_on,updated_at&order=published_on.desc,id.desc&limit=' + PAGE_SIZE + '&offset=' + offset;
     const response = await supabaseFetch(query);
     const rows = await dbJson(response);
     if (!response.ok || !Array.isArray(rows)) throw new Error('Published news could not be loaded.');
@@ -65,7 +96,7 @@ function generalXml(stories, authors = []) {
   }
   for (const post of stories) {
     const en = storyUrl(post.id, 'en'), ur = storyUrl(post.id, 'ur');
-    const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(String(post.published_on || '')) ? '<lastmod>' + xml(post.published_on) + '</lastmod>' : '';
+    const lastmod = sitemapLastModified(post);
     entries.push('<url><loc>' + xml(en) + '</loc>' + lastmod +
       '<xhtml:link rel="alternate" hreflang="en-PK" href="' + xml(en) + '"/>' +
       '<xhtml:link rel="alternate" hreflang="ur-PK" href="' + xml(ur) + '"/>' +

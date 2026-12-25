@@ -199,13 +199,27 @@ function storyStatusPage(language, statusCode, title, message) {
   const pageMessage = storyEscape(message);
   return '<!doctype html><html lang="' + (rtl ? 'ur-PK' : 'en-PK') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>' + pageTitle + ' | TopStoryDesk</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f7f7f5;color:#171717;font:17px/1.7 Arial,sans-serif}.panel{max-width:620px;text-align:center}.panel form{display:flex;gap:8px;margin:20px 0}.panel input{flex:1;min-width:0;padding:12px;border:1px solid #cfc8bc;border-radius:8px}.panel a,.panel button{color:#81570c}.panel button{padding:12px 18px;border:0;border-radius:8px;cursor:pointer}</style></head><body><main class="panel"><p>TOPSTORYDESK · ' + statusCode + '</p><h1>' + pageTitle + '</h1><p>' + pageMessage + '</p><form action="' + search + '" method="get"><input name="q" type="search" placeholder="' + (rtl ? 'خبریں تلاش کریں' : 'Search news') + '" aria-label="' + (rtl ? 'خبریں تلاش کریں' : 'Search news') + '"><button type="submit">' + (rtl ? 'تلاش' : 'Search') + '</button></form><p><a href="' + home + '">' + (rtl ? 'ہوم پیج پر واپس جائیں' : 'Return to homepage') + '</a></p></main></body></html>';
 }
+
+function sendStoryStatusResponse(res, language, statusCode, title, message) {
+  res.statusCode = statusCode;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, follow');
+
+  return res.end(storyStatusPage(language, statusCode, title, message));
+}
+
 async function serveStory(req, res) {
   const lang = req.query?.lang === 'ur' ? 'ur' : 'en';
   const id = String(req.query?.story || '');
   if (!/^[0-9]{1,19}$/.test(id) || BigInt(id) < 1n || BigInt(id) > 9223372036854775807n) {
-    res.statusCode = 404;
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.end(storyStatusPage(lang, 404, lang === 'ur' ? 'خبر نہیں ملی' : 'Story not found', lang === 'ur' ? 'یہ خبر دستیاب نہیں۔' : 'This story is no longer available.'));
+    return sendStoryStatusResponse(
+      res,
+      lang,
+      404,
+      lang === 'ur' ? 'خبر نہیں ملی' : 'Story not found',
+      lang === 'ur' ? 'یہ خبر دستیاب نہیں۔' : 'This story is no longer available.'
+    );
   }
   try {
     const storyQuery = 'news_posts?id=eq.' + encodeURIComponent(id) + '&is_published=eq.true&select=id,category,section,title_en,title_ur,excerpt_en,excerpt_ur,image_url,source_name,source_url,published_on,daily_rank,created_at,updated_at,author_id&limit=1';
@@ -215,9 +229,25 @@ async function serveStory(req, res) {
       response = await supabaseFetch(storyQuery.replace(',author_id', ''));
       rows = await dbJson(response);
     }
-    if (!response.ok || !Array.isArray(rows)) { res.statusCode = 503; res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.end(storyStatusPage(lang, 503, lang === 'ur' ? 'خبر عارضی طور پر دستیاب نہیں' : 'News temporarily unavailable', lang === 'ur' ? 'براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔' : 'Please try again in a little while.')); }
+    if (!response.ok || !Array.isArray(rows)) {
+      return sendStoryStatusResponse(
+        res,
+        lang,
+        503,
+        lang === 'ur' ? 'خبر عارضی طور پر دستیاب نہیں' : 'News temporarily unavailable',
+        lang === 'ur' ? 'براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔' : 'Please try again in a little while.'
+      );
+    }
     const post = rows[0] || null;
-    if (!post) { res.statusCode = 404; res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.end(storyStatusPage(lang, 404, lang === 'ur' ? 'خبر نہیں ملی' : 'Story not found', lang === 'ur' ? 'یہ خبر دستیاب نہیں۔' : 'This story is no longer available.')); }
+    if (!post) {
+      return sendStoryStatusResponse(
+        res,
+        lang,
+        404,
+        lang === 'ur' ? 'خبر نہیں ملی' : 'Story not found',
+        lang === 'ur' ? 'یہ خبر دستیاب نہیں۔' : 'This story is no longer available.'
+      );
+    }
     const title = String((lang === 'ur' ? post.title_ur : post.title_en) || post.title_en || 'TopStoryDesk News');
     const description = String((lang === 'ur' ? post.excerpt_ur : post.excerpt_en) || post.excerpt_en || title);
     let author = null;
@@ -287,9 +317,13 @@ async function serveStory(req, res) {
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
     return res.end(html);
   } catch {
-    res.statusCode = 503;
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.end(storyStatusPage(lang, 503, lang === 'ur' ? 'خبر عارضی طور پر دستیاب نہیں' : 'News temporarily unavailable', lang === 'ur' ? 'براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔' : 'Please try again in a little while.'));
+    return sendStoryStatusResponse(
+      res,
+      lang,
+      503,
+      lang === 'ur' ? 'خبر عارضی طور پر دستیاب نہیں' : 'News temporarily unavailable',
+      lang === 'ur' ? 'براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔' : 'Please try again in a little while.'
+    );
   }
 }
 
