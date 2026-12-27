@@ -771,16 +771,22 @@ async function prepareGroundedStories(output, maxAgeHours, limit) {
   const groundingUrls = groundingSourceUrls(output?.__groundingMetadata);
   if (!groundingUrls.size) throw new Error('Gemini Search returned no source URLs.');
   const unique = new Set();
-  const prepared = [];
-  for (const story of stories) {
-    const index = Number(story.candidate_index);
-    if (!Number.isInteger(index) || index < 0 || unique.has(index)) continue;
+  const distinctStories = stories.filter(story => {
+    const index = Number(story?.candidate_index);
+    if (!Number.isInteger(index) || index < 0 || unique.has(index)) return false;
     unique.add(index);
-    const verified = await verifyGroundedStory(story, groundingUrls, maxAgeHours);
-    if (verified) prepared.push(verified);
-    if (prepared.length >= limit) break;
+    return true;
+  }).slice(0, limit);
+  const prepared = [];
+  const concurrency = 5;
+  for (let start = 0; start < distinctStories.length; start += concurrency) {
+    const batch = distinctStories.slice(start, start + concurrency);
+    const results = await Promise.all(batch.map(story =>
+      verifyGroundedStory(story, groundingUrls, maxAgeHours)
+    ));
+    prepared.push(...results.filter(Boolean));
   }
-  return prepared;
+  return prepared.slice(0, limit);
 }
 function rankByEditorialPriority(stories) {
   return [...stories].sort((a, b) =>
@@ -877,15 +883,19 @@ async function categoryNews(date) {
     '6. Sports: cricket and all other sports, using reliable sports publishers and official bodies.',
     '7. Explainers: genuinely explanatory reporting that clarifies a current issue with evidence and context.',
     '8. Factcheck: only published fact-check investigations with a clearly attributed claim and accurately represented verdict.',
-    'Return up to 21 total stories, maximum five per section. Include at least one qualifying story for each section when credible fresh reporting exists. If a section has no qualifying story, return none for that section; do not force or fabricate.',
+    'Return 8 to 20 total stories, maximum five per section. Include at least one qualifying story for each section when credible fresh reporting exists. If a section has no qualifying story, return none for that section; do not force or fabricate.',
     'No story may be duplicated across sections or duplicated from the five Latest News leads. Each story needs two independent credible sources on different domains.',
-    'Rank stories by public relevance and quality, but balance section coverage. Use candidate_index values 0 through 20, unique.',
+    'Rank stories by public relevance and quality, but balance section coverage. Use candidate_index values 0 through 19, unique.',
     'For each story, include accurate bilingual titles and excerpts, direct article URL, second verification URL, publication timestamp, update timestamp, priority_score, image_subject_person and image_subject_event.',
     'Only current stories from the last 72 hours are eligible unless materially updated in the last 24 hours.'
   ].join('\n');
-  const output = await gemini(prompt, makeGroundedNewsSchema(0, 21), { googleSearch: true });
-  const verified = await prepareGroundedStories(output, 72, 21);
-  const selected = balanceCategoryStories(verified, 21);
+  const output = await gemini(prompt, makeGroundedNewsSchema(8, 20), { googleSearch: true });
+  const verified = await prepareGroundedStories(output, 72, 20);
+  const selected = balanceCategoryStories(verified, 20);
+  const representedSections = new Set(selected.map(story => story.section));
+  if (selected.length < 8 || representedSections.size !== 8) {
+    throw new Error('Category publishing requires at least one verified story for each of the eight sections; no incomplete batch was published.');
+  }
   const rows = selected.map((story, index) => ({
     section: story.section,
     category: story.category.trim().slice(0, 80),
