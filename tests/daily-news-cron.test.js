@@ -252,7 +252,7 @@ test('Urdu news publishing rejects Devanagari characters in titles and excerpts'
 
   assert.equal(
     cron.split('validateUrduScript(').length - 1,
-    4,
-    'daily, category and Google Trends publishers must all validate Urdu script'
+    5,
+    'daily, category, search-interest, and grounded-story validation must reject Devanagari'
   );
 });
