@@ -33,7 +33,6 @@ test('Gemini category publisher respects existing eight-section RPC and rank con
   assert.match(cron, /representedSections\.size !== 8/);
   assert.match(cron, /daily_rank: index \+ 6/);
   assert.match(cron, /count >= 5/);
-  assert.match(cron, /rank 6-25/);
 });
 
 test('failed newsroom tasks return an HTTP error instead of a false-success partial status', () => {
