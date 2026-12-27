@@ -173,7 +173,7 @@ async function isReachableImage(url) {
     return false;
   }
 }
-async function commonsImage(query) {
+async function commonsImage(query, requireStock = false) {
   const text = String(query || '').trim();
   if (text.length < 3) return null;
   const params = new URLSearchParams({
@@ -205,10 +205,15 @@ async function commonsImage(query) {
     for (const entry of ranked) {
       if (entry.score < 1) continue;
       const info = entry.page?.imageinfo?.[0];
+      const title = String(entry.page.title || '');
+      const metadata = info?.extmetadata || {};
+      const description = String(metadata.ImageDescription?.value || metadata.ObjectName?.value || '')
+        .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (requireStock && !/stock|file photo|press photo|illustrative/i.test(title + ' ' + description)) continue;
       const url = https(info?.thumburl || info?.url);
       if (!url || !await isReachableImage(url)) continue;
-      const license = String(info?.extmetadata?.LicenseShortName?.value || '').replace(/<[^>]+>/g, '').trim();
-      return { url, title: String(entry.page.title || ''), license };
+      const license = String(metadata.LicenseShortName?.value || '').replace(/<[^>]+>/g, '').trim();
+      return { url, title, license };
     }
   } catch {}
   return null;
@@ -228,7 +233,7 @@ async function resolveNewsImage(story, articleImage) {
     if (image) return { ...image, kind: 'event', subject: event };
   }
   const stockQuery = 'stock photograph ' + String(story.category || 'news') + ' ' + event;
-  const stock = await commonsImage(stockQuery);
+  const stock = await commonsImage(stockQuery, true);
   if (stock) return { ...stock, kind: 'stock', subject: event };
   return null;
 }
@@ -786,7 +791,16 @@ async function prepareGroundedStories(output, maxAgeHours, limit) {
     ));
     prepared.push(...results.filter(Boolean));
   }
-  return prepared.slice(0, limit);
+  const seenUrls = new Set();
+  const seenHeadlines = new Set();
+  return prepared.filter(story => {
+    const urlKey = normalizedSourceUrl(story.source_url);
+    const headlineKey = String(story.title_en || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!urlKey || !headlineKey || seenUrls.has(urlKey) || seenHeadlines.has(headlineKey)) return false;
+    seenUrls.add(urlKey);
+    seenHeadlines.add(headlineKey);
+    return true;
+  }).slice(0, limit);
 }
 function rankByEditorialPriority(stories) {
   return [...stories].sort((a, b) =>
