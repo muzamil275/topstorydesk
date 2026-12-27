@@ -37,13 +37,13 @@ function isUsableCachedSnapshot(cached,requestedWindow){
 }
 function applyLabels() {
  const ur = state.lang === "ur";
- root.querySelector(".popular-news-kicker").textContent = ur ? "گوگل پر تلاش کے رجحانات" : "SEARCH TRENDS";
+ root.querySelector(".popular-news-kicker").textContent = ur ? "تلاش کے مقبول رجحانات" : "SEARCH INTEREST";
  root.querySelector("#popularNewsHeading").textContent = ur ? "مقبول ترین خبریں" : "Most Popular News";
  root.querySelector(".popular-news-subtitle").textContent = ur ? "پاکستان اور بھارت کے گزشتہ روز محفوظ کیے گئے گوگل ٹرینڈز۔" : "The previous day's saved Google Trends snapshot for Pakistan and India.";
- root.querySelector(".popular-news-source-note").textContent = ur ? "گوگل ٹرینڈز + معتبر خبروں سے تصدیق" : "Google Trends + newsroom verification";
+ root.querySelector(".popular-news-source-note").textContent = ur ? "تلاش کے رجحانات + معتبر خبروں سے تصدیق" : "Search interest + newsroom verification";
  buttons[0].textContent = ur ? "گزشتہ روز" : "Yesterday";
  buttons[1].textContent = ur ? "گزشتہ 7 دن" : "Last 7 Days";
- root.querySelector(".popular-news-foot span").textContent = ur ? "گوگل پر تلاش کے رجحانات کو معتبر نیوز پبلشرز سے جانچا جاتا ہے۔" : "Google Search trend signals, checked against trusted news publishers.";
+ root.querySelector(".popular-news-foot span").textContent = ur ? "تلاش میں نمایاں موضوعات کو معتبر نیوز پبلشرز سے جانچا جاتا ہے۔" : "Search-interest topics, checked against trusted news publishers.";
  root.querySelector(".popular-news-foot a").textContent = ur ? "گوگل ٹرینڈز دیکھیں ↗" : "Explore Google Trends ↗";
  buttons.forEach(button=>{const active=button.dataset.popularWindow===state.window;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
 }
