@@ -28,10 +28,12 @@ test('each newsroom feed has its own publisher function and database RPC', () =>
   assert.match(cron, /publish\('publish_popular_news', rows\)/);
 });
 
-test('category publisher is limited to ranks 6 through 25 and all eight sections', () => {
-  assert.match(cron, /selectMany\(await gemini\(prompt, makeStorySchema\(8, 20\)\), candidates, 8, 20, 6\)/);
-  assert.match(cron, /sections\.size !== 8/);
-  assert.match(cron, /daily_rank: story\.daily_rank/);
+test('Gemini category publisher respects existing eight-section RPC and rank constraints', () => {
+  assert.match(cron, /makeGroundedNewsSchema\(8, 20\)/);
+  assert.match(cron, /representedSections\.size !== 8/);
+  assert.match(cron, /daily_rank: index \+ 6/);
+  assert.match(cron, /count >= 5/);
+  assert.match(cron, /rank 6-25/);
 });
 
 test('failed newsroom tasks return an HTTP error instead of a false-success partial status', () => {
@@ -62,11 +64,13 @@ test('category publishing uses a dedicated database function without changing th
   assert.match(migration, /Category stories must not duplicate a lead story/);
 });
 
-test('Google Trends publishes up to five verified cards per country and supports empty feeds', () => {
-  assert.match(cron, /slice\(0,5\)/);
-  assert.match(cron, /selectTrendStories/);
-  assert.match(cron, /publish\('publish_popular_news', \[\]\)/);
-  assert.match(cron, /makeStorySchema\(candidates\.length, candidates\.length\)/);
+test('Gemini Search replaces RSS for current search-interest topics without inventing traffic metrics', () => {
+  assert.match(cron, /google_search:\s*\{\}/);
+  assert.match(cron, /makeGroundedNewsSchema\(0, 10, true\)/);
+  assert.match(cron, /approx_traffic: null/);
+  assert.match(cron, /publish\('publish_popular_news', rows\)/);
+  assert.doesNotMatch(cron, /trends\.google\.com\/trending\/rss/);
+  assert.doesNotMatch(cron, /parseRssItems|parseTrendItems|CATEGORY_FEEDS|const FEEDS/);
   const migration = fs.readFileSync(
     path.join(__dirname, '..', 'database', 'migrations', '20261222160613_allow_variable_country_specific_daily_google_trends_20261222.sql'),
     'utf8'
@@ -74,7 +78,6 @@ test('Google Trends publishes up to five verified cards per country and supports
   assert.match(migration, /At most ten daily trend stories are allowed/);
   assert.match(migration, /Each country can have at most five trends/);
   assert.match(migration, /country-specific ranks must be unique/);
-  assert.doesNotMatch(migration, /jsonb_array_length\(p_rows\) <> 5/);
 });
 
  
@@ -151,6 +154,35 @@ test('Gemini retries transient overload and then uses its configured fallback mo
     assert.match(calls[1], /gemini-3\.8-flash:generateContent$/);
     assert.match(calls[2], /gemini-3\.5-flash-lite:generateContent$/);
     assert.deepEqual(delays, [1000, 2000]);
+  } finally {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  }
+});
+
+test('Gemini Search requests include the Google Search tool and require grounding metadata', async () => {
+  const { gemini } = await import('../api/daily-news-cron.mjs');
+  const previousKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test-gemini-key';
+  let requestBody = null;
+  try {
+    const result = await gemini('current news research', undefined, {
+      googleSearch: true,
+      fetchImpl: async (_url, options) => {
+        requestBody = JSON.parse(options.body);
+        return new Response(JSON.stringify({
+          candidates: [{
+            content: { parts: [{ text: '{"stories":[]}' }] },
+            groundingMetadata: {
+              groundingChunks: [{ web: { uri: 'https://www.dawn.com/news/example' } }]
+            }
+          }]
+        }), { status: 200 });
+      },
+      timeoutMs: 1000
+    });
+    assert.deepEqual(requestBody.tools, [{ google_search: {} }]);
+    assert.equal(result.__groundingMetadata.groundingChunks.length, 1);
   } finally {
     if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = previousKey;
