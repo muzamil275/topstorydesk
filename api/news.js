@@ -93,12 +93,69 @@ function aggregatePopularNews(rows) {
     .sort((a, b) => b.trend_count - a.trend_count || b.rank_score - a.rank_score || b.traffic_score - a.traffic_score)
     .slice(0, 5);
 }
+async function fetchPopularArchiveRows(start, end) {
+  const fields = 'trend_date,country,google_query,approx_traffic,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,image_url,daily_rank,created_at,updated_at';
+  const pageSize = 1000;
+  const collected = [];
+  let offset = 0;
+  for (let page = 0; page < 100; page += 1) {
+    const query = 'popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) +
+      '&trend_date=lte.' + encodeURIComponent(end) + '&select=' + fields +
+      '&order=trend_date.desc,country.asc,daily_rank.asc,updated_at.desc&limit=' + pageSize + '&offset=' + offset;
+    const response = await supabaseFetch(query);
+    const rows = await dbJson(response);
+    if (!response.ok || !Array.isArray(rows)) return { ok: false, rows: [] };
+    collected.push(...rows);
+    if (rows.length < pageSize) return { ok: true, rows: collected };
+    offset += pageSize;
+  }
+  return { ok: false, rows: [] };
+}
+
 async function servePopularNews(req, res) {
   const window = String(req.query?.window || '24h');
-  if (!['24h', '7d'].includes(window)) return json(res, { error: 'Use window=24h or window=7d.' }, 400);
+  if (!['24h', '7d', 'archive'].includes(window)) return json(res, { error: 'Use window=archive, window=24h or window=7d.' }, 400);
   try {
     const today = karachiDate();
     const yesterday = popularShiftDate(today, -1);
+
+    if (window === 'archive') {
+      const requestedPageValue = String(req.query?.page || '1').trim();
+      if (!/^[1-9]\d*$/.test(requestedPageValue) || Number(requestedPageValue) > 10000) {
+        return json(res, { error: 'Page must be a positive integer no greater than 10000.' }, 400);
+      }
+      const archiveStart = '2026-09-03';
+      const fetched = await fetchPopularArchiveRows(archiveStart, yesterday);
+      if (!fetched.ok) return json(res, { error: 'Popular news archive is temporarily unavailable.' }, 503);
+      const records = dedupeTrendSnapshot(fetched.rows);
+      const pageSize = 10;
+      const totalStories = records.length;
+      const totalPages = Math.max(1, Math.ceil(totalStories / pageSize));
+      const page = Math.min(Number(requestedPageValue), totalPages);
+      const stories = records.slice((page - 1) * pageSize, page * pageSize)
+        .map(row => ({ ...row, countries: [row.country], trend_count: 1 }));
+      const savedDates = new Set(records.map(row => String(row.trend_date)));
+      const missingDates = [];
+      for (let date = archiveStart; date <= yesterday; date = popularShiftDate(date, 1)) {
+        if (!savedDates.has(date)) missingDates.push(date);
+      }
+      const timestamp = records.reduce((max, row) =>
+        Math.max(max, Date.parse(row.updated_at || row.created_at || '') || 0), 0);
+      return json(res, {
+        window: 'archive',
+        stories,
+        date: records[0]?.trend_date || null,
+        updated_at: timestamp ? new Date(timestamp).toISOString() : null,
+        range_start: archiveStart,
+        range_end: yesterday,
+        page,
+        page_size: pageSize,
+        total_stories: totalStories,
+        total_pages: totalPages,
+        missing_dates: missingDates
+      });
+    }
+
     const start = popularShiftDate(yesterday, -6);
     const response = await supabaseFetch('popular_news?is_published=eq.true&trend_date=gte.' + encodeURIComponent(start) + '&trend_date=lte.' + encodeURIComponent(yesterday) +
       '&select=trend_date,country,google_query,approx_traffic,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,image_url,daily_rank,created_at,updated_at&order=trend_date.desc,daily_rank.asc&limit=100');
