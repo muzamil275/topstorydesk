@@ -15,3 +15,5 @@
 
 /* Image visibility fix: show the complete source image without cropping. */
 .popular-news-card-image img{display:block;width:100%;height:100%;object-fit:contain;object-position:center center;background:#0a1020}
+
+.popular-news-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0 2px;color:#c2c9d8;font-size:.78rem}.popular-news-pagination[hidden]{display:none}.popular-news-pagination button{min-height:36px;padding:8px 14px;border:1px solid rgba(203,213,225,.22);border-radius:999px;background:rgba(255,255,255,.07);color:#f8fafc;font:inherit;font-weight:700;cursor:pointer}.popular-news-pagination button:hover:not(:disabled){background:rgba(118,84,216,.38);border-color:rgba(196,181,253,.55)}.popular-news-pagination button:disabled{opacity:.38;cursor:not-allowed}.popular-news-pagination span{font-variant-numeric:tabular-nums;text-align:center}@media(max-width:420px){.popular-news-pagination{gap:7px;flex-wrap:wrap}.popular-news-pagination button{padding:7px 10px;font-size:.72rem}.popular-news-pagination span{font-size:.7rem}}
