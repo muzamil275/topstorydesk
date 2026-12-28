@@ -12,6 +12,7 @@ const categoryLabel=(value,ur)=>ur?(categoryUrdu[value]||({"Punjab & Industry":"
 const countryLabel=(value,ur)=>ur?({"Pakistan":"پاکستان","India":"بھارت"}[value]||value||""):(value||"");
 const sourceLabel=(value,ur)=>ur?({"Dawn":"ڈان","The News":"دی نیوز","Reuters":"رائٹرز","Associated Press":"ایسوسی ایٹڈ پریس","Dunya News":"دنیا نیوز","HEC":"اعلیٰ تعلیمی کمیشن","GSMArena":"جی ایس ایم ایرینا","CareerIndia":"کیرئیر انڈیا","Investing.com India":"انویسٹنگ ڈاٹ کام بھارت","Google Trends":"گوگل کے مقبول تلاش کے رجحانات"}[value]||value||""):(value||"");
 const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return''}};
+function expectedArchiveEndDate(){return shiftSnapshotDate(expectedSnapshotDate(),1)}
 function expectedSnapshotDate(){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
@@ -28,7 +29,7 @@ function isUsableCachedSnapshot(cached,requestedWindow){
  if(!cached||cached.window!==requestedWindow||!Array.isArray(cached.stories)||cached.stories.length===0)return false;
  const snapshotDate=String(cached.date||"");
  if(requestedWindow==="archive"){
-  const rangeEnd=expectedSnapshotDate();
+  const rangeEnd=expectedArchiveEndDate();
   return cached.range_start===ARCHIVE_START&&cached.range_end===rangeEnd&&Number(cached.page)>=1&&Number(cached.total_pages)>=1;
  }
  if(!/^\d{4}-\d{2}-\d{2}$/.test(snapshotDate))return false;
@@ -45,7 +46,7 @@ function applyLabels() {
  const ur = state.lang === "ur";
  root.querySelector(".popular-news-kicker").textContent = ur ? "تلاش کے مقبول رجحانات" : "SEARCH INTEREST";
  root.querySelector("#popularNewsHeading").textContent = ur ? "مقبول ترین خبریں" : "Most Popular News";
- root.querySelector(".popular-news-subtitle").textContent = ur ? "3 ستمبر سے گزشتہ روز تک پاکستان اور بھارت کے تمام محفوظ شدہ تلاش کے رجحانات۔" : "All saved Pakistan and India search-interest snapshots from 3 September through yesterday.";
+ root.querySelector(".popular-news-subtitle").textContent = ur ? "3 ستمبر سے آج تک پاکستان اور بھارت کے تمام محفوظ شدہ تلاش کے رجحانات۔" : "All saved Pakistan and India search-interest snapshots from 3 September through today.";
  root.querySelector(".popular-news-source-note").textContent = ur ? "تلاش کے رجحانات + معتبر خبروں سے تصدیق" : "Search interest + newsroom verification";
  buttons[0].textContent = ur ? "گزشتہ روز اور اس سے پہلے" : "Yesterday + Earlier";
  buttons[1].textContent = ur ? "گزشتہ 7 دن" : "Last 7 Days";
