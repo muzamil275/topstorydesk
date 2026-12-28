@@ -16,6 +16,19 @@
     );
   }
 
+  function hasTextAncestor(element) {
+    let ancestor = element.parentElement;
+
+    while (ancestor && ancestor !== document.body) {
+      if (hasDirectText(ancestor)) {
+        return true;
+      }
+      ancestor = ancestor.parentElement;
+    }
+
+    return false;
+  }
+
   function rememberAndAdjust(element, cssValue) {
     if (adjustedElements.has(element)) {
       return;
@@ -72,10 +85,15 @@
         ? Number.parseFloat(getComputedStyle(element.parentElement).fontSize)
         : rootSize;
 
-      if (Number.isFinite(ownSize) && Number.isFinite(parentSize) &&
-          Math.abs(ownSize - parentSize) > 0.5) {
-        const offset = ownSize - parentSize;
-        candidates.push({ element, offset });
+      if (!Number.isFinite(ownSize) || !Number.isFinite(parentSize)) {
+        return;
+      }
+
+      const offset = ownSize - parentSize;
+      const hasAncestor = hasTextAncestor(element);
+
+      if (!hasAncestor || Math.abs(offset) > 0.5) {
+        candidates.push({ element, offset, hasAncestor });
       }
     });
 
@@ -83,7 +101,12 @@
 
     const candidateElements = new Set(candidates.map(({ element }) => element));
 
-    candidates.forEach(({ element, offset }) => {
+    candidates.forEach(({ element, offset, hasAncestor }) => {
+      if (hasAncestor && Math.abs(offset) <= 0.5) {
+        rememberAndAdjust(element, '1em');
+        return;
+      }
+
       const parent = element.parentElement;
       const grandparent = parent && parent.parentElement;
       const parentSize = parent
