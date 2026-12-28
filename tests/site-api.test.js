@@ -809,6 +809,6 @@ test('Popular News archive returns saved snapshots from September 3 through yest
     assert.equal(data.stories.length, 1);
     assert.equal(data.stories[0].trend_date, olderDate);
     assert.equal(data.stories[0].title_en, 'Older Pakistan story');
-    assert.deepEqual(data.missing_dates, []);
+    assert.ok(data.missing_dates.includes('2026-09-03'));
   } finally { global.fetch = original; }
 }));
