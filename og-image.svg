@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">TopStoryDesk - Pakistan News</title>
+<desc id="desc">Top five Pakistan news headlines in English and Urdu, with links to original reporting.</desc>
+<defs>
+  <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#071426"/>
+    <stop offset="1" stop-color="#173b60"/>
+  </linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffe08a"/>
+    <stop offset=".55" stop-color="#ffb52e"/>
+    <stop offset="1" stop-color="#d96a21"/>
+  </linearGradient>
+  <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#83d5ff"/>
+    <stop offset="1" stop-color="#2467d8"/>
+  </linearGradient>
+  <radialGradient id="glow">
+    <stop offset="0" stop-color="#2c6794" stop-opacity=".42"/>
+    <stop offset="1" stop-color="#2c6794" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<rect width="1200" height="630" fill="url(#background)"/>
+<circle cx="1040" cy="60" r="360" fill="url(#glow)"/>
+<circle cx="1060" cy="60" r="250" fill="none" stroke="#83d5ff" stroke-opacity=".12" stroke-width="3"/>
+<circle cx="1060" cy="60" r="190" fill="none" stroke="#ffb52e" stroke-opacity=".16" stroke-width="3"/>
+<path d="M0 520H1200" stroke="#83d5ff" stroke-opacity=".13" stroke-width="2"/>
+<g transform="translate(115 175)">
+  <circle cx="125" cy="125" r="104" fill="#071426" stroke="url(#gold)" stroke-width="8"/>
+  <ellipse cx="125" cy="125" rx="54" ry="104" fill="none" stroke="#83d5ff" stroke-opacity=".85" stroke-width="4"/>
+  <path d="M23 125H227M37 77H213M37 173H213" fill="none" stroke="#83d5ff" stroke-opacity=".5" stroke-width="4"/>
+  <path d="M42 58C75 92 99 106 125 106S175 92 208 58" fill="none" stroke="url(#gold)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M42 192C75 158 99 144 125 144S175 158 208 192" fill="none" stroke="url(#blue)" stroke-width="13" stroke-linecap="round"/>
+</g>
+<g font-family="Arial,Helvetica,sans-serif">
+  <text x="390" y="245" fill="#f8fafc" font-size="82" font-weight="700" letter-spacing="-2">TopStoryDesk</text>
+  <rect x="394" y="280" width="650" height="8" rx="4" fill="url(#gold)"/>
+  <text x="395" y="360" fill="#ffbf54" font-size="34" font-weight="700" letter-spacing="5">PAKISTAN NEWS</text>
+  <text x="395" y="425" fill="#d6e8f7" font-size="38" font-weight="600">English  |  اردو</text>
+  <text x="395" y="485" fill="#c4d3e2" font-size="25">Top headlines. Clear context. Original sources.</text>
+  <rect x="395" y="525" width="330" height="58" rx="29" fill="url(#gold)"/>
+  <text x="430" y="563" fill="#071426" font-size="24" font-weight="700">topstorydesk.tech</text>
+</g>
+</svg>
