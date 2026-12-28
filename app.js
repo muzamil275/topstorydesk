@@ -60,9 +60,11 @@
     render();
   }
   function requestReadingMode(mode){
+    if(mode!=='premium')pendingModeRequest=null;
     if(mode==='premium'&&S.token&&!S.accessReady){
-      if(accountRefreshInFlight)return toast('Checking your account access. Please try again shortly.');
-      return refresh().then(()=>S.accessReady?requestReadingMode(mode):toast('Premium access could not be verified. Please retry.','error'));
+      pendingModeRequest='premium';
+      if(accountRefreshInFlight)return;
+      return refresh();
     }
     const hasPremiumAccess=!!(S.user&&(S.user.isOwner||S.sub?.active));
     if(mode==='premium'&&!hasPremiumAccess)return subscribe();
@@ -117,6 +119,18 @@
   async function submitPayment(e){e.preventDefault();const f=new FormData(e.currentTarget),file=f.get('proof');if(!(file instanceof File)||file.size>5242880)return toast('Proof must be JPG, PNG or PDF under 5 MB.','error');try{const d=await api('/payments',{method:'POST',body:f});closeModal();toast(d.message,'success');refresh()}catch(x){toast(x.message,'error')}}
   let accountRefreshInFlight = false;
   let accountRefreshQueued = false;
+  let pendingModeRequest = null;
+  function flushPendingModeRequest(){
+    if(!pendingModeRequest||!S.accessReady)return;
+    const requestedMode=pendingModeRequest;
+    pendingModeRequest=null;
+    if(!S.token)return;
+    if(requestedMode==='premium'){
+      const hasPremiumAccess=!!(S.user&&(S.user.isOwner||S.sub?.active));
+      if(hasPremiumAccess)setMode('premium');
+      else subscribe();
+    }
+  }
   async function refresh(){
     if(accountRefreshInFlight){accountRefreshQueued=true;return;}
     accountRefreshInFlight=true;
@@ -153,7 +167,14 @@
           toast('Account details could not be refreshed. Your sign-in has been kept.','error');
         }
       }
-    }finally{accountRefreshInFlight=false;if(accountRefreshQueued){accountRefreshQueued=false;refresh();}}
+    }finally{
+      accountRefreshInFlight=false;
+      if(accountRefreshQueued){
+        accountRefreshQueued=false;
+        return refresh();
+      }
+      flushPendingModeRequest();
+    }
   }
   function support(){const phone=String(c.OWNER_PHONE||'').replace(/[^\d]/g,''),email=String(c.OWNER_EMAIL||'');modal(`<span class="support-kicker">SUPPORT</span><h2>How can we help?</h2><p>Contact support directly for account, payment, access, or feedback questions.</p><div class="payment-method support-card"><b>WhatsApp</b><a class="support-action" href="https://wa.me/${esc(phone)}?text=${encodeURIComponent('Hello, I need help with TopStoryDesk.')}" target="_blank" rel="noopener noreferrer">Open WhatsApp</a><small>${esc(c.OWNER_PHONE||'')}</small></div><div class="payment-method support-card"><b>Email</b><a class="support-action" href="mailto:${esc(email)}?subject=TopStoryDesk%20Support">Email support</a><small>${esc(email)}</small></div><button class="secondary" type="button" data-action="copy-support">Copy email address</button><p><a href="/contact.html">Contact form - news tips and corrections</a></p>`);q('[data-action="copy-support"]').onclick=async()=>{try{await navigator.clipboard.writeText(email);toast('Support email copied.','success')}catch{toast(email)}}}
   function install(){if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}
