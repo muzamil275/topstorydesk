@@ -2,7 +2,7 @@
 
 (() => {
   const SITE_ORIGIN = 'https://topstorydesk.tech';
-  const SOCIAL_IMAGE_URL = 'https://wsrv.nl/?url=topstorydesk.tech%2Fog-image.svg%3Fv%3D20261228-jpeg&w=1200&h=630&output=jpg&q=82';
+  const SOCIAL_IMAGE_URL = 'https://wsrv.nl/?url=https%3A%2F%2Ftopstorydesk.tech%2Fog-image.svg%3Fv%3D20261228-jpeg&w=1200&h=630&output=jpg&q=82';
 
   const CATEGORY_LABELS = Object.freeze({
     pakistan: { en: 'Pakistan', ur: 'پاکستان' },
