@@ -2,6 +2,7 @@
 
 (() => {
   const SITE_ORIGIN = 'https://topstorydesk.tech';
+  const SOCIAL_IMAGE_URL = SITE_ORIGIN + '/og-image.svg?v=20261228-whatsapp';
 
   const CATEGORY_LABELS = Object.freeze({
     pakistan: { en: 'Pakistan', ur: 'پاکستان' },
@@ -69,14 +70,14 @@
 
       if (route.language === 'ur') {
         return {
-          title: label.ur + ' کی تازہ خبریں | TopStoryDesk',
+          title: label.ur + ' کی تازہ خبریں',
           description: label.ur + ' سے متعلق اہم اور تازہ خبریں اردو میں پڑھیں، اصل خبر رساں اداروں کے روابط کے ساتھ۔',
           locale: 'ur_PK'
         };
       }
 
       return {
-        title: label.en + ' News Today | TopStoryDesk',
+        title: label.en + ' News Today',
         description: 'Read the latest ' + label.en.toLowerCase() +
           ' news with concise summaries and links to original reporting.',
         locale: 'en_PK'
@@ -85,14 +86,14 @@
 
     if (route.language === 'ur') {
       return {
-        title: 'پاکستان کی آج کی 5 اہم خبریں | TopStoryDesk',
+        title: 'پاکستان کی آج کی 5 اہم خبریں',
         description: 'پاکستان اور دنیا کی پانچ اہم خبریں اردو میں پڑھیں۔ سیاست، معیشت، تعلیم، ٹیکنالوجی، ماحولیات اور کرکٹ کی تازہ خبروں کے ساتھ اصل ذرائع کے روابط بھی دیکھیں۔',
         locale: 'ur_PK'
       };
     }
 
     return {
-      title: 'Top 5 Pakistan News Today | English & Urdu | TopStoryDesk',
+      title: 'Top 5 Pakistan News Today',
       description: 'Get today’s top five Pakistan news stories in English and Urdu, with concise updates and links to original reporting.',
       locale: 'en_PK'
     };
@@ -162,9 +163,27 @@
     updateMetaTag('property', 'og:title', metadata.title);
     updateMetaTag('property', 'og:description', metadata.description);
     updateMetaTag('property', 'og:locale', metadata.locale);
+    updateMetaTag('property', 'og:type', 'website');
+    updateMetaTag('property', 'og:image', SOCIAL_IMAGE_URL);
+    updateMetaTag('property', 'og:image:secure_url', SOCIAL_IMAGE_URL);
+    updateMetaTag('property', 'og:image:type', 'image/svg+xml');
+    updateMetaTag('property', 'og:image:width', '1200');
+    updateMetaTag('property', 'og:image:height', '630');
+    updateMetaTag(
+      'property',
+      'og:image:alt',
+      'TopStoryDesk Pakistan news preview in English and Urdu'
+    );
 
+    updateMetaTag('name', 'twitter:card', 'summary_large_image');
     updateMetaTag('name', 'twitter:title', metadata.title);
     updateMetaTag('name', 'twitter:description', metadata.description);
+    updateMetaTag('name', 'twitter:image', SOCIAL_IMAGE_URL);
+    updateMetaTag(
+      'name',
+      'twitter:image:alt',
+      'TopStoryDesk Pakistan news preview in English and Urdu'
+    );
   }
 
   function updateRouteMetadata() {
