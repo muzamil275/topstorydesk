@@ -749,7 +749,7 @@ test('Popular News serves the previous Karachi calendar day and keeps five uniqu
     await handler(request({ popular: '1', window: '24h' }), res);
     const data = JSON.parse(res.body);
     assert.equal(res.statusCode, 200);
-    assert.ok(requestedUrl.includes('trend_date=lte.' + yesterday));
+    assert.ok(requestedUrl.includes('trend_date=lte.' + today));
     assert.ok(requestedUrl.includes('trend_date=gte.' + shiftDate(yesterday, -6)));
     assert.equal(data.date, yesterday);
     assert.equal(data.stories.length, 5);
@@ -764,11 +764,20 @@ test('Popular News serves the previous Karachi calendar day and keeps five uniqu
 }));
 
 
-test('Popular News archive returns saved snapshots from September 3 through yesterday with pagination', async () => withEnv(async () => {
+test('Popular News archive returns saved snapshots from September 3 through today with pagination', async () => withEnv(async () => {
   const handler = require('../api/news'), original = global.fetch;
-  const yesterday = shiftDate(karachiDate(), -1);
+  const today = karachiDate();
+  const yesterday = shiftDate(today, -1);
   const olderDate = shiftDate(yesterday, -1);
   const rows = [];
+  rows.push({
+    trend_date: today, country: 'Pakistan', daily_rank: 1,
+    google_query: 'Pakistan current-day archive query',
+    title_en: 'Today Pakistan snapshot', title_ur: 'آج پاکستان کا محفوظ شدہ رجحان',
+    excerpt_en: 'Today summary', excerpt_ur: 'آج کا خلاصہ',
+    source_name: 'Dawn', source_url: 'https://dawn.com/today-archive',
+    image_url: 'https://images.example.test/today-archive.jpg'
+  });
   for (const country of ['India', 'Pakistan']) {
     for (let rank = 1; rank <= 5; rank += 1) {
       rows.push({
@@ -801,14 +810,16 @@ test('Popular News archive returns saved snapshots from September 3 through yest
     assert.ok(requestedUrl.includes('trend_date=lte.' + yesterday));
     assert.equal(data.window, 'archive');
     assert.equal(data.range_start, '2026-09-03');
-    assert.equal(data.range_end, yesterday);
+    assert.equal(data.range_end, today);
+    assert.equal(data.date, today);
     assert.equal(data.page, 2);
     assert.equal(data.page_size, 10);
-    assert.equal(data.total_stories, 11);
+    assert.equal(data.total_stories, 12);
     assert.equal(data.total_pages, 2);
-    assert.equal(data.stories.length, 1);
-    assert.equal(data.stories[0].trend_date, olderDate);
-    assert.equal(data.stories[0].title_en, 'Older Pakistan story');
+    assert.equal(data.stories.length, 2);
+    assert.equal(data.stories[0].trend_date, yesterday);
+    assert.equal(data.stories.at(-1).trend_date, olderDate);
+    assert.equal(data.stories.at(-1).title_en, 'Older Pakistan story');
     assert.ok(data.missing_dates.includes('2026-09-03'));
   } finally { global.fetch = original; }
 }));

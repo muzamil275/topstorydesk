@@ -202,12 +202,17 @@ test('bilingual dynamic sections keep their own language renderers and refresh o
 test('current language, workspace, trend and app assets are precached together', () => {
   const html = read('index.html');
   const sw = read('sw.js');
-  for (const name of ['urdu-ui.js', 'workspace-fixes.js', 'popular-news.js', 'app.js']) {
+  for (const name of ['urdu-ui.js', 'workspace-fixes.js', 'popular-news.js', 'app.js', 'urdu-font-size.js']) {
     const asset = html.match(new RegExp(name.replace('.', '\\.') + '\\?v=[^"]+'))?.[0];
     assert.ok(asset, 'homepage asset reference missing: ' + name);
     assert.ok(sw.includes('/' + asset), 'service worker does not precache: ' + asset);
   }
-  assert.match(sw, /pnw-static-v\d+/);
+  const urduStylesheet = html.match(/urdu-font-adjustments\.css\?v=[^"]+/)?.[0];
+  assert.ok(urduStylesheet, 'homepage Urdu typography stylesheet reference missing');
+  assert.ok(sw.includes('/' + urduStylesheet), 'service worker does not precache the Urdu typography stylesheet');
+  assert.match(sw, /function isAppShellRoute\(url\)/);
+  assert.match(sw, /isAppShellRoute\(requestUrl\)/);
+  assert.match(sw, /pnw-static-v110/);
 });
 
 
@@ -293,7 +298,7 @@ test('sign-in button uses one direct capture handler instead of competing docume
  assert.doesNotMatch(auth, /const a=e\.target\.closest\?\.\('#accountButton'\)/);
  assert.ok(html.includes('otp-session-upgrade.js?v=20261218-account-button-direct'));
  assert.ok(sw.includes('/otp-session-upgrade.js?v=20261218-account-button-direct'));
- assert.ok(sw.includes('pnw-static-v109'));
+ assert.ok(sw.includes('pnw-static-v110'));
 });
 
 test('header search control opens the search dialog and submits through the search handler', () => {
@@ -410,7 +415,7 @@ test('daily publisher requires and persists an explicit validated news section',
   const migration = read('database/classify-daily-news-sections-20261219.sql');
   assert.match(cron, /section: \{ type: 'STRING', enum: \['pakistan','world','business','economy','technology','sports','explainers','factcheck'\] \}/);
   assert.match(cron, /const section = validNewsSection\(s\.section\)/);
-  assert.match(cron, /section: s\.section/);
+  assert.match(cron, /section: story\.section/);
   assert.match(migration, /section text,/);
   assert.match(migration, /coalesce\(x\.section, ''\) NOT IN/);
   assert.match(migration, /INSERT INTO public\.news_posts \([\s\S]*?section,/);
@@ -704,7 +709,7 @@ test('Premium access code is cache-busted in the homepage and service worker she
   const html = read('index.html');
   const worker = read('sw.js');
   assert.match(html, /app\.js\?v=20261220-premium-access-gate/);
-  assert.match(worker, /pnw-static-v109/);
+  assert.match(worker, /pnw-static-v110/);
   assert.match(worker, /\/app\.js\?v=20261220-premium-access-gate/);
 });
 

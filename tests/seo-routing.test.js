@@ -11,7 +11,7 @@ function readRepositoryFile(relativePath) {
 
 test('the route-aware SEO module loads before the main application bundle', () => {
   const homepage = readRepositoryFile('index.html');
-  const seoScriptIndex = homepage.indexOf('/seo-route.js?v=20261225-canonical-route');
+  const seoScriptIndex = homepage.indexOf('/seo-route.js?v=');
   const applicationScriptIndex = homepage.indexOf('/app.js?v=');
 
   assert.notEqual(seoScriptIndex, -1, 'the SEO module must load from the homepage');
@@ -82,8 +82,8 @@ test('story 404 and temporary error pages cannot be cached or indexed', () => {
 test('the service worker precaches the route-aware SEO module and uses a fresh cache name', () => {
   const serviceWorker = readRepositoryFile('sw.js');
 
-  assert.match(serviceWorker, /pnw-static-v109/);
-  assert.match(serviceWorker, /\/seo-route\.js\?v=20261225-canonical-route/);
+  assert.match(serviceWorker, /pnw-static-v110/);
+  assert.match(serviceWorker, /\/seo-route\.js\?v=20261228-og-jpeg/);
   assert.match(serviceWorker, /function handleInstallEvent\(event\)/);
   assert.match(serviceWorker, /function handleActivateEvent\(event\)/);
   assert.match(serviceWorker, /function handleFetchEvent\(event\)/);

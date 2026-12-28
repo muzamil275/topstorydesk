@@ -48,7 +48,7 @@ function applyLabels() {
  root.querySelector("#popularNewsHeading").textContent = ur ? "مقبول ترین خبریں" : "Most Popular News";
  root.querySelector(".popular-news-subtitle").textContent = ur ? "3 ستمبر سے آج تک پاکستان اور بھارت کے تمام محفوظ شدہ تلاش کے رجحانات۔" : "All saved Pakistan and India search-interest snapshots from 3 September through today.";
  root.querySelector(".popular-news-source-note").textContent = ur ? "تلاش کے رجحانات + معتبر خبروں سے تصدیق" : "Search interest + newsroom verification";
- buttons[0].textContent = ur ? "گزشتہ روز اور اس سے پہلے" : "Yesterday + Earlier";
+ buttons[0].textContent = ur ? "مکمل آرکائیو" : "Full Archive";
  buttons[1].textContent = ur ? "گزشتہ 7 دن" : "Last 7 Days";
  root.querySelector(".popular-news-foot span").textContent = ur ? "تلاش میں نمایاں موضوعات کو معتبر نیوز پبلشرز سے جانچا جاتا ہے۔" : "Search-interest topics, checked against trusted news publishers.";
  root.querySelector(".popular-news-foot a").textContent = ur ? "گوگل ٹرینڈز دیکھیں ↗" : "Explore Google Trends ↗";
@@ -83,7 +83,7 @@ function render(data){
  if(state.window==="archive"){
   updated.textContent=(ur?"آرکائیو: ":"Archive: ")+rangeStart+" - "+rangeEnd+(latestDate?(ur?" · تازہ ترین محفوظ اسنیپ شاٹ: ":" · Latest saved snapshot: ")+latestDate:"")+(stamp?(ur?" · آخری اپ ڈیٹ: ":" · Last updated: ")+stamp:"");
   const missing=Array.isArray(data.missing_dates)?data.missing_dates:[];
-  message(ur?("تمام محفوظ شدہ پرانے اسنیپ شاٹس دکھائے جا رہے ہیں۔ اس تاریخ کی حد میں "+missing.length+" دن کا ریکارڈ موجود نہیں۔"):("Showing all saved previous-day snapshots. "+missing.length+" dates in this range have no saved snapshot."),"ready");
+  message(ur?("تمام محفوظ شدہ روزانہ اسنیپ شاٹس دکھائے جا رہے ہیں۔ اس تاریخ کی حد میں "+missing.length+" دن کا ریکارڈ موجود نہیں۔"):("Showing all saved daily snapshots. "+missing.length+" dates in this range have no saved snapshot."),"ready");
  }else{
   updated.textContent=latestDate?(ur?"رجحان کی تاریخ: ":"Trend date: ")+latestDate+(stamp?(ur?" · محفوظ شدہ: ":" · Snapshot saved: ")+stamp:""):"";
   message(ur?"گزشتہ سات دن کے روزانہ کے رجحانات سے مرتب کردہ":"Aggregated from the last seven daily trend snapshots","ready");

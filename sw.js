@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pnw-static-v109';
+const CACHE_NAME = 'pnw-static-v110';
 const APP_SHELL=[
   "/",
   "/index.html",
@@ -11,20 +11,22 @@ const APP_SHELL=[
   "/visual-refinement.css?v=20260915a",
   "/header-compact.css?v=20261217-css-repair",
   "/free-editorial.css?v=20261106d",
-  "/popular-news.css?v=20261213a",
+  "/popular-news.css?v=20261228-history-pagination",
   "/news-category-tabs.css?v=20261218-category-layout",
+  "/urdu-font-adjustments.css?v=20261228-line-spacing",
   "/layout-tune.css?v=20261124c",
   "/config.js?v=20261222-support-email",
   "/otp-session-upgrade.js?v=20261218-account-button-direct",
   "/app.js?v=20261220-premium-access-gate",
-  "/seo-route.js?v=20261225-canonical-route",
+  "/seo-route.js?v=20261228-og-jpeg",
   "/premium-motion.js?v=20260919a",
   "/urdu-ui.js?v=20261218-urdu-interface",
   "/workspace-fixes.js?v=20261222-support-email",
   "/premium-management-v2.js?v=20261217-payment-review",
   "/premium-mobile-fixes.js?v=20261217-premium-preview-bootstrap",
-  "/popular-news.js?v=20261223-weekly-cache-window",
+  "/popular-news.js?v=20261228-history-pagination",
   "/news-category-tabs.js?v=20261221-category-route-init",
+  "/urdu-font-size.js?v=20261228-2px",
   "/reader-features.js?v=20261220-most-read-record-validation",
   "/manifest.webmanifest?v=20261124-topstorydesk",
   "/favicon.svg?v=20261124-topstorydesk",
@@ -53,6 +55,15 @@ function isSensitiveRequest(url) {
   );
 }
 
+const APP_SHELL_CATEGORY_ROUTES = /^\/(?:ur\/)?category\/(?:pakistan|world|business|economy|technology|sports|explainers|factcheck)\/?$/;
+
+function isAppShellRoute(url) {
+  return url.pathname === '/' ||
+    url.pathname === '/ur' ||
+    url.pathname === '/ur/' ||
+    APP_SHELL_CATEGORY_ROUTES.test(url.pathname);
+}
+
 function shouldHandleRequest(request, url) {
   if (request.method !== 'GET') {
     return false;
@@ -70,13 +81,14 @@ function shouldHandleRequest(request, url) {
     return false;
   }
 
-  return url.pathname === '/' ||
+  return isAppShellRoute(url) ||
     url.pathname.endsWith('.html') ||
     STATIC_EXT.test(url.pathname);
 }
 
 async function fetchWithCacheFallback(request) {
   const cachedResponse = await caches.match(request);
+  const requestUrl = new URL(request.url);
 
   try {
     const networkResponse = await fetch(request);
@@ -96,6 +108,16 @@ async function fetchWithCacheFallback(request) {
   } catch (error) {
     if (cachedResponse) {
       return cachedResponse;
+    }
+
+    if (isAppShellRoute(requestUrl)) {
+      const appShellResponse = await caches.match(
+        new URL('/', self.location.origin).toString()
+      );
+
+      if (appShellResponse) {
+        return appShellResponse;
+      }
     }
 
     throw error;
