@@ -55,7 +55,6 @@
       return;
     }
 
-    const bodySize = Number.parseFloat(getComputedStyle(document.body).fontSize);
     const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     const candidates = [];
 
@@ -82,8 +81,27 @@
 
     rememberAndAdjust(document.body, 'calc(1rem - 2px)');
 
+    const candidateElements = new Set(candidates.map(({ element }) => element));
+
     candidates.forEach(({ element, offset }) => {
-      rememberAndAdjust(element, 'calc(1em + ' + offset.toFixed(2) + 'px)');
+      const parent = element.parentElement;
+      const grandparent = parent && parent.parentElement;
+      const parentSize = parent
+        ? Number.parseFloat(getComputedStyle(parent).fontSize)
+        : rootSize;
+      const grandparentSize = grandparent
+        ? Number.parseFloat(getComputedStyle(grandparent).fontSize)
+        : rootSize;
+      const parentWillReduce = parent === document.body ||
+        candidateElements.has(parent) ||
+        (Number.isFinite(parentSize) && Number.isFinite(grandparentSize) &&
+          Math.abs(parentSize - grandparentSize) <= 0.5);
+      const adjustedOffset = offset - (parentWillReduce ? 0 : 2);
+
+      rememberAndAdjust(
+        element,
+        'calc(1em + ' + adjustedOffset.toFixed(2) + 'px)'
+      );
     });
   }
 
@@ -106,7 +124,7 @@
       (record.attributeName === 'lang' || record.attributeName === 'dir')
     );
 
-    if (languageChanged || records.some((record => record.type === 'childList'))) {
+    if (languageChanged || records.some((record) => record.type === 'childList')) {
       scheduleAdjustment();
     }
   });
