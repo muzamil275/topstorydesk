@@ -762,3 +762,53 @@ test('Popular News serves the previous Karachi calendar day and keeps five uniqu
     }
   } finally { global.fetch = original; }
 }));
+
+
+test('Popular News archive returns saved snapshots from September 3 through yesterday with pagination', async () => withEnv(async () => {
+  const handler = require('../api/news'), original = global.fetch;
+  const yesterday = shiftDate(karachiDate(), -1);
+  const olderDate = shiftDate(yesterday, -1);
+  const rows = [];
+  for (const country of ['India', 'Pakistan']) {
+    for (let rank = 1; rank <= 5; rank += 1) {
+      rows.push({
+        trend_date: yesterday, country, daily_rank: rank,
+        google_query: country + ' yesterday query ' + rank,
+        title_en: country + ' yesterday ' + rank, title_ur: 'گزشتہ روز ' + rank,
+        excerpt_en: 'Yesterday summary', excerpt_ur: 'گزشتہ روز کا خلاصہ',
+        source_name: 'Dawn', source_url: 'https://dawn.com/yesterday-' + country + '-' + rank,
+        image_url: 'https://images.example.test/yesterday-' + country + '-' + rank + '.jpg'
+      });
+    }
+  }
+  rows.push({
+    trend_date: olderDate, country: 'Pakistan', daily_rank: 1,
+    google_query: 'Pakistan older query', title_en: 'Older Pakistan story',
+    title_ur: 'پاکستان کی پرانی خبر', excerpt_en: 'Older summary', excerpt_ur: 'پرانا خلاصہ',
+    source_name: 'Dawn', source_url: 'https://dawn.com/older', image_url: 'https://images.example.test/older.jpg'
+  });
+  let requestedUrl = '';
+  global.fetch = async url => {
+    requestedUrl = String(url);
+    return ok(rows);
+  };
+  try {
+    const res = responseHarness();
+    await handler(request({ popular: '1', window: 'archive', page: '2' }), res);
+    const data = JSON.parse(res.body);
+    assert.equal(res.statusCode, 200);
+    assert.ok(requestedUrl.includes('trend_date=gte.2026-09-03'));
+    assert.ok(requestedUrl.includes('trend_date=lte.' + yesterday));
+    assert.equal(data.window, 'archive');
+    assert.equal(data.range_start, '2026-09-03');
+    assert.equal(data.range_end, yesterday);
+    assert.equal(data.page, 2);
+    assert.equal(data.page_size, 10);
+    assert.equal(data.total_stories, 11);
+    assert.equal(data.total_pages, 2);
+    assert.equal(data.stories.length, 1);
+    assert.equal(data.stories[0].trend_date, olderDate);
+    assert.equal(data.stories[0].title_en, 'Older Pakistan story');
+    assert.deepEqual(data.missing_dates, []);
+  } finally { global.fetch = original; }
+}));
