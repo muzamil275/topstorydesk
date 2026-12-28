@@ -74,7 +74,7 @@
 
       if (Number.isFinite(ownSize) && Number.isFinite(parentSize) &&
           Math.abs(ownSize - parentSize) > 0.5) {
-        const offset = ownSize - parentSize - 2;
+        const offset = ownSize - parentSize;
         candidates.push({ element, offset });
       }
     });
