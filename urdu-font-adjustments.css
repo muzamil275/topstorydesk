@@ -1,0 +1,21 @@
+/* Urdu Nastaliq line spacing. Keep every text block clear of adjacent lines. */
+html[lang="ur"] body :is(h1,h2,h3,h4,.news-card h3,.premium-card h3,.popular-news-card h3) {
+  line-height: 1.95 !important;
+  letter-spacing: 0 !important;
+}
+
+html[lang="ur"] body :is(p,li,blockquote,.hero-copy,.editorial-intro,.news-card p,.premium-card p,.popular-news-card p,.footer-brand p) {
+  line-height: 1.9 !important;
+  letter-spacing: 0 !important;
+}
+
+html[lang="ur"] body :is(button,input,select,textarea,a,span,small,strong,label,time,.eyebrow,.muted,.card-meta,.category) {
+  line-height: 1.8 !important;
+  letter-spacing: 0 !important;
+}
+
+html[lang="ur"] body .news-category-tabs button,
+html[lang="ur"] body #newsCategoryTabsBasic button,
+html[lang="ur"] body #newsCategoryTabsPremium button {
+  line-height: 1.85 !important;
+}
