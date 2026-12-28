@@ -187,6 +187,7 @@ function selectTab(item,id){
  const languagePrefix=ur()?'/ur':'';
  const route=id==='latest'?(ur()?'/ur/':'/'):(languagePrefix+'/category/'+id);
  history.pushState({newsSection:id},'',route);
+ document.dispatchEvent(new Event('pnw:route-changed'));
  const dateControl=q('#pnwCategoryDateSearch'+(item.id==='basic'?'Basic':'Premium'));if(dateControl){const input=dateControl.querySelector('input');if(input)input.value='';}
  syncNavigation();
  if(id==='latest')loadLatest(item);

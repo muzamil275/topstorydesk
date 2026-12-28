@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pnw-static-v111';
+const CACHE_NAME = 'pnw-static-v112';
 const APP_SHELL=[
   "/",
   "/index.html",
@@ -18,14 +18,14 @@ const APP_SHELL=[
   "/config.js?v=20261222-support-email",
   "/otp-session-upgrade.js?v=20261218-account-button-direct",
   "/app.js?v=20261228-premium-mode-queue",
-  "/seo-route.js?v=20261228-og-jpeg",
+  "/seo-route.js?v=20261228-route-metadata-sync",
   "/premium-motion.js?v=20260919a",
   "/urdu-ui.js?v=20261218-urdu-interface",
   "/workspace-fixes.js?v=20261222-support-email",
   "/premium-management-v2.js?v=20261217-payment-review",
   "/premium-mobile-fixes.js?v=20261217-premium-preview-bootstrap",
   "/popular-news.js?v=20261228-history-pagination",
-  "/news-category-tabs.js?v=20261221-category-route-init",
+  "/news-category-tabs.js?v=20261228-route-metadata-sync",
   "/urdu-font-size.js?v=20261228-2px",
   "/reader-features.js?v=20261220-most-read-record-validation",
   "/manifest.webmanifest?v=20261124-topstorydesk",
@@ -55,7 +55,7 @@ function isSensitiveRequest(url) {
   );
 }
 
-const APP_SHELL_CATEGORY_ROUTES = /^\/(?:ur\/)?category\/(?:pakistan|world|business|economy|technology|sports|explainers|factcheck)\/?$/;
+const APP_SHELL_CATEGORY_ROUTES = /^\/(?:ur\/)?category\/(?:pakistan|world|business|economy|technology|sports|explainers|factcheck|archive)\/?$/;
 
 function isAppShellRoute(url) {
   return url.pathname === '/' ||

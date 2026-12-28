@@ -12,7 +12,8 @@
     technology: { en: 'Technology', ur: 'ٹیکنالوجی' },
     sports: { en: 'Sports', ur: 'کھیل' },
     explainers: { en: 'Explainers', ur: 'وضاحتی مضامین' },
-    factcheck: { en: 'Fact Check', ur: 'حقائق کی جانچ' }
+    factcheck: { en: 'Fact Check', ur: 'حقائق کی جانچ' },
+    archive: { en: 'News Archive', ur: 'خبروں کا مکمل ریکارڈ' }
   });
 
   function normalizePathname(pathname) {
@@ -65,6 +66,22 @@
   }
 
   function getRouteMetadata(route) {
+    if (route.category === 'archive') {
+      if (route.language === 'ur') {
+        return {
+          title: 'خبروں کا مکمل ریکارڈ',
+          description: 'TopStoryDesk کے محفوظ شدہ روزانہ نیوز ایڈیشنز اور ان کی خبریں اردو میں دیکھیں۔',
+          locale: 'ur_PK'
+        };
+      }
+
+      return {
+        title: 'TopStoryDesk News Archive',
+        description: 'Browse saved daily TopStoryDesk news editions and their published stories.',
+        locale: 'en_PK'
+      };
+    }
+
     if (route.category) {
       const label = CATEGORY_LABELS[route.category];
 
@@ -204,4 +221,8 @@
   }
 
   updateRouteMetadata();
+
+  document.addEventListener('pnw:language-changed', updateRouteMetadata);
+  document.addEventListener('pnw:route-changed', updateRouteMetadata);
+  window.addEventListener('popstate', updateRouteMetadata);
 })();
