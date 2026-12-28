@@ -125,7 +125,8 @@ async function servePopularNews(req, res) {
         return json(res, { error: 'Page must be a positive integer no greater than 10000.' }, 400);
       }
       const archiveStart = '2026-09-03';
-      const fetched = await fetchPopularArchiveRows(archiveStart, yesterday);
+      const archiveEnd = today;
+      const fetched = await fetchPopularArchiveRows(archiveStart, archiveEnd);
       if (!fetched.ok) return json(res, { error: 'Popular news archive is temporarily unavailable.' }, 503);
       const records = dedupeTrendSnapshot(fetched.rows);
       const pageSize = 10;
@@ -136,7 +137,7 @@ async function servePopularNews(req, res) {
         .map(row => ({ ...row, countries: [row.country], trend_count: 1 }));
       const savedDates = new Set(records.map(row => String(row.trend_date)));
       const missingDates = [];
-      for (let date = archiveStart; date <= yesterday; date = popularShiftDate(date, 1)) {
+      for (let date = archiveStart; date <= archiveEnd; date = popularShiftDate(date, 1)) {
         if (!savedDates.has(date)) missingDates.push(date);
       }
       const timestamp = records.reduce((max, row) =>
@@ -147,7 +148,7 @@ async function servePopularNews(req, res) {
         date: records[0]?.trend_date || null,
         updated_at: timestamp ? new Date(timestamp).toISOString() : null,
         range_start: archiveStart,
-        range_end: yesterday,
+        range_end: archiveEnd,
         page,
         page_size: pageSize,
         total_stories: totalStories,
