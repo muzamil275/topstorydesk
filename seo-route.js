@@ -155,7 +155,9 @@
   function updateDocumentLanguage(language) {
     const isUrdu = language === 'ur';
 
-    document.documentElement.setAttribute('lang', isUrdu ? 'ur-PK' : 'en-PK');
+        // Keep this exact language value aligned with app.js and the UI modules.
+    // Those modules check for "ur" directly; a region suffix breaks Urdu updates.
+    document.documentElement.setAttribute('lang', isUrdu ? 'ur' : 'en');
     document.documentElement.setAttribute('dir', isUrdu ? 'rtl' : 'ltr');
   }
 

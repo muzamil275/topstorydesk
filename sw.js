@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pnw-static-v114';
+const CACHE_NAME = 'pnw-static-v115';
 const APP_SHELL=[
   "/",
   "/index.html",
@@ -18,7 +18,7 @@ const APP_SHELL=[
   "/config.js?v=20261222-support-email",
   "/otp-session-upgrade.js?v=20261218-account-button-direct",
   "/app.js?v=20261229-support-and-premium-cta",
-  "/seo-route.js?v=20261228-route-metadata-sync",
+  "/seo-route.js?v=20261229-language-consistency",
   "/premium-motion.js?v=20260919a",
   "/urdu-ui.js?v=20261218-urdu-interface",
   "/workspace-fixes.js?v=20261229-premium-cta-routing",
