@@ -57,7 +57,13 @@ function validDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
 }
 
-function safeHttpsUrl(value) {\n  const safe = safeUrl(value);\n  if (!safe) return null;\n  try { return new URL(safe).protocol === 'https:' ? safe : null; } catch { return null; }\n}\n\nfunction parseFields(body) {
+function safeHttpsUrl(value) {
+  const safe = safeUrl(value);
+  if (!safe) return null;
+  try { return new URL(safe).protocol === 'https:' ? safe : null; } catch { return null; }
+}
+
+function parseFields(body) {
   const imageRaw = String(body.imageUrl || '').trim();
   const sourceRaw = String(body.sourceUrl || '').trim();
   const category = safeText(body.category, 60);
@@ -78,6 +84,8 @@ function safeHttpsUrl(value) {\n  const safe = safeUrl(value);\n  if (!safe) ret
     imageUrl,
     imageAltEn: safeText(body.imageAltEn || body.titleEn, 240),
     imageAltUr: safeText(body.imageAltUr || body.titleUr, 240),
+    imageAltEnProvided: Boolean(String(body.imageAltEn || '').trim()),
+    imageAltUrProvided: Boolean(String(body.imageAltUr || '').trim()),
     sourceName: safeText(body.sourceName, 120),
     sourceUrl,
     rank,
@@ -102,6 +110,10 @@ function validateFields(fields) {
   if (fields.invalidImage || fields.invalidSource) {
     return 'Use valid HTTPS links for the image and source.';
   }
+  if ((fields.status === 'published' || fields.scheduledAt) && fields.imageUrl &&
+      (!fields.imageAltEnProvided || !fields.imageAltUrProvided)) {
+    return 'Add relevant English and Urdu image alt text before publishing or scheduling an image.';
+  }
   if (!Number.isInteger(fields.rank) || fields.rank < 6 || fields.rank > 26) {
     return 'Manual newsroom stories must use a rank from 6 to 26. Ranks 1 to 5 are reserved for the daily Top 5.';
   }
@@ -111,7 +123,8 @@ function validateFields(fields) {
   }
   if (fields.scheduledAt && fields.scheduledAt.getTime() <= Date.now()) {
     return 'Scheduled publication time must be in the future.';
-  }\n  if (fields.status !== 'review' && fields.scheduledAt) {
+  }
+  if (fields.status !== 'review' && fields.scheduledAt) {
     return 'Only stories in Review can have a scheduled publication time.';
   }
   return '';
@@ -256,7 +269,7 @@ module.exports = async function newsroomNews(req, res) {
         return json(res, { error: 'A similar story is already published.', duplicate }, 409);
       }
 
-      if (fields.status === 'published') {
+      if (fields.status === 'published' || fields.scheduledAt) {
         const imageCheck = await validateImageForApproval(fields);
         if (!imageCheck.valid) return json(res, { error: imageCheck.error }, 422);
       }
@@ -299,7 +312,7 @@ module.exports = async function newsroomNews(req, res) {
         return json(res, { error: 'A similar story is already published.', duplicate }, 409);
       }
 
-      if (fields.status === 'published') {
+      if (fields.status === 'published' || fields.scheduledAt) {
         const imageCheck = await validateImageForApproval(fields);
         if (!imageCheck.valid) return json(res, { error: imageCheck.error }, 422);
       }
