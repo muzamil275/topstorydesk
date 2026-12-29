@@ -33,7 +33,7 @@ module.exports = async function rssFeed(req, res) {
   const homeUrl = site + (language === 'ur' ? '/ur/' : '/');
 
   try {
-    const query = 'news_posts?is_published=eq.true&select=id,section,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,published_on,created_at,updated_at&order=published_on.desc,daily_rank.asc,id.desc&limit=60';
+    const query = 'news_posts?is_published=eq.true&workflow_status=eq.published&select=id,section,category,title_en,title_ur,excerpt_en,excerpt_ur,source_name,source_url,published_on,created_at,updated_at&order=published_on.desc,daily_rank.asc,id.desc&limit=60';
     const response = await supabaseFetch(query);
     const posts = await dbJson(response);
 
