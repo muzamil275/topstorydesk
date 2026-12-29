@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pnw-static-v116';
+const CACHE_NAME = 'pnw-static-v117';
 const APP_SHELL=[
   "/",
   "/index.html",
@@ -28,7 +28,7 @@ const APP_SHELL=[
   "/news-category-tabs.js?v=20261228-route-metadata-sync",
   "/urdu-font-size.js?v=20261228-2px",
   "/reader-features.js?v=20261220-most-read-record-validation",
-  "/story-reader-tools.js?v=20261229-reader-tools",
+  "/story-reader-tools.js?v=20261229-reader-tools",\n  "/image-fallback.js?v=20261229-image-fallback",\n  "/reader-preferences.js?v=20261229-reader-preferences",\n  "/reader-preferences.css?v=20261229-reader-preferences",
   "/manifest.webmanifest?v=20261124-topstorydesk",
   "/favicon.svg?v=20261124-topstorydesk",
   "/logo.svg?v=20261124-logo2",

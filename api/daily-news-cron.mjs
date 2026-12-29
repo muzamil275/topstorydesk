@@ -995,6 +995,91 @@ async function popularNews(date) {
     officialGoogleTrendsTraffic: false
   };
 }
+
+async function publishScheduledStories() {
+  const base = env('SUPABASE_URL').replace(/\\/+$/, '');
+  const key = env('SUPABASE_SERVICE_ROLE_KEY');
+  if (!base || !key) throw new Error('Scheduled publishing credentials are unavailable.');
+
+  const headers = {
+    apikey: key,
+    Authorization: 'Bearer ' + key,
+    'Content-Type': 'application/json'
+  };
+  const now = new Date().toISOString();
+  const dueResponse = await fetch(
+    base + '/rest/v1/news_posts?workflow_status=eq.review&is_published=eq.false&scheduled_publish_at=lte.' +
+    encodeURIComponent(now) +
+    '&select=id,published_on,daily_rank,title_en&order=scheduled_publish_at.asc,id.asc&limit=50',
+    { headers, signal: AbortSignal.timeout(10000) }
+  );
+  const dueRows = await dueResponse.json().catch(() => null);
+  if (!dueResponse.ok || !Array.isArray(dueRows)) {
+    throw new Error('Scheduled stories could not be retrieved.');
+  }
+
+  const results = [];
+  for (const story of dueRows) {
+    const takenResponse = await fetch(
+      base + '/rest/v1/news_posts?is_published=eq.true&published_on=eq.' +
+      encodeURIComponent(story.published_on) +
+      '&daily_rank=gte.6&daily_rank=lte.26&select=daily_rank&limit=30',
+      { headers, signal: AbortSignal.timeout(8000) }
+    );
+    const takenRows = await takenResponse.json().catch(() => null);
+    if (!takenResponse.ok || !Array.isArray(takenRows)) {
+      results.push({ id: story.id, status: 'failed', reason: 'Published rank check failed.' });
+      continue;
+    }
+
+    const takenRanks = new Set(takenRows.map(row => Number(row.daily_rank)));
+    let rank = Number(story.daily_rank);
+    if (rank < 6 || rank > 26 || takenRanks.has(rank)) {
+      rank = 0;
+      for (let candidate = 26; candidate >= 6; candidate -= 1) {
+        if (!takenRanks.has(candidate)) {
+          rank = candidate;
+          break;
+        }
+      }
+    }
+    if (!rank) {
+      results.push({ id: story.id, status: 'failed', reason: 'No free publication rank remains for this date.' });
+      continue;
+    }
+
+    const releaseResponse = await fetch(
+      base + '/rest/v1/news_posts?id=eq.' + encodeURIComponent(story.id) +
+      '&workflow_status=eq.review&is_published=eq.false',
+      {
+        method: 'PATCH',
+        headers: { ...headers, Prefer: 'return=representation' },
+        body: JSON.stringify({
+          is_published: true,
+          workflow_status: 'published',
+          scheduled_publish_at: null,
+          daily_rank: rank,
+          updated_at: new Date().toISOString()
+        }),
+        signal: AbortSignal.timeout(10000)
+      }
+    );
+    const released = await releaseResponse.json().catch(() => null);
+    if (!releaseResponse.ok || !Array.isArray(released) || !released.length) {
+      results.push({ id: story.id, status: 'failed', reason: 'Scheduled story release failed.' });
+      continue;
+    }
+    results.push({ id: story.id, status: 'published', rank });
+  }
+
+  return {
+    checked: dueRows.length,
+    published: results.filter(item => item.status === 'published').length,
+    failed: results.filter(item => item.status === 'failed').length,
+    results
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   const secret = env('CRON_SECRET');
@@ -1047,6 +1132,19 @@ export default async function handler(req, res) {
       reason
     };
   });
+
+  try {
+    const scheduled = await publishScheduledStories();
+    summary.push({
+      task: 'scheduled-news',
+      status: scheduled.failed > 0 ? 'partially_sent' : 'published',
+      details: scheduled
+    });
+  } catch (error) {
+    const reason = String(error?.message || 'Scheduled publishing failed.').slice(0, 180);
+    console.error('[scheduled-news] failed: ' + reason);
+    summary.push({ task: 'scheduled-news', status: 'failed', reason });
+  }
 
   if (publisherResults[0].status === 'fulfilled') {
     try {
