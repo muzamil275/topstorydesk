@@ -1182,4 +1182,6 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   return res.end(JSON.stringify({ date, results: summary }));
 }
-// The cron runs the lead edition first, then category and trend generation in parallel.\n// Allow the bounded multi-model retry sequence to finish before Vercel terminates it.\nexport const config = { maxDuration: 300 };
+// The cron runs the lead edition first, then category and trend generation in parallel.
+// Allow the bounded multi-model retry sequence to finish before Vercel terminates it.
+export const config = { maxDuration: 300 };
