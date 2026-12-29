@@ -28,7 +28,7 @@
     <section class="contact-panel" aria-labelledby="contactHeading">
       <h2 id="contactHeading">Send a message</h2>
       <form id="contactForm" class="contact-form">
-        <label>Name<input name="name" type="text" minlength="2" maxlength="80" autocomplete="name" required></label>
+        <label class="ts-honeypot" aria-hidden="true">Leave this field empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label>\n        <label>Name<input name="name" type="text" minlength="2" maxlength="80" autocomplete="name" required></label>
         <label>Email<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
         <label>Topic
           <select name="topic" required>
