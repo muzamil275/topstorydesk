@@ -2,7 +2,7 @@
 
 (() => {
   const SITE_ORIGIN = 'https://topstorydesk.tech';
-  const SOCIAL_IMAGE_URL = 'https://topstorydesk.tech/og-image.svg?v=20261229-direct-og';
+  const SOCIAL_IMAGE_URL = 'https://wsrv.nl/?url=https%3A%2F%2Ftopstorydesk.tech%2Fog-image.svg%3Fv%3D20261228-jpeg&w=1200&h=630&output=jpg&q=82';
 
   const CATEGORY_LABELS = Object.freeze({
     pakistan: { en: 'Pakistan', ur: 'پاکستان' },
@@ -183,7 +183,7 @@
     updateMetaTag('property', 'og:type', 'website');
     updateMetaTag('property', 'og:image', SOCIAL_IMAGE_URL);
     updateMetaTag('property', 'og:image:secure_url', SOCIAL_IMAGE_URL);
-    updateMetaTag('property', 'og:image:type', 'image/svg+xml');
+    updateMetaTag('property', 'og:image:type', 'image/jpeg');
     updateMetaTag('property', 'og:image:width', '1200');
     updateMetaTag('property', 'og:image:height', '630');
     updateMetaTag(
