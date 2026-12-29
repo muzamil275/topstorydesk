@@ -10,7 +10,8 @@
   <link rel="alternate" hreflang="en-PK" href="https://topstorydesk.tech/newsletter">
   <link rel="alternate" hreflang="ur-PK" href="https://topstorydesk.tech/ur/newsletter">
   <link rel="alternate" hreflang="x-default" href="https://topstorydesk.tech/newsletter">
-  <link rel="stylesheet" href="/styles.css">\n  <link rel="stylesheet" href="/reader-preferences.css?v=20261229-reader-preferences">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/reader-preferences.css?v=20261229-reader-preferences">
   <style>
     body{direction:rtl;text-align:right}
     main{width:min(680px,calc(100% - 36px));margin:70px auto 100px}
@@ -33,7 +34,8 @@
   <p>روزانہ کی بریفنگ ای میل کے ذریعے بھیجی جاتی ہے۔ آپ کے ان باکس میں تصدیقی پیغام آنے اور آپ کی تصدیق کے بعد ہی رکنیت فعال ہوگی۔ ہر ای میل میں ان سبسکرائب لنک شامل ہوتا ہے۔</p>
   <section class="panel" aria-labelledby="newsletter-heading">
     <h2 id="newsletter-heading">ای میل اپ ڈیٹس</h2>
-    <form id="subscribeForm">\n      <label class="ts-honeypot" aria-hidden="true">اس خانے کو خالی چھوڑیں<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+    <form id="subscribeForm">
+      <label class="ts-honeypot" aria-hidden="true">اس خانے کو خالی چھوڑیں<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
       <label for="email">ای میل ایڈریس</label>
       <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
       <label><input type="checkbox" id="consent" required> میں TopStoryDesk کا نیوز لیٹر ای میل کے ذریعے وصول کرنے پر رضامند ہوں۔</label>
@@ -127,7 +129,8 @@
         body: JSON.stringify({
           action: 'subscribe',
           email: document.getElementById('email').value,
-          consent: document.getElementById('consent').checked
+          consent: document.getElementById('consent').checked,
+          website: form.elements.website.value
         })
       });
       const data = await response.json().catch(() => ({}));

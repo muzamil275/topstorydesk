@@ -63,7 +63,8 @@
       name: String(fields.get('name') || '').trim(),
       email: String(fields.get('email') || '').trim(),
       topic: String(fields.get('topic') || ''),
-      message: String(fields.get('message') || '').trim(),\n      website: String(fields.get('website') || '').trim()
+      message: String(fields.get('message') || '').trim(),
+      website: String(fields.get('website') || '').trim()
     };
     submit.disabled = true;
     submit.textContent = isUrdu ? 'بھیجا جا رہا ہے…' : 'Sending…';

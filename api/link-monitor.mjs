@@ -68,7 +68,7 @@ export default async function handler(req, res) {
     return res.end('Unauthorized');
   }
 
-  const baseUrl = env('SUPABASE_URL').replace(/\\/+$/, '');
+  const baseUrl = env('SUPABASE_URL').replace(/\/+$/, '');
   const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!baseUrl || !serviceKey) {
     res.statusCode = 503;
