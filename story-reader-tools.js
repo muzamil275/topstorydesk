@@ -184,13 +184,24 @@
 
   function installStoryControls(story) {
     const article = document.querySelector('main article');
-    if (!article || article.querySelector('.ts-reader-tools')) return;
-    const controls = document.createElement('section');
-    controls.className = 'ts-reader-tools';
-    controls.setAttribute('aria-label', word('Reading tools', 'مطالعے کے ٹولز'));
-    const listen = document.createElement('button');
-    listen.type = 'button';
-    listen.textContent = labels.listen();
+    if (!article) return;
+
+    let controls = article.querySelector('.story-reader-tools, .ts-reader-tools');
+    if (!controls) {
+      controls = document.createElement('section');
+      controls.className = 'ts-reader-tools';
+      controls.setAttribute('aria-label', word('Reading tools', 'مطالعے کے ٹولز'));
+      article.querySelector('h1')?.insertAdjacentElement('afterend', controls);
+    }
+
+    let listen = controls.querySelector('[data-story-listen]');
+    if (!listen) {
+      listen = document.createElement('button');
+      listen.type = 'button';
+      listen.dataset.storyListen = 'true';
+      listen.textContent = labels.listen();
+      controls.appendChild(listen);
+    }
     listen.addEventListener('click', () => {
       if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
         listen.textContent = word('Audio is not supported in this browser', 'اس براؤزر میں آڈیو کی سہولت موجود نہیں');
@@ -205,20 +216,30 @@
       listen.textContent = word('Playing…', 'سنایا جا رہا ہے…');
       window.speechSynthesis.speak(utterance);
     });
-    const save = document.createElement('button');
-    save.type = 'button';
+
+    let save = controls.querySelector('[data-story-save]');
+    if (!save) {
+      save = document.createElement('button');
+      save.type = 'button';
+      save.dataset.storySave = 'true';
+      controls.appendChild(save);
+    }
     save.textContent = isSaved(story.id) ? labels.saved() : labels.save();
     save.setAttribute('aria-pressed', String(isSaved(story.id)));
     save.addEventListener('click', () => toggleBookmark(story, save));
-    const stop = document.createElement('button');
-    stop.type = 'button';
+
+    let stop = controls.querySelector('[data-story-stop]');
+    if (!stop) {
+      stop = document.createElement('button');
+      stop.type = 'button';
+      stop.dataset.storyStop = 'true';
+      controls.appendChild(stop);
+    }
     stop.textContent = labels.stop();
     stop.addEventListener('click', () => {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       listen.textContent = labels.listen();
     });
-    controls.append(listen, save, stop);
-    article.querySelector('h1')?.insertAdjacentElement('afterend', controls);
   }
 
   function initialize() {
