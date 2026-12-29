@@ -23,7 +23,7 @@
   <section class="panel" aria-labelledby="newsletter-heading">
     <h2 id="newsletter-heading">Email updates</h2>
     <form id="subscribeForm">
-      <label for="email">Email address</label>
+      <label class="ts-honeypot" aria-hidden="true">Leave this field empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label>\n      <label for="email">Email address</label>
       <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
       <label><input type="checkbox" id="consent" required> I agree to receive the TopStoryDesk newsletter by email.</label>
       <button type="submit">Request subscription</button>
@@ -94,7 +94,7 @@
     try {
       const response = await fetch('/api/reader?action=newsletter', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'subscribe', email: document.getElementById('email').value, consent: document.getElementById('consent').checked })
+        body: JSON.stringify({ action: 'subscribe', email: document.getElementById('email').value, consent: document.getElementById('consent').checked, website: form.elements.website.value })
       });
       const data = await response.json();
       status.textContent = data.message || data.error || 'Request could not be completed.';

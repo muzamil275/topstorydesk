@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#18253b"/><stop offset="1" stop-color="#9a3b25"/></linearGradient></defs><rect width="1200" height="675" fill="url(#g)"/><rect x="120" y="105" width="960" height="465" rx="34" fill="#fff" opacity=".08"/><path d="M260 465l170-180 120 120 115-135 275 195z" fill="#fff" opacity=".18"/><circle cx="870" cy="225" r="58" fill="#ffbd45" opacity=".85"/><text x="600" y="610" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="50" font-weight="800">PUNJABI NEWS WORKSPACE</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title description">
+  <title id="title">TopStoryDesk image placeholder</title>
+  <desc id="description">A branded TopStoryDesk news image placeholder.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101c2b"/>
+      <stop offset="1" stop-color="#57351d"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f4a62a"/>
+      <stop offset="1" stop-color="#ffcf70"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#background)"/>
+  <rect x="70" y="70" width="1060" height="535" rx="34" fill="#fff" opacity=".055"/>
+  <path d="M170 450 365 252l135 135 125-150 290 213z" fill="#fff" opacity=".12"/>
+  <circle cx="900" cy="220" r="70" fill="#f4a62a" opacity=".9"/>
+  <rect x="170" y="500" width="860" height="7" rx="4" fill="url(#accent)"/>
+  <text x="600" y="565" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="56" font-weight="800" letter-spacing="2">TOPSTORYDESK</text>
+  <text x="600" y="610" text-anchor="middle" fill="#f5dfbb" font-family="Arial,sans-serif" font-size="21" letter-spacing="5">ENGLISH  •  اردو</text>
+</svg>
