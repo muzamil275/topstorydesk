@@ -69,6 +69,28 @@ async function recordViewWithServiceRole(storyId, visitorHash) {
   return result === true;
 }
 
+
+async function recordAnalyticsWithServiceRole(storyId, visitorHash, language) {
+  const response = await serviceRoleFetch('rpc/record_news_post_analytics', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_post_id: storyId,
+      p_visitor_hash: visitorHash,
+      p_language: language
+    }),
+    signal: AbortSignal.timeout(10000)
+  });
+
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(result?.message || 'Language analytics could not be recorded.');
+    error.status = response.status;
+    throw error;
+  }
+
+  return result === true;
+}
+
 async function writeServiceRoleDatabase(path, method, payload, prefer = 'return=representation') {
   const config = serviceRoleDatabaseConfig();
   const response = await fetch(config.baseUrl + '/rest/v1/' + path, {
@@ -826,8 +848,13 @@ function cookieValue(req) {
 
 async function recordView(req, res) {
   if (isObviousBot(req.headers['user-agent'])) return json(res, { recorded: false }, 202);
+  if (req.body?.consent !== true) {
+    return json(res, { recorded: false, reason: 'analytics_consent_required' }, 202);
+  }
+
   const storyId = String(req.body?.storyId || '');
   if (!validStoryId(storyId)) return json(res, { error: 'A valid story ID is required.' }, 400);
+  const language = req.body?.language === 'ur' ? 'ur' : 'en';
   const limit = rateLimit('reader-view:' + clientIp(req), 30, 60_000);
   if (!limit.allowed) {
     res.setHeader('Retry-After', String(limit.retryAfter));
@@ -849,9 +876,31 @@ async function recordView(req, res) {
 
     const visitorHash = crypto.createHash('sha256').update(visitorId).digest('hex');
     const recorded = await recordViewWithServiceRole(storyId, visitorHash);
-    return json(res, { recorded });
+    const analyticsRecorded = await recordAnalyticsWithServiceRole(storyId, visitorHash, language);
+    return json(res, { recorded, analyticsRecorded, language });
   } catch {
     return json(res, { error: 'View collection is temporarily unavailable.' }, 503);
+  }
+}
+
+async function storyRevisions(req, res) {
+  const storyId = String(req.query?.id || '');
+  if (!validStoryId(storyId)) return json(res, { error: 'A valid story ID is required.' }, 400);
+
+  const limit = rateLimit('reader-revisions:' + clientIp(req), 40, 60_000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, { error: 'Too many update-history requests.' }, 429);
+  }
+
+  try {
+    const rows = await dbRequest(
+      'news_post_revisions?post_id=eq.' + encodeURIComponent(storyId) +
+      '&select=id,change_note_en,change_note_ur,changed_at&order=changed_at.desc&limit=10'
+    );
+    return json(res, { revisions: Array.isArray(rows) ? rows : [] });
+  } catch {
+    return json(res, { error: 'Story update history is temporarily unavailable.' }, 503);
   }
 }
 
@@ -949,7 +998,7 @@ module.exports = async (req, res) => {
     authors: { method: 'GET', handler: authorsDirectory },
     'data-visuals': { method: 'GET', handler: dataVisuals },
     'most-read': { method: 'GET', handler: mostRead },
-    view: { method: 'POST', handler: recordView },
+    view: { method: 'POST', handler: recordView },\n    revisions: { method: 'GET', handler: storyRevisions },
     tags: { method: 'PUT', handler: saveTags },
     'author-save': { method: 'PUT', handler: saveAuthorProfile },
     'story-author-assign': { method: 'PUT', handler: assignStoryAuthor },

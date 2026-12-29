@@ -402,10 +402,21 @@
 
   function recordView(storyId) {
     if (!/^[1-9][0-9]{0,18}$/.test(String(storyId || ''))) return;
+    let analyticsConsent = false;
+    try {
+      analyticsConsent = localStorage.getItem('ts-analytics-consent') === 'accepted';
+    } catch {
+      analyticsConsent = false;
+    }
+    if (!analyticsConsent) return;
+
+    const language = String(document.documentElement.lang || '').toLowerCase().startsWith('ur') ||
+      location.pathname.startsWith('/ur/') ? 'ur' : 'en';
+
     fetch(`${api}/reader?action=view`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ storyId: String(storyId) }),
+      body: JSON.stringify({ storyId: String(storyId), consent: true, language }),
       keepalive: true
     }).catch(() => {});
   }
