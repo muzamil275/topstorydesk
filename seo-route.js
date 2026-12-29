@@ -2,7 +2,7 @@
 
 (() => {
   const SITE_ORIGIN = 'https://topstorydesk.tech';
-  const SOCIAL_IMAGE_URL = 'https://wsrv.nl/?url=https%3A%2F%2Ftopstorydesk.tech%2Fog-image.svg%3Fv%3D20261228-jpeg&w=1200&h=630&output=jpg&q=82';
+  const SOCIAL_IMAGE_URL = 'https://topstorydesk.tech/og-image.svg?v=20261229-direct-og';
 
   const CATEGORY_LABELS = Object.freeze({
     pakistan: { en: 'Pakistan', ur: 'پاکستان' },
@@ -111,7 +111,7 @@
 
     return {
       title: 'Top 5 Pakistan News Today',
-      description: 'Get today’s top five Pakistan news stories in English and Urdu, with concise updates and links to original reporting.',
+      description: 'Pakistan’s top five daily headlines in English and Urdu.',
       locale: 'en_PK'
     };
   }
@@ -183,7 +183,7 @@
     updateMetaTag('property', 'og:type', 'website');
     updateMetaTag('property', 'og:image', SOCIAL_IMAGE_URL);
     updateMetaTag('property', 'og:image:secure_url', SOCIAL_IMAGE_URL);
-    updateMetaTag('property', 'og:image:type', 'image/jpeg');
+    updateMetaTag('property', 'og:image:type', 'image/svg+xml');
     updateMetaTag('property', 'og:image:width', '1200');
     updateMetaTag('property', 'og:image:height', '630');
     updateMetaTag(
