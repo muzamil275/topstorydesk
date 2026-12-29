@@ -12,7 +12,7 @@ const NEWS_FIELDS = [
   'id', 'section', 'category', 'title_en', 'title_ur', 'excerpt_en', 'excerpt_ur',
   'image_url', 'image_alt_en', 'image_alt_ur', 'source_name', 'source_url',
   'published_on', 'daily_rank', 'is_published', 'workflow_status',
-  'scheduled_publish_at', 'published_at', 'created_at', 'updated_at'
+  'scheduled_publish_at', 'created_at', 'updated_at'
 ].join(',');
 
 const VALID_STATUS = new Set(['draft', 'review', 'published']);
@@ -57,15 +57,15 @@ function validDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
 }
 
-function parseFields(body) {
+function safeHttpsUrl(value) {\n  const safe = safeUrl(value);\n  if (!safe) return null;\n  try { return new URL(safe).protocol === 'https:' ? safe : null; } catch { return null; }\n}\n\nfunction parseFields(body) {
   const imageRaw = String(body.imageUrl || '').trim();
   const sourceRaw = String(body.sourceUrl || '').trim();
   const category = safeText(body.category, 60);
   const requestedSection = validNewsSection(body.section);
   const rank = Number(body.dailyRank);
   const publishedOn = String(body.publishedOn || karachiDate());
-  const imageUrl = imageRaw ? safeUrl(imageRaw) : null;
-  const sourceUrl = sourceRaw ? safeUrl(sourceRaw) : null;
+  const imageUrl = imageRaw ? safeHttpsUrl(imageRaw) : null;
+  const sourceUrl = sourceRaw ? safeHttpsUrl(sourceRaw) : null;
   const status = String(body.workflowStatus || body.status || 'draft').toLowerCase();
 
   return {

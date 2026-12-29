@@ -997,7 +997,7 @@ async function popularNews(date) {
 }
 
 async function publishScheduledStories() {
-  const base = env('SUPABASE_URL').replace(/\\/+$/, '');
+  const base = env('SUPABASE_URL').replace(/\/+$/, '');
   const key = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!base || !key) throw new Error('Scheduled publishing credentials are unavailable.');
 
