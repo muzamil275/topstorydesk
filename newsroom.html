@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Newsroom | TopStoryDesk</title>
+  <link rel="canonical" href="https://topstorydesk.tech/newsroom">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/reader-preferences.css?v=20261229-reader-preferences">
+  <style>
+    body{min-height:100vh;padding:28px 18px;background:#f4f1eb;color:#252525}
+    .newsroom-shell{max-width:1160px;margin:24px auto 80px}
+    .newsroom-header{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+    .newsroom-header h1{margin:4px 0;font:600 clamp(2rem,5vw,3.2rem)/1.1 Georgia,serif}
+    .newsroom-header p{margin:0;color:#6c655b}
+    .newsroom-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);gap:22px;align-items:start}
+    .newsroom-panel{padding:22px;border:1px solid #ded6c9;border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(50,40,20,.04)}
+    .newsroom-panel h2{margin:0 0 16px;font:600 1.45rem Georgia,serif}
+    .newsroom-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+    .newsroom-filters select,.newsroom-form input,.newsroom-form textarea,.newsroom-form select{box-sizing:border-box;width:100%;min-width:0;padding:11px;border:1px solid #cfc7ba;border-radius:8px;background:#fff;color:#252525;font:inherit}
+    .newsroom-filters select{width:auto;min-width:140px}
+    .newsroom-form{display:grid;gap:12px}
+    .newsroom-form label{display:grid;gap:5px;font-size:13px;font-weight:700}
+    .newsroom-form textarea{min-height:86px;resize:vertical}
+    .newsroom-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .newsroom-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+    .newsroom-actions button,.newsroom-story button{border:0;border-radius:8px;padding:10px 13px;background:#81570c;color:#fff;font:700 13px Arial,sans-serif;cursor:pointer}
+    .newsroom-actions .secondary,.newsroom-story button.secondary{background:#ece7dd;color:#38332a}
+    .newsroom-actions button:disabled{opacity:.6;cursor:wait}
+    .newsroom-status{min-height:1.4em;margin:8px 0 0;font-size:13px}
+    .newsroom-status[data-kind=error]{color:#a12b2b}
+    .newsroom-status[data-kind=success]{color:#147a46}
+    .newsroom-list{display:grid;gap:10px;max-height:1000px;overflow:auto}
+    .newsroom-story{padding:14px;border:1px solid #e7e0d5;border-radius:11px;background:#fff}
+    .newsroom-story h3{margin:0 0 8px;font-size:16px;line-height:1.45}
+    .newsroom-story p{margin:4px 0;color:#6b645a;font-size:12px}
+    .newsroom-story-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+    .newsroom-badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#eee8dc;color:#55452e;font:700 11px Arial,sans-serif}
+    .newsroom-empty{padding:22px;text-align:center;color:#756d62;border:1px dashed #d2c9bc;border-radius:10px}
+    .newsroom-help{font-size:12px;color:#766e62;line-height:1.6}
+    .newsroom-link{color:#81570c;font-weight:700}
+    @media(max-width:850px){.newsroom-layout{grid-template-columns:1fr}}
+    @media(max-width:540px){body{padding:15px 10px}.newsroom-panel{padding:15px}.newsroom-two{grid-template-columns:1fr}.newsroom-filters select{flex:1}}
+  </style>
+</head>
+<body>
+  <header class="newsroom-header">
+    <div>
+      <a class="newsroom-link" href="/">← TopStoryDesk</a>
+      <h1>Newsroom</h1>
+      <p>Draft, review, schedule and publish bilingual stories.</p>
+    </div>
+    <div data-ts-reader-preferences></div>
+  </header>
+  <main class="newsroom-shell">
+    <div class="newsroom-layout">
+      <section class="newsroom-panel" aria-labelledby="form-heading">
+        <h2 id="form-heading">Create or edit a story</h2>
+        <form id="newsroomForm" class="newsroom-form">
+          <input type="hidden" name="id">
+          <div class="newsroom-two">
+            <label>Section
+              <select name="section" required>
+                <option value="pakistan">Pakistan</option><option value="world">World</option>
+                <option value="business">Business</option><option value="economy">Economy</option>
+                <option value="technology">Technology</option><option value="sports">Sports</option>
+                <option value="explainers">Explainers</option><option value="factcheck">Fact Check</option>
+              </select>
+            </label>
+            <label>Category<input name="category" maxlength="60" required placeholder="e.g. Pakistan Politics"></label>
+          </div>
+          <label>English headline<input name="titleEn" maxlength="220" required></label>
+          <label>Urdu headline<input name="titleUr" maxlength="220" required dir="rtl"></label>
+          <label>English summary<textarea name="excerptEn" maxlength="1200" required></textarea></label>
+          <label>Urdu summary<textarea name="excerptUr" maxlength="1200" required dir="rtl"></textarea></label>
+          <div class="newsroom-two">
+            <label>Publication date<input type="date" name="publishedOn" required></label>
+            <label>Story rank (6-26)<input type="number" name="dailyRank" min="6" max="26" step="1" value="6" required></label>
+          </div>
+          <label>Image URL (optional)<input name="imageUrl" type="url" placeholder="https://..."></label>
+          <div class="newsroom-two">
+            <label>Image alt text - English<input name="imageAltEn" maxlength="240"></label>
+            <label>Image alt text - Urdu<input name="imageAltUr" maxlength="240" dir="rtl"></label>
+          </div>
+          <div class="newsroom-two">
+            <label>Original source name<input name="sourceName" maxlength="120" required></label>
+            <label>Source URL<input name="sourceUrl" type="url" required></label>
+          </div>
+          <div class="newsroom-two">
+            <label>Workflow status
+              <select name="workflowStatus">
+                <option value="draft">Draft</option>
+                <option value="review">Review</option>
+                <option value="published">Published</option>
+              </select>
+            </label>
+            <label>Schedule for - optional<input name="scheduledPublishAt" type="datetime-local"></label>
+          </div>
+          <div class="newsroom-two">
+            <label>Update note - English<input name="changeNoteEn" maxlength="500" value="Story updated."></label>
+            <label>Update note - Urdu<input name="changeNoteUr" maxlength="500" value="خبر میں ترمیم کی گئی۔" dir="rtl"></label>
+          </div>
+          <p class="newsroom-help">Ranks 1-5 remain reserved for the daily Top 5. Stories sent to Review can be published manually or scheduled. Publishing verifies the image URL, file type and dimensions.</p>
+          <div class="newsroom-actions">
+            <button type="submit">Save story</button>
+            <button type="button" class="secondary" id="resetNewsroom">Clear form</button>
+          </div>
+          <p id="newsroomStatus" class="newsroom-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="newsroom-panel" aria-labelledby="stories-heading">
+        <h2 id="stories-heading">Stories</h2>
+        <div class="newsroom-filters">
+          <select id="statusFilter" aria-label="Filter by workflow status">
+            <option value="all">All statuses</option><option value="draft">Draft</option>
+            <option value="review">Review</option><option value="published">Published</option>
+          </select>
+          <button type="button" id="refreshNewsroom" class="secondary">Refresh</button>
+        </div>
+        <div id="newsroomList" class="newsroom-list" aria-live="polite">
+          <div class="newsroom-empty">Checking your newsroom access…</div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="/config.js?v=20261222-support-email"></script>
+  <script src="/reader-preferences.js?v=20261229-reader-preferences"></script>
+  <script src="/newsroom.js?v=20261229-workflow"></script>
+</body>
+</html>
