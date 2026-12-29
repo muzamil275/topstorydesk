@@ -26,16 +26,16 @@ function safeExternalUrl(value) {
   }
 }
 
-async function checkUrl(url) {
+async function checkUrl(url, forceGet = false) {
   try {
     let response = await fetch(url, {
-      method: 'HEAD',
+      method: forceGet ? 'GET' : 'HEAD',
       redirect: 'follow',
       signal: AbortSignal.timeout(7000),
       headers: { 'User-Agent': 'TopStoryDesk-LinkMonitor/1.0' }
     });
 
-    if ([403, 405, 501].includes(response.status)) {
+    if (!forceGet && [403, 405, 501].includes(response.status)) {
       response = await fetch(url, {
         method: 'GET',
         redirect: 'follow',
@@ -100,7 +100,7 @@ export default async function handler(req, res) {
     })));
     rows.push(...checks);
 
-    const siteHealth = await checkUrl(SITE + '/api/health');
+    const siteHealth = await checkUrl(SITE + '/api/health', true);
     rows.push({
       post_id: null,
       source_url: SITE + '/api/health',

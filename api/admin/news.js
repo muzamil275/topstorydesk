@@ -111,11 +111,7 @@ function validateFields(fields) {
   }
   if (fields.scheduledAt && fields.scheduledAt.getTime() <= Date.now()) {
     return 'Scheduled publication time must be in the future.';
-  }
-  if (fields.status === 'review' && !fields.scheduledAt) {
-    return 'Review stories can be queued for a future publication time, or approved by the owner.';
-  }
-  if (fields.status !== 'review' && fields.scheduledAt) {
+  }\n  if (fields.status !== 'review' && fields.scheduledAt) {
     return 'Only stories in Review can have a scheduled publication time.';
   }
   return '';

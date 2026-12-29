@@ -46,7 +46,7 @@
   }
 
   function applyFontSize(size) {
-    const next = Math.max(MIN_SIZE, Math.min(MAX_SIZE, Number(size) || 18));
+    const next = Math.max(MIN_SIZE, Math.min(MAX_SIZE, Number(size) || 18));\n    document.documentElement.classList.add('ts-reader-font-adjust');
     document.documentElement.style.setProperty('--ts-reader-font-size', next + 'px');
     document.documentElement.dataset.tsReaderFontSize = String(next);
     const decrease = document.querySelector('[data-ts-font-down]');
