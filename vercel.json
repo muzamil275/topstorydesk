@@ -236,6 +236,10 @@
       "destination": "/api/index?__route=admin/gemini-drafts"
     },
     {
+      "source": "/api/mcp",
+      "destination": "/api/index?__route=mcp"
+    },
+    {
       "source": "/api/admin/payment",
       "destination": "/api/index?__route=admin/payment"
     },
