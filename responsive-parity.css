@@ -973,3 +973,71 @@ body[data-mode="premium"] #mostReadSection .most-read-periods button.active {
 
 /* Preserve mobile-specific single-column reading and touch-friendly controls.
    The rules below intentionally leave the existing phone layout in place. */
+
+
+/* Dynamic reader-features.css is loaded after the main page styles. These
+   higher-specificity rules keep the same desktop grid and card dimensions
+   after the Most Read component has been initialized. */
+@media (min-width: 761px) {
+  #mostReadSection .most-read-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  #mostReadSection .most-read-card {
+    display: flex;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    min-width: 0;
+    min-height: 100%;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  #mostReadSection .most-read-card img {
+    flex: 0 0 100px !important;
+    width: 100px !important;
+    min-width: 100px;
+    height: 72px !important;
+    object-fit: cover;
+  }
+
+  #mostReadSection .most-read-card-copy {
+    display: grid;
+    flex: 1 1 auto !important;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  #mostReadSection .most-read-card strong {
+    font-size: .94rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  #mostReadSection .most-read-count {
+    flex: 0 0 auto;
+    align-self: flex-end;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .popular-news-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1399px) {
+  .popular-news-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1400px) {
+  #mostReadSection .most-read-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
