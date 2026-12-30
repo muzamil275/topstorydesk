@@ -232,6 +232,10 @@
       "destination": "/api/index?__route=admin/news"
     },
     {
+      "source": "/api/admin/gemini-drafts",
+      "destination": "/api/index?__route=admin/gemini-drafts"
+    },
+    {
       "source": "/api/admin/payment",
       "destination": "/api/index?__route=admin/payment"
     },
