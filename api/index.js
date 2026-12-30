@@ -27,6 +27,7 @@ const routeLoaders = Object.freeze({
   subscription: () => require('../api-handlers/subscription.js'),
   'admin/news': () => require('../api-handlers/admin/news.js'),
   'admin/gemini-drafts': async () => (await import('../api-handlers/admin/gemini-drafts.mjs')).default,
+  mcp: async () => (await import('../api-handlers/mcp.mjs')).default,
   'admin/payment': () => require('../api-handlers/admin/payment.js'),
   'admin/payments': () => require('../api-handlers/admin/payments.js'),
   'admin/subscriptions': () => require('../api-handlers/admin/subscriptions.js')
