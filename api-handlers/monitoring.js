@@ -17,7 +17,7 @@ module.exports = async function monitoring(req, res) {
   if (!user) return;
   if (!isOwner(user)) return json(res, { error: 'Owner access required.' }, 403);
 
-  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\\/+$/, '');
+  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!baseUrl || !serviceKey) return json(res, { error: 'Monitoring is not configured.' }, 503);
 

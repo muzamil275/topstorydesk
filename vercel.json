@@ -172,16 +172,100 @@
   ],
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "/api/index?__route=:path*"
+      "source": "/api/analytics",
+      "destination": "/api/index?__route=analytics"
+    },
+    {
+      "source": "/api/daily-news-cron",
+      "destination": "/api/index?__route=daily-news-cron"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/index?__route=health"
+    },
+    {
+      "source": "/api/link-monitor",
+      "destination": "/api/index?__route=link-monitor"
+    },
+    {
+      "source": "/api/me",
+      "destination": "/api/index?__route=me"
+    },
+    {
+      "source": "/api/monitoring",
+      "destination": "/api/index?__route=monitoring"
+    },
+    {
+      "source": "/api/news-image",
+      "destination": "/api/index?__route=news-image"
+    },
+    {
+      "source": "/api/news",
+      "destination": "/api/index?__route=news"
+    },
+    {
+      "source": "/api/og-image",
+      "destination": "/api/index?__route=og-image"
+    },
+    {
+      "source": "/api/payments",
+      "destination": "/api/index?__route=payments"
+    },
+    {
+      "source": "/api/reader",
+      "destination": "/api/index?__route=reader"
+    },
+    {
+      "source": "/api/rss",
+      "destination": "/api/index?__route=rss"
+    },
+    {
+      "source": "/api/sitemap",
+      "destination": "/api/index?__route=sitemap"
+    },
+    {
+      "source": "/api/subscription",
+      "destination": "/api/index?__route=subscription"
+    },
+    {
+      "source": "/api/admin/news",
+      "destination": "/api/index?__route=admin/news"
+    },
+    {
+      "source": "/api/admin/payment",
+      "destination": "/api/index?__route=admin/payment"
+    },
+    {
+      "source": "/api/admin/payments",
+      "destination": "/api/index?__route=admin/payments"
+    },
+    {
+      "source": "/api/admin/subscriptions",
+      "destination": "/api/index?__route=admin/subscriptions"
     },
     {
       "source": "/rss.xml",
-      "destination": "/api/rss?lang=en"
+      "destination": "/api/index?__route=rss&lang=en"
     },
     {
       "source": "/ur/rss.xml",
-      "destination": "/api/rss?lang=ur"
+      "destination": "/api/index?__route=rss&lang=ur"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index?__route=sitemap"
+    },
+    {
+      "source": "/news-sitemap.xml",
+      "destination": "/api/index?__route=sitemap&type=news"
+    },
+    {
+      "source": "/ur/story/:id",
+      "destination": "/api/index?__route=news&story=:id&lang=ur"
+    },
+    {
+      "source": "/story/:id",
+      "destination": "/api/index?__route=news&story=:id&lang=en"
     },
     {
       "source": "/newsroom",
@@ -270,22 +354,6 @@
     {
       "source": "/ur",
       "destination": "/"
-    },
-    {
-      "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
-    },
-    {
-      "source": "/news-sitemap.xml",
-      "destination": "/api/sitemap?type=news"
-    },
-    {
-      "source": "/ur/story/:id",
-      "destination": "/api/news?story=:id&lang=ur"
-    },
-    {
-      "source": "/story/:id",
-      "destination": "/api/news?story=:id&lang=en"
     }
   ],
   "crons": [

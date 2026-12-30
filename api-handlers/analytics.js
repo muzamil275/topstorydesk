@@ -18,7 +18,7 @@ module.exports = async function analytics(req, res) {
   if (!isOwner(user)) return json(res, { error: 'Owner access required.' }, 403);
 
   const days = Math.max(1, Math.min(90, Number.parseInt(req.query?.days || '7', 10) || 7));
-  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\\/+$/, '');
+  const baseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!baseUrl || !serviceKey) return json(res, { error: 'Analytics service is not configured.' }, 503);
 

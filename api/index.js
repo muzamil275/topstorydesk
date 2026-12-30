@@ -56,10 +56,25 @@ function routeNameFromRequest(req) {
     return decoded;
   };
 
-  // The explicit rewrite sets __route. Keep "path" for compatibility with
-  // deployments created before the rewrite was added.
+  // Read the named route from Vercel's parsed query when available.
+  // Parse the rewritten request URL as a fallback for runtime adapters that
+  // do not populate req.query.
+  let urlRoute = '';
+  for (const candidate of [req.url, req.originalUrl]) {
+    if (!candidate) continue;
+    try {
+      const requestUrl = new URL(String(candidate), 'https://topstorydesk.tech');
+      urlRoute = requestUrl.searchParams.get('__route') || '';
+      if (urlRoute) break;
+    } catch {
+      // Try the next request URL field.
+    }
+  }
+
+  // Explicit per-endpoint rewrites always set __route. Keep "path" for
+  // compatibility with direct internal calls and earlier deployments.
   const explicitRoute = normalize(
-    req.query?.__route ?? req.query?.path
+    req.query?.__route ?? urlRoute ?? req.query?.path
   );
   if (routeLoaders[explicitRoute]) return explicitRoute;
 
