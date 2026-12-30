@@ -1,3 +1,7 @@
+import newsDuplicateHelpers from '../lib/news-duplicates.js';
+
+const { findDuplicateStory } = newsDuplicateHelpers;
+
 import newsSectionHelpers from '../lib/news-sections.js';
 import newsletterDelivery from '../lib/newsletter-delivery.js';
 
@@ -1010,7 +1014,7 @@ async function publishScheduledStories() {
   const dueResponse = await fetch(
     base + '/rest/v1/news_posts?workflow_status=eq.review&is_published=eq.false&scheduled_publish_at=lte.' +
     encodeURIComponent(now) +
-    '&select=id,published_on,daily_rank,title_en&order=scheduled_publish_at.asc,id.asc&limit=50',
+    '&select=id,published_on,daily_rank,title_en,title_ur,source_url&order=scheduled_publish_at.asc,id.asc&limit=50',
     { headers, signal: AbortSignal.timeout(10000) }
   );
   const dueRows = await dueResponse.json().catch(() => null);
@@ -1019,7 +1023,61 @@ async function publishScheduledStories() {
   }
 
   const results = [];
+  const publishedRowsByDate = new Map();
+
   for (const story of dueRows) {
+    const publishDateKey = String(story.published_on || '');
+    if (!publishedRowsByDate.has(publishDateKey)) {
+      const fromDateValue = new Date(publishDateKey + 'T00:00:00Z');
+      if (Number.isNaN(fromDateValue.getTime())) {
+        results.push({ id: story.id, status: 'failed', reason: 'Scheduled publication date is invalid.' });
+        continue;
+      }
+      fromDateValue.setUTCDate(fromDateValue.getUTCDate() - 7);
+      const fromDate = fromDateValue.toISOString().slice(0, 10);
+      const duplicateResponse = await fetch(
+        base + '/rest/v1/news_posts?is_published=eq.true&published_on=gte.' +
+        encodeURIComponent(fromDate) +
+        '&select=id,title_en,title_ur,source_url,published_on&order=published_on.desc&limit=300',
+        { headers, signal: AbortSignal.timeout(10000) }
+      );
+      const duplicateRows = await duplicateResponse.json().catch(() => null);
+      if (!duplicateResponse.ok || !Array.isArray(duplicateRows)) {
+        results.push({ id: story.id, status: 'failed', reason: 'Duplicate story check failed.' });
+        continue;
+      }
+      publishedRowsByDate.set(publishDateKey, duplicateRows);
+    }
+
+    const publishedRows = publishedRowsByDate.get(publishDateKey) || [];
+    const duplicate = findDuplicateStory(story, publishedRows);
+    if (duplicate) {
+      const clearScheduleResponse = await fetch(
+        base + '/rest/v1/news_posts?id=eq.' + encodeURIComponent(story.id) +
+        '&workflow_status=eq.review&is_published=eq.false',
+        {
+          method: 'PATCH',
+          headers: { ...headers, Prefer: 'return=representation' },
+          body: JSON.stringify({
+            scheduled_publish_at: null,
+            updated_at: new Date().toISOString()
+          }),
+          signal: AbortSignal.timeout(10000)
+        }
+      );
+      const cleared = await clearScheduleResponse.json().catch(() => null);
+      if (!clearScheduleResponse.ok || !Array.isArray(cleared) || !cleared.length) {
+        results.push({
+          id: story.id,
+          status: 'failed',
+          reason: 'Duplicate story detected, but its scheduled release could not be cancelled.'
+        });
+        continue;
+      }
+      results.push({ id: story.id, status: 'blocked_duplicate', duplicate });
+      continue;
+    }
+
     const takenResponse = await fetch(
       base + '/rest/v1/news_posts?is_published=eq.true&published_on=eq.' +
       encodeURIComponent(story.published_on) +
@@ -1070,12 +1128,20 @@ async function publishScheduledStories() {
       continue;
     }
     results.push({ id: story.id, status: 'published', rank });
+    publishedRows.push({
+      id: story.id,
+      title_en: story.title_en,
+      title_ur: story.title_ur,
+      source_url: story.source_url,
+      published_on: story.published_on
+    });
   }
 
   return {
     checked: dueRows.length,
     published: results.filter(item => item.status === 'published').length,
     failed: results.filter(item => item.status === 'failed').length,
+    duplicatesBlocked: results.filter(item => item.status === 'blocked_duplicate').length,
     results
   };
 }
