@@ -339,6 +339,63 @@ function allocateRanks(stories, existing) {
   return output;
 }
 
+export async function createGeminiDraftResearch({ from, to, user, authHeader }) {
+  if (!validDate(from) || !validDate(to) || from > to) {
+    const error = new Error("Provide valid from and to dates in YYYY-MM-DD format.");
+    error.status = 422;
+    throw error;
+  }
+  const rangeDays = Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000) + 1;
+  if (rangeDays > 31) {
+    const error = new Error("A single Gemini research batch may cover at most 31 days.");
+    error.status = 422;
+    throw error;
+  }
+  if (!user || typeof user.id !== "string") throw new Error("A verified owner identity is required.");
+
+  const existing = await existingRows(from, to, authHeader || "");
+  const result = await askGemini(from, to);
+  const verified = await verifyCandidates(result.stories, result.grounding, from, to, existing);
+  const ranked = allocateRanks(verified, existing).slice(0, 25);
+  if (!ranked.length) {
+    return {
+      ok: true,
+      generated: result.stories.length,
+      verified: 0,
+      saved_drafts: 0,
+      message: "Gemini returned candidates, but none passed the independent publisher, date, grounding and duplicate checks. Nothing was saved."
+    };
+  }
+
+  const response = await supabaseFetch("news_posts", {
+    method: "POST",
+    authHeader: authHeader || "",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify(ranked.map(story => ({
+      ...story,
+      published_by: user.id
+    })))
+  });
+  const saved = await dbJson(response);
+  if (!response.ok || !Array.isArray(saved) || saved.length !== ranked.length) {
+    const error = new Error("Draft insertion could not be confirmed.");
+    error.status = 503;
+    error.saved_count = Array.isArray(saved) ? saved.length : 0;
+    throw error;
+  }
+
+  return {
+    ok: true,
+    generated: result.stories.length,
+    verified: verified.length,
+    saved_drafts: saved.length,
+    ids: saved.map(row => row.id),
+    status: "draft",
+    published: 0,
+    note: "All saved stories remain unpublished drafts. Review and approve them separately."
+  };
+}
+
 export default async function handler(req, res) {
   cors(req, res);
   res.setHeader("Cache-Control", "private, no-store");
@@ -357,55 +414,16 @@ export default async function handler(req, res) {
     if (!isOwner(user)) return json(res, { error: "Owner access required." }, 403);
 
     const body = await parseJsonBody(req);
-    const from = String(body.from || "");
-    const to = String(body.to || "");
-    if (!validDate(from) || !validDate(to) || from > to) {
-      return json(res, { error: "Provide valid from and to dates in YYYY-MM-DD format." }, 422);
-    }
-    const rangeDays = Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000) + 1;
-    if (rangeDays > 31) return json(res, { error: "A single Gemini research batch may cover at most 31 days." }, 422);
-
-    const existing = await existingRows(from, to, req.headers.authorization || "");
-    const result = await askGemini(from, to);
-    const verified = await verifyCandidates(result.stories, result.grounding, from, to, existing);
-    const ranked = allocateRanks(verified, existing).slice(0, 25);
-    if (!ranked.length) {
-      return json(res, {
-        ok: true,
-        generated: result.stories.length,
-        verified: 0,
-        saved_drafts: 0,
-        message: "Gemini returned candidates, but none passed the independent publisher, date, grounding and duplicate checks. Nothing was saved."
-      });
-    }
-
-    const response = await supabaseFetch("news_posts", {
-      method: "POST",
-      authHeader: req.headers.authorization || "",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify(ranked.map(story => ({
-        ...story,
-        published_by: user.id
-      })))
+    const result = await createGeminiDraftResearch({
+      from: String(body.from || ""),
+      to: String(body.to || ""),
+      user,
+      authHeader: req.headers.authorization || ""
     });
-    const saved = await dbJson(response);
-    if (!response.ok || !Array.isArray(saved) || saved.length !== ranked.length) {
-      return json(res, { error: "Draft insertion could not be confirmed.", saved_count: Array.isArray(saved) ? saved.length : 0 }, 503);
-    }
-
-    return json(res, {
-      ok: true,
-      generated: result.stories.length,
-      verified: verified.length,
-      saved_drafts: saved.length,
-      ids: saved.map(row => row.id),
-      status: "draft",
-      published: 0,
-      note: "All saved stories remain unpublished drafts. Review and approve them separately."
-    }, 201);
+    return json(res, result, result.saved_drafts ? 201 : 200);
   } catch (error) {
     console.error("[TopStoryDesk Gemini draft research] " + String(error?.message || "Research failed").slice(0, 220));
-    return json(res, { error: String(error?.message || "Gemini draft research failed").slice(0, 240) }, 500);
+    return json(res, { error: String(error?.message || "Gemini draft research failed").slice(0, 240) }, error.status || 500);
   }
 }
 
