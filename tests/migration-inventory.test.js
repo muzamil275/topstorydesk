@@ -11,7 +11,7 @@ const readSqlFiles = directory => fs.readdirSync(path.join(root, directory))
 test('tracked migration inventory matches the documented production counts', () => {
   const databaseMigrations = readSqlFiles('database/migrations');
   const cliMigrations = readSqlFiles('supabase/migrations');
-  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const readme = fs.readFileSync(path.join(root, 'README FIRST BEFORE DOING ANY WORK.md'), 'utf8');
 
   assert.equal(databaseMigrations.length, 13);
   assert.equal(cliMigrations.length, 3);
