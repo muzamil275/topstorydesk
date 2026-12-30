@@ -28,7 +28,7 @@ function installPremiumFixes() {
     body[data-mode="premium"] .premium-mode .premium-card .premium-tag,
     body[data-mode="premium"] .premium-mode .primary,
     body[data-mode="premium"] .premium-mode .secondary,
-    body[data-mode="premium"] .premium-mode{width:100%;max-width:100%;box-sizing:border-box;}body[data-mode="premium"] .premium-mode .premium-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:100%;margin-left:auto;margin-right:auto;}body[data-mode="premium"] .premium-mode .premium-card{grid-column:span 1;box-sizing:border-box;}
+    body[data-mode="premium"] .premium-mode{width:100%;max-width:100%;box-sizing:border-box;}body[data-mode="premium"] .premium-mode .premium-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:100%;margin-left:auto;margin-right:auto;}body[data-mode="premium"] .premium-mode .premium-card{grid-column:span 1;box-sizing:border-box;}
     body[data-mode="premium"] .premium-mode .premium-card{min-width:0;max-width:100%;}
     body[data-mode="premium"] .premium-mode .premium-card h3{overflow-wrap:anywhere;}
     body[data-mode="premium"] .premium-mode .premium-card p{overflow-wrap:anywhere;}
@@ -53,6 +53,605 @@ function installPremiumFixes() {
     }
     @supports not (height:100dvh){@media (max-width:700px){body[data-mode="premium"] .premium-mode{min-height:calc(100vh - 64px);}}}
     @media (prefers-reduced-motion:reduce){#premiumMode .premium-news-pager .news-page{transition:none;}}
+
+    /* =====================================================================
+       PREMIUM MODE - RESPONSIVE PARITY WITH THE CORRECTED BASIC EDITION
+       Everything in this block is restricted to Premium mode. Basic mode
+       keeps its existing typography, spacing, cards and breakpoints intact.
+       ===================================================================== */
+
+    body[data-mode="premium"] #premiumMode.premium-mode {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      min-width: 0 !important;
+      margin-left: calc(50% - 50vw) !important;
+      margin-right: calc(50% - 50vw) !important;
+      box-sizing: border-box !important;
+      overflow-x: clip !important;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-hero {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) max-content;
+      grid-template-rows: auto;
+      align-items: center;
+      justify-content: stretch;
+      gap: clamp(20px, 3vw, 42px);
+      width: 100% !important;
+      max-width: 1320px !important;
+      min-width: 0 !important;
+      margin: 0 auto;
+      padding: 0 0 clamp(24px, 3vw, 36px);
+      overflow: visible !important;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-hero > div {
+      display: block !important;
+      grid-column: 1;
+      grid-row: 1;
+      width: 100% !important;
+      max-width: none !important;
+      min-width: 0 !important;
+      flex: none !important;
+      align-self: center;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-hero > div > .eyebrow {
+      display: block;
+      width: 100%;
+      margin: 0 0 12px;
+      font-size: .76rem;
+      line-height: 1.45;
+      letter-spacing: .15em;
+      white-space: normal;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-hero h2 {
+      display: block !important;
+      width: 100% !important;
+      max-width: min(100%, 1080px) !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      padding: .08em 0 .16em;
+      font-size: clamp(3rem, 5.3vw, 5.5rem) !important;
+      line-height: 1.08 !important;
+      font-weight: 820 !important;
+      letter-spacing: -.052em !important;
+      text-align: left;
+      white-space: normal !important;
+      overflow-wrap: normal !important;
+      word-break: normal !important;
+      hyphens: manual;
+      text-wrap: balance;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-hero .muted {
+      display: block !important;
+      width: 100% !important;
+      max-width: min(100%, 820px) !important;
+      min-width: 0 !important;
+      margin: 14px 0 0 !important;
+      font-size: clamp(1rem, 1.2vw, 1.14rem) !important;
+      line-height: 1.62 !important;
+      font-weight: 500;
+      letter-spacing: 0 !important;
+      text-align: left;
+      white-space: normal !important;
+      overflow-wrap: break-word !important;
+      word-break: normal !important;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-hero > .secondary,
+    body[data-mode="premium"] #premiumMode .premium-hero > button {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      align-self: center;
+      width: auto !important;
+      min-width: 150px;
+      max-width: 100%;
+      min-height: 46px;
+      padding: 11px 18px;
+      white-space: normal;
+      line-height: 1.35;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-toolbar {
+      display: flex !important;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      width: 100%;
+      max-width: 1320px;
+      margin: 24px auto 22px;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-toolbar span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 8px 13px;
+      font-size: .78rem;
+      line-height: 1.35;
+      white-space: normal;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      align-items: stretch;
+      justify-items: stretch;
+      gap: clamp(16px, 1.65vw, 24px);
+      width: 100%;
+      max-width: 1320px;
+      min-width: 0;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-card {
+      display: flex !important;
+      flex-direction: column;
+      grid-column: span 1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      min-height: 0;
+      height: 100%;
+      padding: clamp(18px, 2vw, 26px);
+      border-radius: 16px;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-card .news-image-wrap {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      margin: 0 0 17px;
+      overflow: hidden;
+      border-radius: 13px;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-card img,
+    body[data-mode="premium"] #premiumMode .premium-card .news-image-wrap img {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 16 / 9;
+      margin: 0 !important;
+      object-fit: cover !important;
+      object-position: center center !important;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-card h3 {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      margin: 14px 0 10px;
+      font-size: clamp(1.35rem, 1.75vw, 1.85rem) !important;
+      line-height: 1.2 !important;
+      font-weight: 760;
+      letter-spacing: -.025em;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: normal;
+      text-wrap: pretty;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-card p {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      font-size: 1rem !important;
+      line-height: 1.58 !important;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-card .card-top,
+    body[data-mode="premium"] #premiumMode .premium-card .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      width: 100%;
+      line-height: 1.5;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-card .card-meta {
+      margin-top: auto;
+      padding-top: 16px;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-card .premium-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      width: auto;
+      max-width: 100%;
+      min-height: 30px;
+      margin-top: 13px;
+      padding: 6px 10px;
+      line-height: 1.35;
+      white-space: normal;
+    }
+
+    body[data-mode="premium"] #premiumMode .news-pager,
+    body[data-mode="premium"] #premiumMode .section-news-pager,
+    body[data-mode="premium"] #premiumMode .premium-news-pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 1320px;
+      margin: 18px auto 22px;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .news-pager button,
+    body[data-mode="premium"] #premiumMode .section-news-pager button,
+    body[data-mode="premium"] #premiumMode .premium-news-pager button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 42px;
+      min-height: 40px;
+      padding: 8px 12px;
+      white-space: nowrap;
+    }
+
+    body[data-mode="premium"] #premiumMode .news-category-tabs,
+    body[data-mode="premium"] #premiumMode #newsCategoryTabsPremium {
+      width: 100%;
+      max-width: 1320px;
+      margin-inline: auto;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .category-date-search,
+    body[data-mode="premium"] #premiumMode .date-search-controls {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto 18px;
+      box-sizing: border-box;
+    }
+
+    body[data-mode="premium"] #premiumMode .premium-gate {
+      grid-column: 1 / -1;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: clamp(22px, 4vw, 52px);
+      box-sizing: border-box;
+    }
+
+    /* English and Urdu use the same Premium layout. Only the type metrics
+       change for Nastaliq, preserving natural line wrapping and line height. */
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-hero {
+      direction: rtl;
+      text-align: right;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-hero > div {
+      direction: rtl;
+      text-align: right;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-hero > div > .eyebrow {
+      text-align: right;
+      letter-spacing: 0 !important;
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif !important;
+      font-size: .84rem;
+      line-height: 1.9;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-hero h2 {
+      max-width: 100% !important;
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif !important;
+      font-size: clamp(2.25rem, 4.1vw, 4rem) !important;
+      line-height: 1.88 !important;
+      letter-spacing: 0 !important;
+      text-align: right !important;
+      overflow-wrap: normal !important;
+      word-break: normal !important;
+      padding-block: .12em .24em;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-hero .muted {
+      max-width: 100% !important;
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif !important;
+      font-size: 1rem !important;
+      line-height: 1.95 !important;
+      letter-spacing: 0 !important;
+      text-align: right !important;
+      overflow-wrap: normal !important;
+      word-break: normal !important;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-hero button,
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-toolbar span,
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card .category,
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card .card-meta,
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card .premium-tag,
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .news-pager button,
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .section-news-pager button {
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif !important;
+      font-size: .84rem !important;
+      line-height: 1.9 !important;
+      letter-spacing: 0 !important;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-toolbar {
+      direction: rtl;
+      justify-content: flex-start;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-grid {
+      direction: rtl;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card {
+      direction: rtl;
+      text-align: right;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card h3 {
+      width: 100%;
+      max-width: 100%;
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif !important;
+      font-size: 1.2rem !important;
+      line-height: 2 !important;
+      font-weight: 600;
+      letter-spacing: 0 !important;
+      text-align: right !important;
+      padding-block: .1em .2em;
+      overflow-wrap: normal !important;
+      word-break: normal !important;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card p {
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif !important;
+      font-size: .98rem !important;
+      line-height: 1.92 !important;
+      letter-spacing: 0 !important;
+      text-align: right !important;
+      overflow-wrap: normal !important;
+      word-break: normal !important;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card .card-top,
+    html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card .card-meta {
+      direction: rtl;
+      justify-content: flex-start;
+      text-align: right;
+    }
+
+    /* The shared Popular News panel already has a dark editorial palette.
+       Keep the Premium reader panel matched to the same dark colour family. */
+    body[data-mode="premium"] #mostReadSection {
+      border-color: #334255;
+      background: linear-gradient(145deg, #10161f, #172333);
+      color: #f6f8fc;
+    }
+
+    body[data-mode="premium"] #mostReadSection .most-read-heading h2 {
+      color: #f6f8fc;
+    }
+
+    body[data-mode="premium"] #mostReadSection .most-read-heading p,
+    body[data-mode="premium"] #mostReadSection .most-read-status,
+    body[data-mode="premium"] #mostReadSection .most-read-category,
+    body[data-mode="premium"] #mostReadSection .most-read-card-copy > span:last-child {
+      color: #b2bdcc;
+    }
+
+    body[data-mode="premium"] #mostReadSection .most-read-periods button {
+      min-height: 36px;
+      line-height: 1.4;
+    }
+
+    body[data-mode="premium"] #mostReadSection .most-read-card strong {
+      font-size: .96rem;
+      line-height: 1.45;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #mostReadSection,
+    html[lang="ur"] body[data-mode="premium"] #mostReadSection .most-read-heading,
+    html[lang="ur"] body[data-mode="premium"] #mostReadSection .most-read-card {
+      direction: rtl;
+      text-align: right;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #mostReadSection .most-read-card strong {
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif !important;
+      font-size: .98rem !important;
+      line-height: 1.95 !important;
+    }
+
+    html[lang="ur"] body[data-mode="premium"] #mostReadSection .most-read-periods button {
+      font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif !important;
+      font-size: .78rem;
+      line-height: 1.9;
+    }
+
+    @media (min-width: 1600px) {
+      body[data-mode="premium"] #premiumMode .premium-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+    }
+
+    @media (min-width: 761px) and (max-width: 1100px) {
+      body[data-mode="premium"] #premiumMode .premium-hero {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        gap: 14px;
+        padding-bottom: 24px;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-hero > div {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-hero > button,
+      body[data-mode="premium"] #premiumMode .premium-hero > .secondary {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: start;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-hero h2 {
+        font-size: clamp(2.55rem, 5vw, 4.3rem) !important;
+        line-height: 1.1 !important;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+    }
+
+    @media (max-width: 760px) {
+      body[data-mode="premium"] #premiumMode.premium-mode {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        margin-left: calc(50% - 50vw) !important;
+        margin-right: 0 !important;
+        padding: clamp(28px, 7vw, 42px) max(14px, env(safe-area-inset-left)) 64px max(14px, env(safe-area-inset-right)) !important;
+        min-height: calc(100dvh - 60px);
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-hero {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: start;
+        gap: 12px;
+        padding-bottom: 22px;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-hero > div {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-hero h2 {
+        max-width: 100% !important;
+        font-size: clamp(2.05rem, 8.2vw, 3.25rem) !important;
+        line-height: 1.14 !important;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-hero .muted {
+        max-width: 100% !important;
+        font-size: .98rem !important;
+        line-height: 1.55 !important;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-hero > button,
+      body[data-mode="premium"] #premiumMode .premium-hero > .secondary {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: start;
+        min-width: min(100%, 160px);
+        min-height: 44px;
+        padding: 9px 14px;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-toolbar {
+        justify-content: flex-start;
+        gap: 8px;
+        margin: 18px auto 18px;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-toolbar span {
+        min-height: 36px;
+        padding: 7px 10px;
+        font-size: .72rem;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 14px;
+        width: 100%;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-card {
+        grid-column: 1 / -1 !important;
+        padding: 18px 16px;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-card h3 {
+        font-size: 1.32rem !important;
+        line-height: 1.2 !important;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-card p {
+        font-size: .98rem !important;
+        line-height: 1.58 !important;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-news-pager,
+      body[data-mode="premium"] #premiumMode .section-news-pager {
+        gap: 6px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-hero h2 {
+        font-size: clamp(1.9rem, 7.8vw, 2.65rem) !important;
+        line-height: 1.82 !important;
+      }
+
+      html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-hero .muted {
+        font-size: .94rem !important;
+        line-height: 1.92 !important;
+      }
+
+      html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card h3 {
+        font-size: 1.13rem !important;
+        line-height: 2 !important;
+      }
+
+      html[lang="ur"] body[data-mode="premium"] #premiumMode .premium-card p {
+        font-size: .94rem !important;
+        line-height: 1.9 !important;
+      }
+    }
+
+    @media (max-width: 380px) {
+      body[data-mode="premium"] #premiumMode .premium-hero h2 {
+        font-size: 2rem !important;
+      }
+
+      body[data-mode="premium"] #premiumMode .premium-card {
+        padding: 16px 14px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body[data-mode="premium"] #premiumMode .premium-card,
+      body[data-mode="premium"] #premiumMode .premium-toolbar span {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
   `;
   document.head.appendChild(style);
 }
