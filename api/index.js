@@ -32,13 +32,52 @@ const routeLoaders = Object.freeze({
 });
 
 function routeNameFromRequest(req) {
-  const value = req.query && req.query.path;
-  const segments = Array.isArray(value) ? value : [value];
-  return segments
-    .filter(segment => segment !== undefined && segment !== null)
-    .map(segment => String(segment).trim())
-    .filter(Boolean)
-    .join('/');
+  const normalize = value => {
+    const values = Array.isArray(value) ? value : [value];
+    const joined = values
+      .filter(segment => segment !== undefined && segment !== null)
+      .map(segment => String(segment).trim())
+      .filter(Boolean)
+      .join('/');
+
+    if (!joined) return '';
+
+    let decoded = joined;
+    try {
+      decoded = decodeURIComponent(joined);
+    } catch {
+      // Keep the original path. A malformed escape will fail exact routing.
+    }
+
+    decoded = decoded.split('?')[0];
+    while (decoded.startsWith('/')) decoded = decoded.slice(1);
+    while (decoded.endsWith('/')) decoded = decoded.slice(0, -1);
+    if (decoded.toLowerCase().startsWith('api/')) decoded = decoded.slice(4);
+    return decoded;
+  };
+
+  // The explicit rewrite sets __route. Keep "path" for compatibility with
+  // deployments created before the rewrite was added.
+  const explicitRoute = normalize(
+    req.query?.__route ?? req.query?.path
+  );
+  if (routeLoaders[explicitRoute]) return explicitRoute;
+
+  // Vercel Node.js functions do not implement Next.js catch-all route params.
+  // Resolve the original pathname as a safe fallback for direct invocations.
+  for (const candidate of [req.originalUrl, req.url]) {
+    if (!candidate) continue;
+
+    try {
+      const pathname = new URL(String(candidate), 'https://topstorydesk.tech').pathname;
+      const fallbackRoute = normalize(pathname);
+      if (routeLoaders[fallbackRoute]) return fallbackRoute;
+    } catch {
+      // Try the next request URL field.
+    }
+  }
+
+  return explicitRoute;
 }
 
 function sendNotFound(res) {

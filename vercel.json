@@ -172,6 +172,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "/api/index?__route=:path*"
+    },
+    {
       "source": "/rss.xml",
       "destination": "/api/rss?lang=en"
     },
