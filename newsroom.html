@@ -41,6 +41,30 @@
     .newsroom-empty{padding:22px;text-align:center;color:#756d62;border:1px dashed #d2c9bc;border-radius:10px}
     .newsroom-help{font-size:12px;color:#766e62;line-height:1.6}
     .newsroom-link{color:#81570c;font-weight:700}
+    .reader-analytics-panel{margin:0 0 22px}
+    .reader-analytics-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+    .reader-analytics-heading p{margin:5px 0 0;color:#6c655b;font-size:13px;line-height:1.55}
+    .reader-analytics-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .reader-analytics-toolbar button{border:0;border-radius:8px;padding:10px 13px;background:#81570c;color:#fff;font:700 13px Arial,sans-serif;cursor:pointer}
+    .reader-analytics-toolbar button:disabled{opacity:.6;cursor:wait}
+    .reader-analytics-updated{font-size:12px;color:#766e62}
+    .reader-analytics-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}
+    .reader-analytics-metric{padding:15px;border:1px solid #e7e0d5;border-radius:11px;background:#fbfaf7;min-width:0}
+    .reader-analytics-metric span{display:block;color:#6b645a;font-size:12px;line-height:1.4}
+    .reader-analytics-metric strong{display:block;margin-top:7px;color:#252525;font:700 clamp(1.45rem,3vw,2rem)/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+    .reader-analytics-note{margin:8px 0 16px;color:#766e62;font-size:12px;line-height:1.55}
+    .reader-analytics-table-wrap{width:100%;overflow-x:auto;border:1px solid #e7e0d5;border-radius:10px}
+    .reader-analytics-table{width:100%;min-width:930px;border-collapse:collapse;background:#fff;font-size:12px}
+    .reader-analytics-table th,.reader-analytics-table td{padding:11px 12px;border-bottom:1px solid #eee8df;text-align:left;vertical-align:top;white-space:nowrap}
+    .reader-analytics-table th{background:#f7f3ec;color:#51483b;font-size:11px;text-transform:uppercase;letter-spacing:.035em}
+    .reader-analytics-table td:first-child{min-width:250px;max-width:380px;white-space:normal}
+    .reader-analytics-story-title{display:block;color:#252525;font-weight:700;line-height:1.45}
+    .reader-analytics-story-urdu{display:block;margin-top:4px;color:#766e62;direction:rtl;text-align:right;line-height:1.6}
+    .reader-analytics-table td[data-number]{font-variant-numeric:tabular-nums;font-weight:700}
+    .reader-analytics-empty{padding:18px;text-align:center;color:#756d62;border:1px dashed #d2c9bc;border-radius:10px}
+    .reader-analytics-status{min-height:1.4em;margin:8px 0 0;font-size:13px;color:#6b645a}
+    .reader-analytics-status[data-kind=error]{color:#a12b2b}
+    .reader-analytics-status[data-kind=success]{color:#147a46}
     @media(max-width:850px){.newsroom-layout{grid-template-columns:1fr}}
     @media(max-width:540px){body{padding:15px 10px}.newsroom-panel{padding:15px}.newsroom-two{grid-template-columns:1fr}.newsroom-filters select{flex:1}}
   </style>
@@ -55,6 +79,28 @@
     <div data-ts-reader-preferences></div>
   </header>
   <main class="newsroom-shell">
+    <section class="newsroom-panel reader-analytics-panel" aria-labelledby="reader-analytics-heading">
+      <div class="reader-analytics-heading">
+        <div>
+          <h2 id="reader-analytics-heading">Reader analytics</h2>
+          <p>Recorded article views and distinct visitors across TopStoryDesk, separate from search trends.</p>
+        </div>
+        <div class="reader-analytics-toolbar">
+          <span id="readerAnalyticsUpdated" class="reader-analytics-updated">Waiting for owner verification…</span>
+          <button type="button" id="refreshReaderAnalytics">Refresh analytics</button>
+        </div>
+      </div>
+      <div id="readerAnalyticsMetrics" class="reader-analytics-metrics" aria-live="polite">
+        <div class="reader-analytics-empty">Loading reader analytics…</div>
+      </div>
+      <p class="reader-analytics-note">
+        Analytics include only readers who accepted analytics consent. Visitors are counted by a pseudonymous browser identifier; the same person may be counted separately when using different browsers or devices. Automated bots are excluded from recorded article views.
+      </p>
+      <div id="readerAnalyticsStories" class="reader-analytics-table-wrap" aria-live="polite">
+        <div class="reader-analytics-empty">Loading story-level readership…</div>
+      </div>
+      <p id="readerAnalyticsStatus" class="reader-analytics-status" role="status" aria-live="polite"></p>
+    </section>
     <div class="newsroom-layout">
       <section class="newsroom-panel" aria-labelledby="form-heading">
         <h2 id="form-heading">Create or edit a story</h2>
@@ -127,6 +173,6 @@
   </main>
   <script src="/config.js?v=20261222-support-email"></script>
   <script src="/reader-preferences.js?v=20261229-reader-preferences"></script>
-  <script src="/newsroom.js?v=20261229-workflow"></script>
+  <script src="/newsroom.js?v=20261230-reader-analytics"></script>
 </body>
 </html>

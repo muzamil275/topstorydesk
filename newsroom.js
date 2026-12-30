@@ -250,9 +250,154 @@
     }
   }
 
+  const analyticsMetrics = document.getElementById('readerAnalyticsMetrics');
+  const analyticsStories = document.getElementById('readerAnalyticsStories');
+  const analyticsStatus = document.getElementById('readerAnalyticsStatus');
+  const analyticsUpdated = document.getElementById('readerAnalyticsUpdated');
+  const analyticsRefreshButton = document.getElementById('refreshReaderAnalytics');
+  let analyticsRequestInFlight = false;
+  let analyticsAccessDenied = false;
+
+  function formatCount(value) {
+    const count = Number(value || 0);
+    if (!Number.isFinite(count) || count < 0) return '0';
+    return new Intl.NumberFormat('en-PK', {
+      maximumFractionDigits: 0
+    }).format(count);
+  }
+
+  function setAnalyticsStatus(message, kind) {
+    if (!analyticsStatus) return;
+    analyticsStatus.textContent = message;
+    analyticsStatus.dataset.kind = kind || '';
+  }
+
+  function renderReaderAnalytics(data) {
+    if (!analyticsMetrics || !analyticsStories) return;
+
+    const totals = data.totals || {};
+    const metricDefinitions = [
+      ['Total views', totals.total_views],
+      ['Unique visitors', totals.unique_visitors],
+      ['Views - 24 hours', totals.views_24h],
+      ['Visitors - 24 hours', totals.visitors_24h],
+      ['Views - 7 days', totals.views_7d],
+      ['Visitors - 7 days', totals.visitors_7d],
+      ['Stories with views', totals.stories_with_views]
+    ];
+
+    analyticsMetrics.innerHTML = metricDefinitions.map(([label, value]) =>
+      '<article class="reader-analytics-metric">' +
+        '<span>' + escapeHtml(label) + '</span>' +
+        '<strong>' + escapeHtml(formatCount(value)) + '</strong>' +
+      '</article>'
+    ).join('');
+
+    const storyRows = Array.isArray(data.stories) ? data.stories : [];
+    if (!storyRows.length) {
+      analyticsStories.innerHTML =
+        '<div class="reader-analytics-empty">No recorded article views are available yet.</div>';
+    } else {
+      analyticsStories.innerHTML =
+        '<table class="reader-analytics-table">' +
+          '<thead><tr>' +
+            '<th scope="col">Story</th>' +
+            '<th scope="col">All-time views</th>' +
+            '<th scope="col">Unique visitors</th>' +
+            '<th scope="col">24h views</th>' +
+            '<th scope="col">24h visitors</th>' +
+            '<th scope="col">7d views</th>' +
+            '<th scope="col">7d visitors</th>' +
+            '<th scope="col">Last viewed - PKT</th>' +
+          '</tr></thead>' +
+          '<tbody>' + storyRows.map(story => {
+            const titleEn = story.title_en || story.title_ur || 'Untitled story';
+            const titleUr = story.title_ur || '';
+            const lastViewed = story.last_viewed_at
+              ? formatDate(story.last_viewed_at) + ' PKT'
+              : 'Not recorded';
+            return '<tr>' +
+              '<td>' +
+                '<span class="reader-analytics-story-title">' + escapeHtml(titleEn) + '</span>' +
+                (titleUr
+                  ? '<span class="reader-analytics-story-urdu" lang="ur" dir="rtl">' +
+                    escapeHtml(titleUr) + '</span>'
+                  : '') +
+                '<span class="reader-analytics-story-urdu">#' +
+                  escapeHtml(story.id) + ' · ' +
+                  escapeHtml(story.section || story.category || '') +
+                '</span>' +
+              '</td>' +
+              '<td data-number>' + escapeHtml(formatCount(story.total_views)) + '</td>' +
+              '<td data-number>' + escapeHtml(formatCount(story.unique_visitors)) + '</td>' +
+              '<td data-number>' + escapeHtml(formatCount(story.views_24h)) + '</td>' +
+              '<td data-number>' + escapeHtml(formatCount(story.visitors_24h)) + '</td>' +
+              '<td data-number>' + escapeHtml(formatCount(story.views_7d)) + '</td>' +
+              '<td data-number>' + escapeHtml(formatCount(story.visitors_7d)) + '</td>' +
+              '<td>' + escapeHtml(lastViewed) + '</td>' +
+            '</tr>';
+          }).join('') + '</tbody></table>';
+    }
+
+    if (analyticsUpdated) {
+      analyticsUpdated.textContent = data.generatedAt
+        ? 'Updated ' + formatDate(data.generatedAt) + ' PKT'
+        : 'Updated just now';
+    }
+  }
+
+  async function loadOwnerAnalytics(force = false) {
+    if (!analyticsMetrics || !analyticsStories || analyticsRequestInFlight) return;
+    if (analyticsAccessDenied && !force) return;
+    if (document.visibilityState === 'hidden' && !force) return;
+
+    analyticsRequestInFlight = true;
+    if (analyticsRefreshButton) analyticsRefreshButton.disabled = true;
+    if (analyticsUpdated && !analyticsUpdated.textContent) {
+      analyticsUpdated.textContent = 'Loading…';
+    }
+    if (!analyticsMetrics.innerHTML.trim()) {
+      analyticsMetrics.innerHTML = '<div class="reader-analytics-empty">Loading reader analytics…</div>';
+    }
+    setAnalyticsStatus('Refreshing recorded reader activity…', '');
+
+    try {
+      const data = await request('/reader?action=owner-analytics');
+      if (!data || typeof data !== 'object' || !data.totals ||
+          typeof data.totals !== 'object' || !Array.isArray(data.stories)) {
+        throw new Error('Reader analytics returned an invalid response.');
+      }
+
+      analyticsAccessDenied = false;
+      renderReaderAnalytics(data);
+      setAnalyticsStatus('Reader analytics are up to date.', 'success');
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) {
+        analyticsAccessDenied = true;
+        analyticsMetrics.innerHTML =
+          '<div class="reader-analytics-empty">Owner sign-in is required to view these statistics.</div>';
+        analyticsStories.innerHTML =
+          '<div class="reader-analytics-empty">Story-level readership is available only to the verified owner.</div>';
+        if (analyticsUpdated) analyticsUpdated.textContent = 'Owner access required';
+        setAnalyticsStatus(
+          error.status === 403
+            ? 'This account does not have owner access.'
+            : 'Sign in with the owner account, then refresh this panel.',
+          'error'
+        );
+      } else {
+        setAnalyticsStatus(error.message || 'Reader analytics are temporarily unavailable.', 'error');
+      }
+    } finally {
+      analyticsRequestInFlight = false;
+      if (analyticsRefreshButton) analyticsRefreshButton.disabled = false;
+    }
+  }
+
   form.addEventListener('submit', save);
   document.getElementById('resetNewsroom').addEventListener('click', clearForm);
   document.getElementById('refreshNewsroom').addEventListener('click', loadStories);
+  analyticsRefreshButton?.addEventListener('click', () => loadOwnerAnalytics(true));
   filter.addEventListener('change', loadStories);
 
   list.addEventListener('click', event => {
@@ -272,4 +417,12 @@
 
   clearForm();
   loadStories();
+  loadOwnerAnalytics();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') loadOwnerAnalytics();
+  });
+  window.addEventListener('focus', () => loadOwnerAnalytics());
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') loadOwnerAnalytics();
+  }, 60_000);
 })();

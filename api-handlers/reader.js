@@ -986,6 +986,48 @@ async function saveTags(req, res) {
   }
 }
 
+async function ownerAnalytics(req, res) {
+  const user = await requireContentOwner(req, res);
+  if (!user) return;
+
+  const limit = rateLimit('owner-reader-analytics:' + user.id, 30, 60_000);
+  if (!limit.allowed) {
+    res.setHeader('Retry-After', String(limit.retryAfter));
+    return json(res, {
+      error: 'Too many analytics refreshes. Please try again in a minute.'
+    }, 429);
+  }
+
+  try {
+    const data = await serviceRoleDbRequest('rpc/get_owner_reader_analytics', {
+      method: 'POST',
+      body: JSON.stringify({ p_limit: 200 })
+    });
+
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new TypeError('Owner analytics returned an invalid data shape.');
+    }
+
+    if (!data.totals || typeof data.totals !== 'object' || Array.isArray(data.totals)) {
+      throw new TypeError('Owner analytics totals were not returned.');
+    }
+
+    if (!Array.isArray(data.stories)) {
+      throw new TypeError('Owner analytics story rows were not returned.');
+    }
+
+    return json(res, {
+      generatedAt: data.generated_at || new Date().toISOString(),
+      totals: data.totals,
+      stories: data.stories
+    });
+  } catch {
+    return json(res, {
+      error: 'Reader analytics are temporarily unavailable.'
+    }, 503);
+  }
+}
+
 module.exports = async (req, res) => {
   cors(req, res);
   res.setHeader('Cache-Control', 'private, no-store');
@@ -998,6 +1040,7 @@ module.exports = async (req, res) => {
     authors: { method: 'GET', handler: authorsDirectory },
     'data-visuals': { method: 'GET', handler: dataVisuals },
     'most-read': { method: 'GET', handler: mostRead },
+    'owner-analytics': { method: 'GET', handler: ownerAnalytics },
     view: { method: 'POST', handler: recordView },
     revisions: { method: 'GET', handler: storyRevisions },
     tags: { method: 'PUT', handler: saveTags },
