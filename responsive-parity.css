@@ -1056,3 +1056,1083 @@ body[data-mode="premium"] #mostReadSection .most-read-periods button.active {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* ==========================================================================
+   RESPONSIVE HEADER, MOBILE RHYTHM AND TYPE SCALE - SECOND PASS
+   The first responsive pass established the content grids. This section
+   coordinates the dynamically inserted reading controls with the masthead,
+   and tightens spacing and typography across the complete reading experience.
+   ========================================================================== */
+
+/* Prevent the dynamically inserted toolbar controls from increasing the
+   intrinsic width of the page or forcing the navigation off-screen. */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.site-header,
+.site-header > .brand,
+.site-header > .main-nav,
+.site-header > .header-tools {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.site-header > .brand .brand-logo {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Standard laptops and medium desktop windows use two clear header rows:
+   brand and reader tools first, navigation on the row below. The toolbar is
+   allowed to wrap as a whole instead of cutting off the Owner / Premium
+   control or pushing Support under the logo. */
+@media (min-width: 1101px) and (max-width: 1599px) {
+  .site-header {
+    display: grid !important;
+    grid-template-columns: minmax(175px, 210px) minmax(0, 1fr);
+    grid-template-areas:
+      "brand tools"
+      "nav nav";
+    align-items: center;
+    column-gap: clamp(12px, 1.5vw, 22px);
+    row-gap: 5px;
+    width: 100%;
+    min-height: 0;
+    padding: 9px clamp(18px, 2.4vw, 36px) 8px;
+    overflow: visible;
+  }
+
+  .site-header > .brand {
+    grid-area: brand;
+    justify-self: start;
+    width: 100%;
+    max-width: 210px;
+    min-height: 48px;
+    height: 48px;
+    padding: 2px 4px;
+  }
+
+  .site-header > .brand .brand-logo {
+    width: 100% !important;
+    max-width: 200px;
+    max-height: 44px;
+    height: 44px !important;
+    object-position: left center;
+  }
+
+  .site-header > .header-tools {
+    grid-area: tools;
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    align-content: center;
+    flex-wrap: wrap !important;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    white-space: normal;
+  }
+
+  .site-header > .main-nav {
+    grid-area: nav;
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap !important;
+    gap: clamp(20px, 3vw, 38px);
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 38px;
+    margin: 0 !important;
+    padding: 0 4px;
+    overflow: visible;
+  }
+
+  .site-header > .main-nav a,
+  .site-header > .main-nav button {
+    flex: 0 0 auto;
+    min-height: 36px;
+    height: auto;
+    padding: 7px 4px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .site-header > .header-tools .ts-reader-entry {
+    flex: 0 1 auto;
+    max-width: 190px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: .75rem;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .site-header > .header-tools .ts-reader-preferences {
+    flex: 0 0 auto;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+  }
+
+  .site-header > .header-tools .ts-reader-preference-button {
+    min-width: 34px;
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: .78rem;
+    line-height: 1.2;
+  }
+
+  .site-header > .header-tools #readerSearchToggle {
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 7px !important;
+  }
+
+  .site-header > .header-tools .mode-switch {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 2px;
+  }
+
+  .site-header > .header-tools .mode-pill {
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: .73rem;
+    line-height: 1.2;
+  }
+
+  .site-header > .header-tools #languageToggle,
+  .site-header > .header-tools #accountButton {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: .78rem;
+    line-height: 1.3;
+  }
+
+  .basic-mode .hero {
+    padding-top: clamp(32px, 3.8vw, 54px);
+    padding-bottom: clamp(28px, 3vw, 42px);
+  }
+
+  .basic-mode .hero h1 {
+    max-width: 1050px;
+    font-size: clamp(3.05rem, 5.6vw, 5.8rem) !important;
+    line-height: 1.02 !important;
+    letter-spacing: -.052em;
+  }
+
+  .basic-mode .hero-copy {
+    max-width: 720px;
+    margin-top: 17px;
+    margin-bottom: 18px;
+    font-size: clamp(1.12rem, 1.55vw, 1.45rem);
+    line-height: 1.48;
+  }
+
+  .basic-mode .editorial-intro {
+    max-width: 790px;
+    margin-bottom: 30px;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  .basic-mode .news-section {
+    padding-top: 14px;
+  }
+
+  .basic-mode .section-heading {
+    margin-bottom: 14px;
+  }
+
+  .basic-mode .section-heading h2 {
+    font-size: clamp(2rem, 3vw, 2.8rem);
+    line-height: 1.12;
+  }
+
+  .basic-mode .news-card {
+    padding: 24px 22px;
+  }
+
+  .basic-mode .news-card:nth-child(1),
+  .basic-mode .news-card:nth-child(2) {
+    padding: 26px 24px;
+  }
+
+  .basic-mode .news-card h3,
+  .basic-mode .news-card:nth-child(1) h3,
+  .basic-mode .news-card:nth-child(2) h3 {
+    font-size: clamp(1.45rem, 2.2vw, 2.15rem);
+    line-height: 1.14;
+    margin: 15px 0 9px;
+  }
+
+  .basic-mode .news-card p {
+    font-size: .98rem;
+    line-height: 1.55;
+  }
+
+  #premiumMode .premium-hero h2 {
+    font-size: clamp(2.7rem, 4.6vw, 4.7rem);
+    line-height: 1.04;
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: clamp(16px, 1.6vw, 22px);
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-card {
+    min-width: 0;
+    padding: clamp(18px, 1.8vw, 24px);
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-card h3 {
+    font-size: clamp(1.35rem, 1.65vw, 1.75rem);
+    line-height: 1.2;
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-card p {
+    font-size: .98rem;
+    line-height: 1.58;
+  }
+}
+
+/* At narrower laptop/tablet widths, stack the header groups vertically.
+   A single full-width toolbar row is more reliable than squeezing the
+   dynamically inserted controls into a narrow column beside the logo. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .site-header {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "brand"
+      "tools"
+      "nav";
+    align-items: center;
+    justify-items: stretch;
+    row-gap: 8px;
+    width: 100%;
+    min-height: 0;
+    padding: 10px clamp(18px, 3vw, 30px);
+    overflow: visible;
+  }
+
+  .site-header > .brand {
+    grid-area: brand;
+    width: 100%;
+    max-width: 100%;
+    height: 44px;
+    min-height: 44px;
+    justify-self: start;
+    padding: 0;
+  }
+
+  .site-header > .brand .brand-logo {
+    width: min(205px, 44vw) !important;
+    max-width: 205px;
+    height: 42px !important;
+    object-position: left center;
+  }
+
+  .site-header > .header-tools {
+    grid-area: tools;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start;
+    align-items: center;
+    align-content: center;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    white-space: normal;
+  }
+
+  .site-header > .main-nav {
+    grid-area: nav;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start;
+    align-items: center;
+    gap: clamp(18px, 3vw, 30px);
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 42px;
+    margin: 0 !important;
+    padding: 0 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .site-header > .main-nav a,
+  .site-header > .main-nav button {
+    flex: 0 0 auto;
+    min-height: 40px;
+    height: auto;
+    padding: 7px 3px;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .site-header > .header-tools .ts-reader-entry {
+    flex: 0 1 auto;
+    max-width: 220px;
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: .78rem;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .site-header > .header-tools .ts-reader-preferences {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .site-header > .header-tools .ts-reader-preference-button {
+    min-width: 36px;
+    min-height: 38px;
+    padding: 7px 9px;
+    line-height: 1.2;
+  }
+
+  .site-header > .header-tools #readerSearchToggle {
+    flex: 0 0 38px;
+    width: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    height: 38px;
+  }
+
+  .site-header > .header-tools .mode-pill,
+  .site-header > .header-tools #languageToggle,
+  .site-header > .header-tools #accountButton {
+    min-height: 38px;
+    padding: 7px 10px;
+  }
+
+  .basic-mode .hero {
+    padding-top: 36px;
+    padding-bottom: 28px;
+  }
+
+  .basic-mode .hero h1 {
+    font-size: clamp(2.85rem, 6vw, 4.6rem) !important;
+    line-height: 1.04 !important;
+    letter-spacing: -.045em;
+  }
+
+  .basic-mode .hero-copy {
+    font-size: clamp(1.08rem, 1.8vw, 1.35rem);
+    line-height: 1.48;
+    margin: 16px 0 16px;
+  }
+
+  .basic-mode .editorial-intro {
+    margin-bottom: 28px;
+    font-size: .98rem;
+    line-height: 1.65;
+  }
+
+  .basic-mode .section-heading h2 {
+    font-size: clamp(1.9rem, 3.2vw, 2.45rem);
+    line-height: 1.12;
+  }
+
+  .basic-mode .news-grid {
+    gap: 14px;
+  }
+
+  .basic-mode .news-card,
+  .basic-mode .news-card:nth-child(1),
+  .basic-mode .news-card:nth-child(2) {
+    padding: 20px;
+  }
+
+  .basic-mode .news-card h3,
+  .basic-mode .news-card:nth-child(1) h3,
+  .basic-mode .news-card:nth-child(2) h3 {
+    font-size: clamp(1.25rem, 2.1vw, 1.65rem);
+    line-height: 1.18;
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px;
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-card {
+    padding: 18px;
+  }
+
+  #premiumMode .premium-hero h2 {
+    font-size: clamp(2.55rem, 5vw, 4rem);
+    line-height: 1.06;
+  }
+
+  .news-category-tabs,
+  #newsCategoryTabsBasic,
+  #newsCategoryTabsPremium {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Phones and small tablets use three deliberate header bands. The reader
+   toolbar is a six-column grid so every existing action remains visible,
+   with Share/Saved and Basic/Premium controls kept together. */
+@media (max-width: 760px) {
+  #main-content {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: max(15px, env(safe-area-inset-left)) max(15px, env(safe-area-inset-right));
+  }
+
+  .site-header {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "brand"
+      "tools"
+      "nav";
+    align-items: center;
+    justify-items: stretch;
+    row-gap: 8px;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: max(9px, env(safe-area-inset-top)) max(13px, env(safe-area-inset-right)) 9px max(13px, env(safe-area-inset-left));
+    overflow: visible;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .site-header > .brand {
+    grid-area: brand;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    height: 40px;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .site-header > .brand .brand-logo {
+    width: clamp(150px, 45vw, 190px) !important;
+    max-width: 190px;
+    max-height: 40px;
+    height: 40px !important;
+    object-position: left center;
+  }
+
+  .site-header > .header-tools {
+    grid-area: tools;
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: row;
+    align-items: center;
+    justify-items: stretch;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    white-space: normal;
+  }
+
+  .site-header > .header-tools .ts-reader-preferences {
+    display: flex;
+    grid-column: span 3;
+    grid-row: 1;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+  }
+
+  .site-header > .header-tools .ts-reader-preference-button {
+    flex: 0 0 auto;
+    min-width: 32px;
+    width: auto;
+    min-height: 34px;
+    height: 34px;
+    padding: 5px 7px;
+    border-radius: 8px;
+    font-size: .76rem;
+    line-height: 1.2;
+  }
+
+  .site-header > .header-tools #readerSearchToggle {
+    display: inline-flex;
+    grid-column: span 1;
+    grid-row: 1;
+    justify-self: start;
+    align-self: center;
+    flex: 0 0 34px;
+    width: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    height: 34px;
+    padding: 6px !important;
+  }
+
+  .site-header > .header-tools .ts-reader-entry {
+    display: inline-flex;
+    grid-column: span 3;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    height: auto;
+    padding: 7px 6px;
+    border-radius: 9px;
+    font-size: .72rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .site-header > .header-tools .mode-switch {
+    display: flex;
+    grid-column: span 3;
+    align-items: center;
+    justify-content: center;
+    justify-self: stretch;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 2px;
+    border-radius: 12px;
+  }
+
+  .site-header > .header-tools .mode-pill {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    padding: 6px 5px;
+    font-size: .72rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .site-header > .header-tools #languageToggle {
+    display: inline-flex;
+    grid-column: span 1;
+    min-width: 0;
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 3px;
+    align-items: center;
+    justify-content: center;
+    font-size: .75rem;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .site-header > .header-tools #accountButton {
+    display: inline-flex;
+    grid-column: span 2;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 5px 6px;
+    align-items: center;
+    justify-content: center;
+    font-size: .72rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .site-header > .main-nav {
+    grid-area: nav;
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap !important;
+    gap: 18px;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 40px;
+    margin: 0 !important;
+    padding: 0 1px 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .site-header > .main-nav a,
+  .site-header > .main-nav button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    height: auto;
+    padding: 7px 2px;
+    font-size: .82rem;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .basic-mode .hero {
+    width: 100%;
+    max-width: 100%;
+    padding-top: clamp(30px, 8vw, 46px);
+    padding-bottom: 24px;
+  }
+
+  .basic-mode .hero > .eyebrow {
+    margin-bottom: 10px;
+    font-size: .68rem;
+    line-height: 1.45;
+  }
+
+  .basic-mode .hero h1 {
+    max-width: 100%;
+    font-size: clamp(2.2rem, 9vw, 3.45rem) !important;
+    line-height: 1.02 !important;
+    letter-spacing: -.045em;
+    overflow-wrap: normal;
+  }
+
+  .basic-mode .hero-copy {
+    max-width: 100%;
+    margin: 15px 0 15px;
+    font-size: clamp(1.05rem, 4.5vw, 1.25rem);
+    line-height: 1.45;
+  }
+
+  .basic-mode .editorial-intro {
+    max-width: 100%;
+    margin: 0 0 24px;
+    font-size: .94rem;
+    line-height: 1.62;
+  }
+
+  .basic-mode .news-section {
+    padding-top: 14px;
+  }
+
+  .basic-mode .section-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-bottom: 12px;
+  }
+
+  .basic-mode .section-heading h2 {
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
+    line-height: 1.12;
+  }
+
+  .basic-mode .news-card,
+  .basic-mode .news-card:nth-child(1),
+  .basic-mode .news-card:nth-child(2),
+  .basic-mode .news-card:nth-child(n + 3) {
+    min-width: 0;
+    min-height: 0;
+    padding: 20px 17px;
+  }
+
+  .basic-mode .news-card h3,
+  .basic-mode .news-card:nth-child(1) h3,
+  .basic-mode .news-card:nth-child(2) h3 {
+    margin: 14px 0 8px;
+    font-size: clamp(1.35rem, 6vw, 1.8rem);
+    line-height: 1.13;
+  }
+
+  .basic-mode .news-card p {
+    font-size: .96rem;
+    line-height: 1.55;
+  }
+
+  #premiumMode .premium-hero {
+    gap: 14px;
+  }
+
+  #premiumMode .premium-hero h2 {
+    font-size: clamp(2.15rem, 8.4vw, 3.2rem);
+    line-height: 1.06;
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px;
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-card {
+    grid-column: 1 / -1 !important;
+    min-height: 0;
+    padding: 17px;
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-card h3 {
+    font-size: 1.28rem;
+    line-height: 1.18;
+  }
+
+  body[data-mode="premium"] #premiumMode .premium-card p {
+    font-size: .96rem;
+    line-height: 1.55;
+  }
+
+  .news-category-tabs,
+  #newsCategoryTabsBasic,
+  #newsCategoryTabsPremium {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+
+  .news-category-tabs > button,
+  #newsCategoryTabsBasic > button,
+  #newsCategoryTabsPremium > button {
+    min-height: 46px !important;
+    padding: 7px 6px !important;
+    font-size: .78rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .popular-news-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .popular-news-heading-tools {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  #mostReadSection .most-read-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #mostReadSection .most-read-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  #mostReadSection .most-read-periods {
+    align-self: flex-start;
+  }
+
+  footer {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+    padding-inline: 16px;
+  }
+
+  footer .footer-brand,
+  footer .footer-copy {
+    grid-column: 1 / -1;
+  }
+
+  footer .footer-column {
+    min-width: 0;
+  }
+}
+
+/* Nastaliq needs taller line boxes, but its headings and paragraphs should
+   still have a controlled type hierarchy instead of uniformly huge spacing. */
+html[lang="ur"] .site-header > .main-nav,
+html[lang="ur"] .site-header > .header-tools {
+  direction: rtl;
+}
+
+html[lang="ur"] .site-header > .main-nav {
+  justify-content: flex-start;
+}
+
+html[lang="ur"] .site-header > .brand .brand-logo {
+  object-position: right center;
+}
+
+html[lang="ur"] .site-header > .main-nav a,
+html[lang="ur"] .site-header > .main-nav button,
+html[lang="ur"] .site-header > .header-tools button {
+  font-family: "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+
+html[lang="ur"] .basic-mode .hero h1 {
+  font-size: clamp(2.45rem, 5.1vw, 4.65rem) !important;
+  line-height: 1.58 !important;
+  letter-spacing: 0 !important;
+  padding-block: .08em .16em;
+}
+
+html[lang="ur"] .basic-mode .hero-copy,
+html[lang="ur"] .basic-mode .editorial-intro {
+  font-size: clamp(1rem, 1.22vw, 1.22rem);
+  line-height: 1.82 !important;
+  letter-spacing: 0 !important;
+}
+
+html[lang="ur"] .basic-mode .news-card h3,
+html[lang="ur"] .basic-mode .news-card:nth-child(1) h3,
+html[lang="ur"] .basic-mode .news-card:nth-child(2) h3 {
+  font-size: clamp(1.1rem, 1.45vw, 1.42rem) !important;
+  line-height: 1.82 !important;
+  letter-spacing: 0 !important;
+  padding-block: .08em .14em;
+}
+
+html[lang="ur"] .basic-mode .news-card p {
+  font-size: .98rem !important;
+  line-height: 1.82 !important;
+}
+
+html[lang="ur"] #premiumMode .premium-hero h2 {
+  font-size: clamp(2.45rem, 4.2vw, 4.25rem) !important;
+  line-height: 1.68 !important;
+  letter-spacing: 0 !important;
+  padding-block: .08em .16em;
+}
+
+html[lang="ur"] #premiumMode .premium-card h3 {
+  font-size: clamp(1.1rem, 1.4vw, 1.4rem) !important;
+  line-height: 1.84 !important;
+  letter-spacing: 0 !important;
+  padding-block: .08em .14em;
+}
+
+html[lang="ur"] #premiumMode .premium-card p {
+  font-size: .98rem !important;
+  line-height: 1.82 !important;
+}
+
+html[lang="ur"] #mostReadSection .most-read-card strong {
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+html[lang="ur"] #mostReadSection .most-read-card-copy > span {
+  line-height: 1.8;
+}
+
+html[lang="ur"] .news-category-tabs > button,
+html[lang="ur"] #newsCategoryTabsBasic > button,
+html[lang="ur"] #newsCategoryTabsPremium > button {
+  min-height: 58px !important;
+  font-size: .8rem !important;
+  line-height: 1.78 !important;
+  padding: 6px 8px 9px !important;
+}
+
+@media (min-width: 1101px) and (max-width: 1599px) {
+  html[lang="ur"] .basic-mode .hero h1 {
+    font-size: clamp(2.65rem, 4.35vw, 4.3rem) !important;
+    line-height: 1.62 !important;
+  }
+
+  html[lang="ur"] #premiumMode .premium-hero h2 {
+    font-size: clamp(2.55rem, 3.8vw, 3.9rem) !important;
+    line-height: 1.72 !important;
+  }
+
+  html[lang="ur"] .basic-mode .news-card h3,
+  html[lang="ur"] #premiumMode .premium-card h3 {
+    font-size: 1.16rem !important;
+    line-height: 1.85 !important;
+  }
+}
+
+@media (max-width: 760px) {
+  html[lang="ur"] .site-header > .brand .brand-logo {
+    object-position: right center;
+  }
+
+  html[lang="ur"] .site-header > .main-nav {
+    direction: rtl;
+    justify-content: flex-start;
+  }
+
+  html[lang="ur"] .basic-mode .hero h1 {
+    font-size: clamp(2rem, 8vw, 2.8rem) !important;
+    line-height: 1.62 !important;
+    padding-block: .08em .16em;
+  }
+
+  html[lang="ur"] .basic-mode .hero-copy,
+  html[lang="ur"] .basic-mode .editorial-intro {
+    font-size: .98rem;
+    line-height: 1.82 !important;
+  }
+
+  html[lang="ur"] .basic-mode .news-card h3,
+  html[lang="ur"] .basic-mode .news-card:nth-child(1) h3,
+  html[lang="ur"] .basic-mode .news-card:nth-child(2) h3 {
+    font-size: 1.08rem !important;
+    line-height: 1.85 !important;
+  }
+
+  html[lang="ur"] .basic-mode .news-card p {
+    font-size: .94rem !important;
+    line-height: 1.8 !important;
+  }
+
+  html[lang="ur"] #premiumMode .premium-hero h2 {
+    font-size: clamp(1.9rem, 7vw, 2.7rem) !important;
+    line-height: 1.72 !important;
+  }
+
+  html[lang="ur"] #premiumMode .premium-card h3 {
+    font-size: 1.08rem !important;
+    line-height: 1.88 !important;
+  }
+
+  html[lang="ur"] #premiumMode .premium-card p {
+    font-size: .94rem !important;
+    line-height: 1.82 !important;
+  }
+
+  html[lang="ur"] .news-category-tabs > button,
+  html[lang="ur"] #newsCategoryTabsBasic > button,
+  html[lang="ur"] #newsCategoryTabsPremium > button {
+    min-height: 62px !important;
+    font-size: .78rem !important;
+    line-height: 1.8 !important;
+  }
+}
+
+/* Extra-small devices keep all toolbar controls readable without letting the
+   search, language, account or Premium buttons widen the viewport. */
+@media (max-width: 360px) {
+  .site-header {
+    padding-inline: 10px;
+    row-gap: 7px;
+  }
+
+  .site-header > .header-tools {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .site-header > .header-tools .ts-reader-preference-button {
+    min-width: 29px;
+    min-height: 32px;
+    padding-inline: 5px;
+    font-size: .72rem;
+  }
+
+  .site-header > .header-tools .ts-reader-entry {
+    min-height: 34px;
+    padding-inline: 4px;
+    font-size: .68rem;
+  }
+
+  .site-header > .header-tools .mode-pill {
+    min-height: 34px;
+    padding-inline: 4px;
+    font-size: .68rem;
+  }
+
+  .site-header > .header-tools #languageToggle,
+  .site-header > .header-tools #accountButton {
+    min-height: 34px;
+    padding-inline: 3px;
+    font-size: .68rem;
+  }
+
+  .basic-mode .hero h1 {
+    font-size: clamp(2rem, 9vw, 2.45rem) !important;
+  }
+}
+
+/* Wide monitors can return to a single-line masthead because the complete
+   brand, navigation, and dynamically-created toolbar now have enough room. */
+@media (min-width: 1600px) {
+  .site-header {
+    display: grid !important;
+    grid-template-columns: minmax(180px, 210px) minmax(190px, 1fr) minmax(760px, max-content);
+    grid-template-areas: "brand nav tools";
+    align-items: center;
+    column-gap: 18px;
+    row-gap: 0;
+    padding-inline: clamp(28px, 3vw, 56px);
+  }
+
+  .site-header > .main-nav {
+    justify-content: center;
+    flex-wrap: nowrap !important;
+    gap: clamp(16px, 1.3vw, 24px);
+  }
+
+  .site-header > .header-tools {
+    flex-wrap: nowrap !important;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .site-header > .header-tools .ts-reader-entry {
+    padding-inline: 8px;
+    font-size: .73rem;
+  }
+
+  .site-header > .header-tools .ts-reader-preference-button {
+    padding-inline: 7px;
+  }
+}
+
+/* Respect reduced-motion preferences in the revised header and card layouts. */
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header *,
+  .basic-mode .hero,
+  .basic-mode .news-card,
+  #premiumMode .premium-card {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
